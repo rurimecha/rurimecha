@@ -1,6 +1,6 @@
 # 日志查询与请求追踪
 
-`GET /api/v1/logs` 需要管理员会话；网页使用同源 Cookie，原生和外部客户端使用 Bearer。成功的日志查询和健康检查不记录自身访问；失败请求仍可产生诊断日志。
+`GET /api/v1/logs` 需要有效账号会话；管理员查看全局，其他账号由服务器强制限定为本人操作及任务。无归属的旧记录和系统事件只对管理员可见，客户端不能传 actor_id 扩大范围；网页使用同源 Cookie，原生和外部客户端使用 Bearer。成功的日志查询和健康检查不记录自身访问；失败请求仍可产生诊断日志。
 
 ## 参数与响应
 
@@ -38,9 +38,9 @@ Authorization: Bearer <token>
 
 扫描任务的 request_id 是启动请求 ID，后续 scan.queued、scan.started、scan.progress、scan.cancel_requested、scan.finished 事件使用同一值，并附 job_id。轮询任务详情的 HTTP 请求有各自独立 ID，不覆盖任务的原始 request_id。
 
-http.request 的稳定字段包括 request_id、method、route、status、duration_ms、bytes。route 是路由模板，不是包含实际路径参数或 query 的原始 URL；鉴权前失败可能为 unmatched。5xx 与 panic 合为一条 error，包含 error_code/error/panic 上下文。明确登录失败、权限拒绝、来源不可用和其他非预期 4xx 为 warn；过期会话、正常取消、缺失资源和普通冲突为 debug。成功读取和普通写访问为 debug；账号/权限及来源配置写入分别记录 account.changed/source.changed 结果摘要（包含 actor_id），不记录请求正文。
+http.request 的稳定字段包括 request_id、method、route、status、duration_ms、bytes。route 是路由模板，不是包含实际路径参数或 query 的原始 URL；鉴权前失败可能为 unmatched。5xx 与 panic 合为一条 error，包含 error_code/error/panic 上下文。明确登录失败、权限拒绝、来源不可用和其他非预期 4xx 为 warn；其他失败也至少为 warn，无需开启详细诊断。成功读取和普通写访问为 debug；账号/权限及来源配置写入分别记录 account.changed/source.changed 结果摘要（包含 actor_id），不记录请求正文。
 
-event 是机器可识别事件名；fields 允许随事件扩展，客户端不应要求固定字段集合或将英文日志翻译成协议状态。核心事件包括 core.started、core.stopped、http.listening、http.request、account.changed、source.changed、logging.settings_changed、scan.queued/started/finished/progress/cancel_requested/recovered、organize.progress/finished/applied，以及 media_probe.queued/started/progress/item_failed/cancel_requested/finished。进度、排队、启动、逐项失败和图片处理为 debug；人工完成或实际更新保留结果摘要，无变化自动扫描及纯缓存复用默认安静。media_probe.finished 用 failure_codes 汇总失败原因和数量，具体文件保留在任务详情。automation.reload_failed/content_invalidation_failed/watch_degraded 按操作及来源记录首次、最多每五分钟一次累计检查次数和恢复（事件后缀 .recovered）；重启重新计数。旧版 http.error/http.panic 可仍存在于保留记录中，新请求不再另写这两种重复条目。具体可轮询的进度、取消与计数语义见 scanning.md、organization.md 和 media-probe.md。
+event 是机器可识别事件名；fields 允许随事件扩展，客户端不应要求固定字段集合或将英文日志翻译成协议状态。核心事件包括 core.started、core.stopped、http.listening、http.request、account.changed、source.changed、logging.settings_changed、scan.queued/started/finished/progress/cancel_requested/recovered、organize.progress/finished/applied，以及 media_probe.queued/started/progress/item_failed/cancel_requested/finished。进度、启动和图片处理可为 debug；失败至少为 warn，创建任务及归属关联正常级别保留；人工完成或实际更新保留结果摘要，无变化自动扫描及纯缓存复用默认安静。media_probe.finished 用 failure_codes 汇总失败原因和数量，具体文件保留在任务详情。automation.reload_failed/content_invalidation_failed/watch_degraded 按操作及来源记录首次、最多每五分钟一次累计检查次数和恢复（事件后缀 .recovered）；重启重新计数。旧版 http.error/http.panic 可仍存在于保留记录中，新请求不再另写这两种重复条目。具体可轮询的进度、取消与计数语义见 scanning.md、organization.md 和 media-probe.md。
 
 服务不记录请求正文、认证头或原始查询串。配置的令牌会在持久化前递归脱敏，常见凭据字段也会脱敏，长文本和过大记录会截断。不要让客户端将令牌、用户正文或密码拼入 request_id、q 等诊断信息。
 
@@ -55,3 +55,5 @@ event 是机器可识别事件名；fields 允许随事件扩展，客户端不�
 ## 记录保留
 
 已结束任务及其重试输入最多保留 48 小时；过期详情返回不存在。刮削／媒体探测任务结束后，明细仅保留未完成项，成功与复用项计入任务汇总；明细分页 total 为实际保留的明细数。性能指标仅在任务执行期间可用。日志同时受 48 小时与总容量限制。作品资料、人工修改、字幕草稿和收听记录不受影响。
+
+任务日志可用 `q=<任务ID>` 定位 task_id/job_id；后台归属由创建任务的已认证账号绑定，并传递给子流程，不信任客户端筛选。已知账号的权限拒绝在授权检查前标记归属，匿名认证失败不猜测账号。所有失败记录正常级别保留，URL凭据及查询参数、认证字段和Bearer内容在持久化前脱敏。

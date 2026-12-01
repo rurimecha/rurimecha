@@ -12,6 +12,8 @@ kind 为 person、circle、tag。name 非空，aliases 1..64 项；每项 provid
 
 GET /works 增加可组合参数：tag、credit、role、language、text_locale、provider、entity_id、released_from、released_to。不同条件取交集；credit 与 role 必须匹配同一署名。tag/credit 精确匹配原值，language/text_locale 是规范化后的精确语言，不使用界面显示回退（例如指定 zh-Hant 匹配繁体文本）。provider 按作品编号命名空间筛选 dlsite/fanza。
 
+作品列表与分面还接受 `circle`、`voice_actor`、`illustrator`、`scenario`（writer/scenario）和 `composer`（composer/music）。每项按当前显示的作品署名匹配字面子串，忽略 Unicode 大小写及字符宽度差异。不同角色条件、标签及其他已填筛选条件同时生效。
+
 日期为 YYYY-MM-DD，包含端点；只有年/月精度的发布日期按该年/月首日参与比较。entity_id 使用上述来源别名匹配。q 仍是字面子串，额外支持实体规范名/别名检索，再按实体别名匹配作品；不执行查询运算符，也不自动简繁转写。
 
 GET /works/facets 接收上述过滤条件，返回 total、tags、credits、languages、providers 和 truncated。各值含 value/count，count 为去重作品数；同一数据库快照内统计，按数量降序，每类最多 100 项。limit/offset 不影响聚合范围。仍可用标准 /works 分页读取实际结果。
@@ -28,6 +30,9 @@ GET /works/facets 接收上述过滤条件，返回 total、tags、credits、lan
 ## 独立标签、声优、画师与社团目录
 
 `GET /works/facet-values?kind=tag|voice_actor|illustrator|circle` 独立浏览全部有效作品，不继承作品库的分类、搜索、来源、收藏集等筛选。不接受这些作品过滤参数。支持 `q`（名称/显式别名字面子串，NFKC/大小写折叠）、`sort=count|name`（默认作品数降序，名称及实体ID打破平局）、`limit`（默认50，1..500）与 `offset`（默认0）。搜索先于分页，无旧分面的100/500项截断。
+
+服务声明 `catalog.extended_browse` 时，可附带 `initial`。空值返回所有条目，A–Z 或 # 只返回该分组。响应的 `initials` 为当前检索及语言范围内各分组的条目数，先统计再筛选和分页。拉丁字母忽略大小写及重音，汉字使用普通话拼音首字母，假名按罗马字归类，数字和其他字符归入 #。作品数仍由各条目的 `count` 返回。
+
 
 响应为 `{items:[{name,count,entity_id,aliases:[],work_id,cover_work_id,cover_work}],total,limit,offset}`。`total` 是搜索后目录条目数，`count` 是每个条目的去重有效作品数。返回列表及计数来自同一快照。声优只统计 `voice_actor`，画师只统计 `illustrator`，社团只统计 `circle`，不混入插画或其他制作。词条的多个别名命中同一作品只计一次，不合并作品。
 
@@ -49,3 +54,7 @@ GET /works/facets 接收上述过滤条件，返回 total、tags、credits、lan
 `GET /creator-discovery/{code}/cover` 读取该 RJ 编号的 DLsite 作品缩略封面，需要登录；地址由编号和固定图片域名生成，不接受任意图片 URL。返回 JPEG/PNG/WebP/GIF，私有缓存 300 秒；图片缺失时客户端使用默认封面。服务端复用有容量上限的缩略图内存缓存，每五分钟分段更新，并合并同编号的并发下载；失败不入缓存。发现列表仍按每次刷新重新读取，不受图片缓存影响。
 
 已配置的兼容来源沿用 `/sources/{source}/remote-works`：社团使用 circle，声优使用 voice；画师通过普通文本搜索，受来源实际索引范围限制。浏览不自动入库，显式入库仍要求管理员。
+
+服务声明 `catalog.product_filters` 时，作品列表和分面可组合使用 `age_rating=all_ages|r15|r18|unknown` 及 `rating_min/max`、`price_min/max`、`sales_min/max`、`duration_min/max`（分别传 `_min` 或 `_max`）。数值为包含边界的非负范围，公开评分至多 5，销量为整数，时长单位为秒，取商品标示时长。缺失数值及未评分作品不匹配相应范围，已知零价格或零销量可匹配。错误范围返回 400。查询在当前显示资料语言、版本分组及分页语义下执行，WorkDisplay.has_subtitle 返回本库已发布的作品标记。
+
+在单部作品详情中，`related_library_counts` 按当前资料中明确关联的商品编号返回已归档的本库副本数（含 0）；无相关编号时省略。商品资料可用 `product_info.is_original` 表示来源明确标注的原作或译作，缺失表示来源未说明。

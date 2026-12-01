@@ -4,7 +4,7 @@
 
 ## 外观与浏览偏好
 
-`GET /account/preferences` 返回 ETag 和 `{theme,cover_tint,compact,work_grid,work_sort,filter,directory_browse,resource_browse}`。默认 system、封面取色开启、非紧凑、网格、newest、空筛选。`PUT` 携带该 ETag 完整替换；保存已应用筛选，不保存表单草稿。filter 支持 `library_type=doujin|asmr` 和已应用的 `search_scope=all|title`；省略时网页默认同人音声，API 本身不限制分类。分类与最近入库等排序并行，切换重置分页；ASMR 隐藏作品编号排序和编号搜索提示。可选 smart_path、prefer_effects 控制智能目录与效果音偏好；audio_format_order、video_format_order 分别为音频、视频的不重复小写字母数字格式优先列表；未指定时使用客户端默认排序。偏好独立持久化，不改变媒体资料。过期修订为 412，不自动覆盖。
+`GET /account/preferences` 返回 ETag 和 `{theme,cover_tint,compact,work_grid,work_sort,filter,directory_browse,resource_browse}`。默认 system、封面取色开启、非紧凑、网格、newest、空筛选。`PUT` 携带该 ETag 完整替换；保存已应用筛选，不保存表单草稿。filter 支持 `library_type=doujin|asmr` 和已应用的 `search_scope=all|title`；省略时网页默认同人音声，API 本身不限制分类。`work_sort` 可保存 newest、title、code 或 released。分类与最近入库等排序并行，切换重置分页；ASMR 隐藏作品编号排序和编号搜索提示。可选 smart_path、prefer_effects 控制智能目录与效果音偏好；audio_format_order、video_format_order 分别为音频、视频的不重复小写字母数字格式优先列表；未指定时使用客户端默认排序。偏好独立持久化，不改变媒体资料。过期修订为 412，不自动覆盖。
 
 目录和作品资源使用独立的偏好，不互相改变作品库网格与筛选：
 
@@ -23,7 +23,7 @@
 }
 ```
 
-目录默认列表、名称自然升序和空条件。directory_browse.filter 和 saved_filters[].filter 保存节点查询的已应用非空字符串条件，允许 q、sort、sort_order，禁止 parent_id、limit、offset；真实范围使用已保存条件外层的 source_id、parent_id。saved_filters 每项含独立 id、名称和原来源/目录范围，重新打开时按当前节点查询校验，不把失效目录替换成全库。resource_browse.view 为 media/all/audio/video/image/text，mode 为 directories/categories；默认 media/directories。目录和资源两个对象在当前偏好格式中均为必需。每个账户最多保存 100 条；id 为 1..64 个 UTF-8 字节且在数组内唯一，name 必须非空白且至多 120 个 Unicode 字符，source_id、parent_id 和字符串映射 filter 均为必需。保存仍使用完整偏好对象和当前 ETag，不保存未应用草稿。
+目录默认列表、名称自然升序和空条件。directory_browse.filter 和 saved_filters[].filter 保存节点查询的已应用非空字符串条件，允许 q、sort、sort_order，禁止 parent_id、limit、offset；真实范围使用已保存条件外层的 source_id、parent_id。saved_filters 每项含独立 id、名称和原来源/目录范围，重新打开时按当前节点查询校验，不把失效目录替换成全库。resource_browse.view 为 media/all/audio/video/image/text/subtitle/document，mode 为 directories/categories；默认 media/directories。目录和资源两个对象在当前偏好格式中均为必需。每个账户最多保存 100 条；id 为 1..64 个 UTF-8 字节且在数组内唯一，name 必须非空白且至多 120 个 Unicode 字符，source_id、parent_id 和字符串映射 filter 均为必需。保存仍使用完整偏好对象和当前 ETag，不保存未应用草稿。
 
 GET 读取到不符合当前格式的已保存偏好时，返回 HTTP 409、error.code=preferences_format_mismatch；不返回缺失字段的旧对象，不填充旧值，不清理、迁移或重写数据与配置。未保存过偏好的账户正常返回当前默认对象。客户端保留错误状态和重试入口，不能把该错误显示成保存成功。
 
@@ -51,14 +51,15 @@ GET 读取到不符合当前格式的已保存偏好时，返回 HTTP 409、erro
 
 作品资料语言选择和标签/人物目录在写入侧维护。人工修改资料或账户偏好成功后，相关浏览结果立即生效；后台处理任务发布结果时也同步更新。
 
-`GET /works` 与分面支持 sort=newest/title/code/relevance、tags（全部满足）、exclude_tags（任意命中即排除）、kind=audio/video/image/text、has_subtitle、source_id。分面 credit_roles 与 tag_categories 含 value/count 和 role/category，最多 500 组，超限标记 truncated。
+`GET /works` 与分面支持 sort=newest/title/code/released/relevance、tags（全部满足）、exclude_tags（任意命中即排除）、kind=audio/video/image/text、has_subtitle、source_id。分面 credit_roles 与 tag_categories 含 value/count 和 role/category，最多 500 组，超限标记 truncated。
 
 ## 目录、资源和文件信息
 
 - `GET /filesystem?path=/&q=&limit=50&offset=0`：服务器目录选择器，返回 path/parent/items/total；不列文件或符号链接，不读取文件内容。Linux 默认从 `/` 浏览；Windows 未指定路径或传 `/` 时返回可用盘符，`path` 和 `parent` 均为空字符串。进入盘符根目录后，`parent` 为空字符串，表示返回盘符列表。普通目录仅接受服务器上的绝对路径。
 - 节点查询支持 sort=name/modified/size/duration 和 sort_order=asc/desc，默认名称自然升序，修改时间/大小未指定方向时默认降序；目录始终优先，未知资料后置。指定 parent_id 时 q 搜索名称，其他查询搜索路径及有效媒体标题。完整筛选及计数先于分页，见 [目录查询契约](scanning.md)。
-- `GET /works/{work}/resources?parent_id=&view=media&limit=50&offset=0`：仅投影当前作品的文件和真实祖先目录；手工组合从真实来源根进入。默认从作品根列子项，无作品根时列来源入口。view 为 media/all/audio/video/image/text，默认保留目录与音视频。条目同时返回原名、节点 alias、可选 `localized_aliases` 和 `duration_seconds`（秒，与节点浏览使用相同的当前时长；未知时为 null），以及 `subtitle_state`（yes/no/unknown，包含可借用字幕的已发布状态）；返回 items/total/parent_id/root_node_id。
+- `GET /works/{work}/resources?parent_id=&view=media&limit=50&offset=0`：仅投影当前作品的文件和真实祖先目录；手工组合从真实来源根进入。默认从作品根列子项，无作品根时列来源入口。view 为 media/all/audio/video/image/text/subtitle/document，默认保留目录与音视频。条目同时返回原名、节点 alias、可选 `localized_aliases` 和 `duration_seconds`（秒，与节点浏览使用相同的当前时长；未知时为 null），以及 `subtitle_state`（yes/no/unknown，包含可借用字幕的已发布状态）；返回 items/total/parent_id/root_node_id。
 - `GET /nodes/{node}/file-information?force=false`：独立、按需读取文本预览或图片/PDF 属性。文本最多读取 2 MiB、预览 64 KiB；UTF-8/UTF-16，GB18030 回退标注推测。失败保留说明。缓存校验实际文件属性、内容失效代次和当前工具配置，不更改扫描或归属。工具可用性以接口返回为准。
+  此辅助接口读取本地实际文件；兼容来源在客户端使用 `GET /nodes/{node}` 的基本文件资料及 remote-download 状态。文件详情应先取得节点的权威 source_kind、kind、present、大小与完整相对路径。`GET /nodes/{node}/media-info` 是可选媒体观察，存在的普通文件没有观察记录时也可返回404；非音视频也不保证有字幕。不得把这些可选资源的404解释为真实文件不存在、离线或不可用。
 
 ### 文件内容预览
 
@@ -105,7 +106,7 @@ mode 为 combined/separate/existing；existing 增加 work_id、字符串 work_r
 
 管理员可使用[迁移接口](migration.md)导出与恢复系统数据、全部作品或单部作品。
 
-作品资源的分类模式可用 `/works/{work}/members?kind=all|audio|video|image|text`；all 仅列文件，目录模式使用 resources 投影。分类与计数在服务端分页前应用，不通过丢弃当前页条目实现。
+作品资源的分类模式可用 `/works/{work}/members?kind=all|audio|video|image|text|subtitle|document`；all 仅列文件，目录模式使用 resources 投影。subtitle 匹配 SRT、VTT、LRC、ASS、SSA，document 匹配 TXT、MD、MARKDOWN、PDF，text 匹配两类；扩展名不区分大小写。分类与计数在服务端分页前应用，不通过丢弃当前页条目实现。
 
 `GET /works/{work}/resource-summary` 另返回作品根来源的 `source_kind`（local、kikoeru_compatible 或无根作品的空字符串），供客户端决定是否展示作品服务器保存入口。
 
@@ -148,3 +149,5 @@ mode 为 combined/separate/existing；existing 增加 work_id、字符串 work_r
 `GET /account/works/{work}/preferred-version` 返回当前作品的 product_code、edition_language、original、playable、version_count、local_work_count、同商品 copy_count，以及显式指定的 work_id（未指定为空）和当前推荐 preferred_work_id。响应 ETag 为 `"version-choice:<revision>"`，修订按账号保存。
 
 `PUT` 同一路径，携带该 ETag，正文 `{"work_id":"目标作品 ID"}`；目标必须为当前同家族的有效服务器作品。空字符串恢复自动选择。不能通过请求体指定其他账号。显式选择可以保留暂不可播放的作品，但自动推荐优先可播放副本；删除作品会撤销其关联选择。过期修订 412、无 If-Match 428、跨家族目标 400、无有效锚点 404。查看其他版本和播放不会隐式改写偏好。
+
+资源汇总 source_name 是作品根的媒体来源名称。playback_formats[] 和 preferred_playback.formats[] 提供 duration_seconds（已知时长总和）及 duration_known_files（有时长的文件数），仅统计对应播放组、格式与目录。作品与文件的字幕标记不计单独的 TXT 文件，即使播放器可打开该文本；任一现存曲目有字幕即标记整部作品。

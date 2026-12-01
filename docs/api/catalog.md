@@ -22,7 +22,7 @@
 | GET / PUT / DELETE | /works/{work}/candidates/{candidate} | 候选详情/替换/删除 |
 | POST | /search-index/rebuild | 同步、原子的搜索索引维护，无请求体，成功 204 |
 
-GET /works 支持 q、identification_state、node_id、include_inactive 及分页。默认只返回 active=true 的作品；include_inactive=true 可查保留的元数据记录。node_id 仅匹配 Included 成员；可组合过滤。成员列表支持 state、node_id、playback_group_id、media_only（默认 false；true 在分页前仅保留 media_kind=audio/video）；候选列表支持 field、locale、decision、origin；其他子列表只支持分页。子记录必须属于 URL 指定作品，跨作品读取或修改返回 404。
+GET /works 支持 q、identification_state、node_id、include_inactive 及分页。默认只返回 active=true 的作品；include_inactive=true 可查保留的元数据记录。node_id 仅匹配 Included 成员；可组合过滤。成员列表支持 state、node_id、playback_group_id、media_only（默认 false；true 在分页前仅保留 media_kind=audio/video）及 kind=all|audio|video|image|text|subtitle|document（分页前筛选，文件类型见 presentation.md）；候选列表支持 field、locale、decision、origin；其他子列表只支持分页。子记录必须属于 URL 指定作品，跨作品读取或修改返回 404。
 
 ## 作品
 
@@ -132,6 +132,8 @@ field、value 必填。文本字段 title / description 必须明确 locale；�
 q 搜索所有最终语言的标题、简介、结构化介绍的标题/正文/商品曲目名/图片说明，以及外部编号/命名空间、署名名称、标签名称、系列名和别名；候选即使 accepted，尚未写入最终值就不参与搜索。搜索与显示语言独立。
 
 q 按空白分隔为最多 16 个字面词，每词必须命中已采用元数据或明确实体别名，可跨字段/语言匹配；不解释 OR/NOT、星号、百分号、下划线等查询语法。sort=relevance 要求非空 q。单独输入 RJ/BJ/VJ 或 D_ 开头的部分编号时，精确编号优先，其次编号前缀，再按标题、署名和其他命中排序。同级按创建时间倒序与 ID 排序。索引规范化等价匹配全角英文、半角片假名及 Unicode 大小写；不改写原文。简繁汉字、平/片假名、罗马音和翻译不自动等价。
+
+`sort=released` 按当前所显示作品资料的发行日期由新到旧排序。日期未知的作品排在最后。仅有年份或年月时按对应期间的第一天排序，同日按入库时间与 ID 倒序。
 
 `search_scope` 默认 `all`。设为 `title` 后，只在各语种的作品标题中查找，不使用介绍、编号、标签、署名或实体别名。相关度排序优先完整标题匹配，其次标题开头匹配、标题中匹配。没有关键词时范围不限制结果。至少三个 Unicode 字符使用全文索引，一两个字符也支持。
 

@@ -6,7 +6,13 @@
 
 Ordinary Android playback of phone or server media requires no product license. Sign in to access server media with your account permissions. Creating and using other server accounts requires an active server license.
 
-**Pricing:** Testing is free. Planned pricing is CNY 5 per device per month or CNY 30 for a lifetime license for one device. See the official announcement for the final plan. Enter your email on the website to receive one free trial license with two device slots. Use the same key in **Server license** and the Android local library’s **Device license** to activate both, using one slot each. Use the same email address to apply again whenever your trial expires. If your current key can still be activated or your trial is still valid, applying again resends the original key. Activate within 7 days of issue. The trial lasts 31 days from first activation. If the email does not arrive, check spam, submit again later, or look up your existing license. Retrying does not extend the deadlines.
+**Pricing:** Testing is free. Planned pricing is CNY 5 per device per month or CNY 30 for a lifetime license for one device. See the official announcement for the final plan. Enter your email on the website to receive one free trial license with two device slots. Use the same key in **Settings and management > Server license** and the Android local library’s **Settings and management > Device license** to activate both, using one slot each. Use the same email address to apply again whenever your trial expires. If your current key can still be activated or your trial is still valid, applying again resends the original key. Activate within 7 days of issue. The trial lasts 31 days from first activation. If the email does not arrive, check spam, submit again later, or look up your existing license. Retrying does not extend the deadlines.
+
+## Navigation and personal settings
+
+On a phone, open **My library** from the bottom navigation for collections, playlists, listening history, saved clips, and listening recommendations. You can also adjust appearance, language and playback preferences, and manage your account, downloads, cache, server connections and updates. When landscape view hides the bottom navigation, use the navigation menu at the top left. On a wide screen, use the sidebar or select the avatar at the top right to open My library directly.
+
+Administrators can open **Settings and management** from My library or the sidebar to manage media sources, scanning and archiving, AI, licenses, users, networking and migration. Members see the personal actions available to their account.
 
 ## Installation and first sign-in
 
@@ -15,7 +21,7 @@ Download the package for your platform from [GitHub Releases](https://github.com
 ### Windows installation
 
 1. Open the `.msi`, select **下一步** (Next), and choose an installation location. A `Rurimecha` subfolder is added unless that is already the selected folder name; upgrades keep the existing folder. Installation is for the current Windows user, requires no administrator privileges, and defaults to `%LOCALAPPDATA%\Programs\Rurimecha`. Each Windows user installs separately. If an older EXE version is installed, uninstall it in Windows Settings before installing the MSI; library data is kept.
-2. Choose a listen IP and port. Defaults are `0.0.0.0` and `8080`, accepting connections on all local IPv4 addresses. Use `127.0.0.1` for access only from this computer. A specific IP must belong to this computer. If the availability check fails, free the port or choose another. Reinstallation and upgrades retain existing network settings by default.
+2. On the installation options page, choose **下一步** (Next). No IP or port is required. New installations are available only on this computer; upgrades and reinstallation preserve existing network settings.
 3. To add a desktop shortcut, select **安装后创建桌面快捷方式** on the installation options page. The box is unchecked for new installations. If needed, install Microsoft's [WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) and reopen.
 4. Open **Rurimecha** from Start. On the first-time setup page, enter and confirm a new password for `admin`, then choose **Set password and sign in**.
 
@@ -64,7 +70,7 @@ docker compose up -d
 
 Run `docker compose exec core cat /data/default-admin-password.txt` to obtain the default administrator password. Open `http://127.0.0.1:8080/` on the Docker host, enter that password, and choose your own administrator password. On a phone, `127.0.0.1` refers to the phone itself.
 
-3. For other devices, first open Network settings. Keep the displayed current LAN ranges and add your home range on another line, for example `192.168.1.0/24` for addresses `192.168.1.x` with mask `255.255.255.0`. Docker's detected ranges may omit your home network. Keep the internal listen address at all IPv4 addresses; do not enter a host IP absent from the container. Then change the Compose port mapping, for example:
+3. For other devices, first open **Settings and management > Network settings**. Keep the displayed current LAN ranges and add your home range on another line, for example `192.168.1.0/24` for addresses `192.168.1.x` with mask `255.255.255.0`. Docker's detected ranges may omit your home network. Keep the internal listen address at all IPv4 addresses; do not enter a host IP absent from the container. Then change the Compose port mapping, for example:
 
 ```yaml
 ports:
@@ -90,7 +96,7 @@ volumes:
   - /etc/machine-id:/run/ruri-host/machine-id:ro
 ```
 
-Keep the top-level `volumes: ruri-data:` definition. Never copy another machine's identifier. Run `docker compose up -d`, then activate in Server license. On Windows Docker Desktop, run this in PowerShell in the Compose folder:
+Keep the top-level `volumes: ruri-data:` definition. Never copy another machine's identifier. Run `docker compose up -d`, then activate in **Settings and management > Server license**. On Windows Docker Desktop, run this in PowerShell in the Compose folder:
 
 ```powershell
 (Get-CimInstance Win32_ComputerSystemProduct).UUID | Set-Content -Encoding ascii ./ruri-host-id
@@ -113,18 +119,20 @@ On a new installation, choose your own password for `admin`. Use that password f
 
 The default password is only for initial setup and cannot sign in. It becomes invalid and is deleted after setup; do not share it. Existing installations keep their accounts and passwords. If you forget your own password, follow Reset the administrator password without deleting data or volumes.
 
-Change your password in Account & sessions → Change password, entering the current password and the new password twice. Administrators also enter new passwords twice when creating users or resetting passwords.
+Open **My library > Account and sessions > Change password**. Enter your current password and enter the new password twice. Administrators also enter new passwords twice when creating users or resetting passwords.
 
 ## Upgrading an existing installation
 
-**Older Android clients are incompatible with the new server. Update both together.**
+**When connecting to another device, update Ruri on both devices.**
 
-Open **Account and sessions** from the account menu, then choose **Check for updates** under **Version and updates**. When Android is connected to a server, you can check the app and server separately. You can also check the app from the connection screen or local library settings. If the check fails, try again or open the [official release page](https://github.com/rurimecha/rurimecha/releases/latest).
+Open **My library > Account and sessions > Version and updates** and choose **Check for updates**. The list shows each platform as Windows, Android, or Linux with its version. Android can check both devices separately while connected. You can also check the phone’s updates from the connection screen or local library settings. If the check fails, try again or open the [official release page](https://github.com/rurimecha/rurimecha/releases/latest).
 
 When an official release checks for updates, either automatically or when you request it, it may send its platform, version, randomly generated installation ID, and license status to the Ruri website. Ruri maintainers use this information to count installations by version.
 
-- **Windows desktop.** Download and install from **Version and updates**, then confirm and follow the installer. If you cancel, reopen the current version. When connected to Windows from a browser or phone, upgrade on the server PC.
-- **Android.** Choose **Download and install** and confirm in the system installer. Follow the system prompt if it asks you to allow installation. You can still use the current app if you cancel or installation fails. Installing over the existing app keeps your local library, license, and access to selected folders.
+If an older version still opens an installation wizard, finish that update in the wizard. Subsequent updates can use the steps below.
+
+- **Windows desktop.** Choose **Download and install** under **Version and updates**. Confirm when the download is ready. Ruri closes, installs the update, and reopens automatically, keeping your installation folder and listening settings. You can cancel the download. If downloading or checking the package fails, keep using the current version and retry. When connected to Windows from a browser or phone, upgrade on that Windows computer.
+- **Android.** Choose **Download and install** to see download progress or cancel downloading. If installation permission is needed, open system settings, find Ruri, allow app installation, and return to retry. Confirm installation in the system screen after downloading. If installation does not finish, return to Ruri and retry. After updating, reopen **Version and updates** to check the installed version. Installing over the existing app keeps your local library, license, settings, and access to selected folders.
 - **Linux.** Download and extract the official server package for your architecture on the host. For a system service, run `sudo ./install.sh` from the new package and keep the existing listener settings and data. For a manual installation, stop Ruri and start the new binary with the same `-data-dir`.
 - **Docker.** Set `RURI_IMAGE` in the original Compose `.env` to `docker.io/rurimecha/rurimecha:<new-version>`, then run `docker compose pull core` and `docker compose up -d core`. Keep the existing data volume and media mounts. For custom deployments, replace the image using your existing deployment method.
 
@@ -134,7 +142,7 @@ Ruri automatically upgrades supported databases on startup. Before upgrading the
 
 Exit from the tray first, then uninstall Rurimecha in Windows Settings → Installed apps. The wizard keeps data by default for reinstallation.
 
-Selecting the option to also clear local application data permanently deletes accounts, library details, collections, progress, transcripts saved to Ruri, settings, and local license information in `%LOCALAPPDATA%\Rurimecha\data`. Original media in source folders is kept. Export a migration package first to keep your library data. To use the license on another device, open **Server license** and choose **Release binding** before uninstalling. Upgrades never perform this cleanup. Cleanup refuses linked or in-use data folders; exit and check the path before retrying, and never delete the media behind a link.
+Selecting the option to also clear local application data permanently deletes accounts, library details, collections, progress, transcripts saved to Ruri, settings, and local license information in `%LOCALAPPDATA%\Rurimecha\data`. Original media in source folders is kept. Export a migration package first to keep your library data. To use the license on another device, open **Settings and management > Server license** and choose **Release binding** before uninstalling. Upgrades never perform this cleanup. Cleanup refuses linked or in-use data folders; exit and check the path before retrying, and never delete the media behind a link.
 
 If the wizard reports extra files or folders in the data directory, move the items you added out of the directory and try again, or clear the cleanup checkbox.
 
@@ -154,7 +162,7 @@ In Directories, open the source menu and select Set server download folder. Use 
 
 For a kikoeru-compatible library, select that source type and enter its address. Browse and select works to add; optionally choose a server download folder to save files. Search at the top right finds works (expand search on a phone, then submit). Circle, tag, and voice actor tabs have their own name filters; open an entry to see works and return to the same list.
 
-After adding a work to the library, administrators can choose Save work to server in its files area. Expand the tree and select folders or files. Extension buttons select matching file types; Select all and Clear selection are also available. Check the selected count and size, including any unknown sizes, then choose Start saving. Files keep their original folder structure in that source’s server download folder, and complete copies are skipped. Saving continues after closing the window. Reopen the same work’s download window to check progress or stop saving. Failed or stopped saves keep the original selection for retrying unfinished files. Up to two saves can run at once; if selected files overlap or all slots are in use, try again later.
+From an online work, folder or file menu, choose Save and expand the tree to select folders or individual files. Work selection includes all files, editions and formats owned by that work; folder selection includes the complete actual subtree. Web and Windows save to the Ruri server. Android local libraries save to the phone. Original names and full paths are preserved under a source folder. Review every existing-path conflict and choose Overwrite or Skip, even for identical content. A failed replacement keeps the old file. Individual file errors do not stop the remaining selection. Open **Background tasks > Download tasks** to check progress, stop a download or delete a task record. After an interruption, start saving again from the original work, folder or file.
 
 From the work menu, open **Edit metadata → Cover**, choose a work image or a downloaded image as the default cover, and save. Every metadata language without its own cover uses this image. To choose a different image for one language, select **Language-specific cover**, then pick the language and image. Select **Use the default cover** and save to restore the shared cover.
 
@@ -162,7 +170,17 @@ Open Image category in the work’s files area to preview images, change their r
 
 Compatible-source folders and media information are obtained when adding works. Use Re-archive from the source folder menu to organize again; separate scanning/extraction is unnecessary. Folders marked Ordinary folder stay ordinary until Restore automatic detection is chosen. After assigning a folder as a separate work or ordinary folder, wait for re-archiving and automatic refresh; inspect Background tasks if needed. File-type filters remain while entering subfolders, going up, or temporarily visiting another page within the same source. Back returns to a browsing location rather than undoing each filter change. Choosing another source or opening another work’s files restores the default file type. Entering a subfolder clears the name search; opening file details and returning preserves the search and browsing position. Clear filters restores the defaults immediately. A fresh start without restoring the previous browsing page uses default filters; save a filter to reuse it.
 
+### Find a work on ASMR.one
+
+Open the ASMR.one source in Directories, then open Filters. Select or exclude voice actors, circles, tags and edition languages. You can also choose an age rating, site-reported subtitles, a minimum rating, price or sales count, and a duration range. Choose Show results to send your choices to ASMR.one. Remove a condition or retry with the same selection. Administrators can import from the results. Open an imported work to see subtitles identified in your library.
+
+On import, adopted descriptions such as the title, age rating and edition are protected. Prices, ratings and sales can update on refresh unless you protect them yourself. Earlier imports use saved source details to fill gaps; newly filled descriptions have the same protection. Existing values and fields you deliberately cleared are preserved.
+
 ## Finding works and choosing versions
+
+On a phone, select the search icon in the top bar and choose Archived works or Unarchived files. For works, choose All, Doujin audio or ASMR, then choose All metadata or Titles only under Search scope. On a wide screen, select the conditions button inside the search box to open the same panel. All metadata searches titles, descriptions, codes, tags and credits; Titles only searches saved titles in every available language. Unarchived files searches available audio and video by filename, title or path, without work category or metadata scope filters. The search uses the conditions in this panel and replaces the other current library filters. Cancel keeps the previous conditions. You can add or clear filters on the results page. Guests can only search archived works.
+
+Open People and tags from the library. Select an initial to browse names across the library. Use Combine filters to select people and circles together; tap a tag once to include it and again to exclude it. Results show each included and excluded tag separately. Select a condition’s cross to remove only that item and keep the others. After removing the last tag, you can continue browsing with the remaining credit or other conditions. In the library, sort by release date or filter by writer and composer. Open a work to browse its subtitles or documents separately.
 
 Open Tags and select the metadata languages to browse. Simplified Chinese, Traditional Chinese, Japanese, English, and Unknown language are selected when you open the page. Select a tag to see works with that tag in the selected languages. Each work counts once per tag.
 
@@ -174,13 +192,17 @@ On a work card, select **All tags** to view all tags for the work. Find authors 
 
 Linked originals and language editions share a library entry. Choose View other product editions to select a server copy by source/path, play it, open its files, or edit details as administrator. Choose product edition and metadata language independently: listen to Japanese while reading English, for example. Metadata-only editions have no playable server files.
 
-In Appearance & browsing preferences choose Original first or language preferences; set an individual work's preferred version from its details, or reset it to global preferences. Exact-number searches, explicit files, and history entries open what you selected. Browsing another edition's details does not switch playback.
+Open **My library > Appearance and browsing preferences** and choose Original first or language preferences; set an individual work's preferred version from its details, or reset it to global preferences. Exact-number searches, explicit files, and history entries open what you selected. Browsing another edition's details does not switch playback.
+
+### Filter and inspect works in your library
+
+Open the library filters to choose an age rating or a range of public ratings, current prices, sales counts or advertised durations. Enter durations in minutes. Both bounds are inclusive. Works with missing values are excluded from that range. Set the maximum price to zero to find free works. A card shows the selected edition’s known age rating and subtitle availability. One subtitled track is enough; a standalone TXT attachment does not count. Open the work for its advertised duration and the track count and known duration for the selected playback group and format.
 
 ## Fetching and editing work details
 
 ### Fetching from DLsite
 
-With an active server license, administrators can turn on **Smart routing** in **Network settings** to try more connections when accessing DLsite or ASMR Online. Availability depends on the server network and region. Turning it off keeps previously saved information.
+With an active server license, administrators can turn on **Smart routing** in **Settings and management > Network settings** to try more connections when accessing DLsite or ASMR Online. Availability depends on the server network and region. Turning it off keeps previously saved information.
 
 In the Android local library, activate the device license and then turn on **Smart routing** in **Metadata retrieval settings**. Availability depends on the phone’s network and region.
 
@@ -212,37 +234,55 @@ Select and copy titles, paths, details, and messages with Ctrl+C (Command+C on m
 
 ## AI translation
 
-In the Android local library, open **AI configuration** to add a provider, enter its key, find models, and test the connection. After saving, start translating from a work’s details. Cloud models require internet access on the phone.
+An administrator with an active server license can translate in a server library. The Android local library uses the phone's license. In **AI configuration → Text translation**, choose a default model and add alternatives if needed. Work details, transcripts and names share this selection. Choose a configured alternative for one run; failures never switch models automatically.
 
-If a model is slow to respond, increase **Request timeout (seconds)** in **Manage local gateway**, save, and try the translation again. The setting applies to each model request from the local gateway.
+For a compatible HY-MT model, open **Text translation → Call limits and requirements** and choose **HY-MT structured translation** for that model.
 
-For a server library, sign in as an administrator and open **AI configuration**. Choose **Manage server gateway** in the Android app or **Manage local gateway** in the browser. Enter your provider details and add a model. Both use the same server settings. The server tests models and runs translations. If the model list is unavailable or the model is missing, enter its ID manually. After choosing or entering a model ID, you can test it before saving. Leave the alias blank to use the model name. Return to **AI configuration** to see the refreshed model list.
+On a server, choose the built-in or external gateway. Each mode keeps its model choices. Enter an external gateway address that Ruri can reach, using HTTP or HTTPS, and its access token, then choose **Test and save**. If an update asks you to confirm the connection again, complete this step first. Saved addresses, choices and existing texts are kept. If asked to update Ruri or the gateway, update the indicated application and retry.
 
-When a provider offers a **Default request method**, choose the method recommended by the provider. Each model uses that setting unless you select a different **Model request method**. If the test says the model requires Responses, choose **Retry with Responses**. After the test passes, choose **Save** or **Save settings** to use the current choices for future translations.
+In the Android local library, add a provider, enter its key, fetch and test models, save, then select the model in **Text translation**. When connected to a server, open **Manage built-in gateway** as an administrator. The Android local library uses **Manage local gateway**. Tests may consume provider credits. If the desired model is not listed, enter the model ID supplied by the provider. An empty alias uses the model name.
 
-In the gateway management page, open **Model usage and call history** to see cumulative token usage or search by UTC date. The gateway keeps the latest 1,000 call details by default. You can adjust this limit on the same page and still see cumulative usage. This is also available in the Android local library.
+Each provider can use the system proxy, connect directly, or use a custom proxy. Enter an address reachable from the gateway device. Saved proxy addresses, including usernames and passwords, are visible to the administrator. For a server library, `127.0.0.1` means the server. Model discovery and tests use the current proxy draft. If a model requires Responses, choose **Retry with Responses**, then save a successful test.
 
-Under **Providers** in the gateway management page, choose a **Proxy mode** for each provider.
+In **AI configuration → Translation glossary**, enter terms in at least two languages and optional usage notes. **Use in translation** starts selected; clear it to keep a row without using it. A new table contains 76 built-in entries. For an older table, choose **Add missing built-in terms** to add the new entries while keeping edited translations, disabled entries and prior deletions. Previously deleted original entries are not restored.
 
-- **Use system proxy** is the default. It uses the proxy configured on the device or server that runs the library.
-- **Ignore proxy** makes Ruri connect directly to the provider. Transparent forwarding on the network can still apply.
-- **Use a custom proxy** takes the full address from your proxy service, such as `http://127.0.0.1:10808`. You can view and edit the full saved address, including any username and password it contains. For a server library, enter an address the server can reach. `127.0.0.1` refers to the server itself.
+**Export CSV** saves the four languages, notes and enabled state. Use it as a template, save as UTF-8 CSV, then **Import CSV**, review and confirm. Exact duplicates of terms, notes and enabled state are skipped by default. Existing rows are kept; the limit is 256 entries.
 
-Fetching the model list and testing a model use the proxy settings currently entered. A test sends one sample request and may count against your provider quota. Once saved, these settings also apply to new requests to that provider.
+**Send matching terms** starts selected in translation dialogs. Start without opening the preview, or expand **View batches and terms** to inspect each batch's text and matching terms. Select or clear terms for this run, including temporarily enabling a disabled entry. These choices do not change the saved table. Each batch sends up to 24 matching terms; entries beyond its limit are marked as not sent. Overlapping terms and different meanings remain available for the model to interpret using their notes. Review the translation before saving.
 
-Choose a model for each feature you want to use, enable the feature, then turn on AI. Ruri saves these choices automatically. You can translate scripts, work details, and folder or file display names. Online models receive the selected text. Review individual translations before saving them.
+When you start, the selected source text, enabled instructions for this run and selected matching terms are sent to the chosen gateway and stored while waiting. For an online model, the gateway sends them to the provider when processing begins, which may incur charges. Only the calling application can retrieve its own results. The gateway administrator can manage requests and inspect failure details retained by its settings. Previewing does not start model translation.
 
-Choose **Translate work metadata** from the work’s action menu or at the top of **Edit metadata**. The **Title** field shows the title for the selected **Metadata language**. That language is also the source for translation. Batch translation starts with all translatable fields selected, including titles, summaries, detailed descriptions, credits, tags, and series names. Clear any fields you want to leave out. To translate just one field, use its button, such as **Translate title** or **Translate tags**. Existing translations in the target language are skipped by default. Turn off skipping to translate them again.
+Choose **Translate work metadata** from a work's actions or **Edit metadata**. The current metadata language is the source. Choose a target and the fields to translate, or use an individual field's translation button. Existing target translations are skipped by default; disable skipping to translate them again. **Add instructions for this translation** is off by default. Enable it to edit or restore the default instructions for this run. Ruri divides the selected text into batches while keeping whole texts together where possible. Expand the preview to inspect them.
 
-**Send the system prompt** is off by default. Turn it on to view and edit the default Chinese prompt for this run, for example to request specific wording or tone. Choose **Restore default prompt** to undo your edits. When you start, Ruri sends the selected text to your configured translation service, skipping any fields you marked to skip. Turning on the switch sends this run’s prompt as well.
+After starting, choose **Run in background**. Reopen translation from the work or **Background tasks** to see progress, waiting or pause reasons, and child requests. Closing the dialog does not cancel work. **Prioritize remaining translation** moves the unfinished part ahead after the current request finishes. When several tasks are prioritized, the last selected task goes first. Canceling stops the remaining work; saved results are kept.
 
-After starting, choose **Run in background** to continue browsing. Reopen **Translate work details** from the work or open **Background tasks** to check progress and review the result. Each work can have one running or unreviewed translation at a time. Choose **Review later** to keep the result, or discard it to start over. Closing the Android app process interrupts running local translations. Completed results are still available to review.
+Waiting requests return to the queue after a gateway restart. Requests that were processing may be interrupted and need a manual retry. Return later after a temporary network failure. If a request is missing, its result was cleared, or processing was interrupted, review any existing results before starting again. Ruri does not automatically create another paid attempt. Each work can retain one running or unreviewed details translation.
 
-In **Confirm translation**, compare the source text with the editable translation for each field. If a translation already exists in the target language, you can expand it for comparison. Select the results you want to keep, then choose **Confirm save and protect** to save and protect them in the target language.
+In **Confirm translation**, compare and edit each result, select the parts to keep, then **Confirm save and protect**. Expand existing target text for comparison. Usable parts can be saved despite other failures. Problem parts start unselected; edit and select them if appropriate. Unselected parts keep the existing translation or the source when none exists. Choose **Review later**, or discard the result before starting over. **Model call details** beside a failure can help you decide whether to change the model or instructions.
 
-To translate several names at once, choose **Translate names in bulk** from a folder’s or work’s action menu. Choose the target language, then choose whether to skip existing names in that language. The system prompt is off by default. Select **Send the system prompt** to use or edit it for this job. The progress dialog shows the prompt when enabled. Skipping is on by default. Turn it off to replace existing names in the selected language. A folder includes its indexed subfolders and files. A work includes the files and folders assigned to it. Online models receive the selected names and the prompt if enabled. Check progress or cancel from the name translation tasks. Completed names are kept. The Android local library uses the model set up on the phone.
+Administrators can choose “Translate script” from the work details menu, select an audio or video file, then open an existing transcript or draft in “Select transcript”. Selecting an existing transcript creates a draft and opens translation. If no content is available, use “Create draft from text”, or “Create transcript” and save it before returning to this entry to translate.
 
-Use the original/translated names button next to Privacy to change how folders and files appear. Ruri shows translated names in the interface language and uses the original when a translation is missing. Use **Set display name** to edit or clear an individual translation. Original file names and paths are kept.
+The transcript editor supports importing, editing, translation and export. Choose a target and terminology, and open the batch preview when needed. Resume unfinished translation or apply complete entries. Applying a translation keeps the source and timing; save or export translated or bilingual versions. Legacy audio recognition, alignment, review and processing are no longer offered. Existing scripts, subtitles, drafts, translations and history remain available; manual editing, import and export do not need the old gateway.
+
+Choose **Translate names in bulk** from a folder or work. Select the target language and whether to skip existing translated names; skipping is on by default. A folder includes indexed descendants; a work includes its assigned files and folders. Completed names are kept, and manual changes made during translation are protected. Translation from a single-name editor also runs in the background, but only fills the editing draft. Review it and save to change the display name.
+
+Use the original/translated names button to change display mode. Missing translations fall back to original names. Use **Edit translated name** to edit or clear a name. Physical file names and paths stay unchanged.
+
+In gateway management, open **Local models** to install Hy-MT3 1.8B Q4_K_M or Q8_0, or 7B Q4_K_M or Q8_0. Model files are about 1.35, 1.91, 5.15 and 8.73 GB respectively, plus runtime components; use the displayed download size. View progress, stop, continue, repair or uninstall. Automatic installation supports Linux and Windows x86-64/ARM64. Android does not run these managed local models; it can use online providers or an external gateway.
+
+On Windows, model and runtime downloads use the system proxy of the Windows user running Ruri. After changing it, stop the download and continue installation.
+
+CPU is the default. Windows x64 can use an NVIDIA GPU after its device test succeeds. It requires a CUDA 13.5-compatible driver and compute capability 7.5 or newer. The page shows required component downloads. A failed test keeps the previous device; detect again, choose another GPU, or use CPU. Linux and Docker use CPU.
+
+Administrators can open **Local model status** to see the model, quantization, device, loading/processing/idle state and queue counts. Memory figures belong to the inference process; unreadable values show as unavailable. **Stop and release** releases the local model and asks for confirmation if work is loading or processing. Waiting local requests are kept and paused across restarts. **Resume processing** resumes waiting work; interrupted translations need a new attempt. Online requests continue.
+
+**Release after 10 minutes idle** is on by default and applies only when no local requests are waiting or processing. The next translation loads the model again. For a slow model, increase **Request timeout (seconds)** in gateway management and retry. Waiting in a queue does not consume the processing timeout.
+
+Request record management defaults to **Clear retrieved records**. **Clear all finished records** needs an additional confirmation because it also deletes uncollected results, which may require starting those translations again. Waiting or running requests, models, media and cumulative usage are kept.
+
+Open **Model usage and call history** to view totals, filter details by UTC date and change the retention limit. The default is the latest 1,000 calls. Successful calls retain summaries; failures or partial failures may retain the request, response and validation details according to settings. Administrators can view, copy or export them. Details may contain source text, so check the recipient before sharing. Old details may expire with history or storage cleanup.
+
+To share the built-in gateway on your LAN, select models and enable **Share AI service**, then create a separate token for each application. Another Ruri uses the copied server address. If an application asks for an API base URL, expand **Connect other clients** for the address format. Turn off sharing or revoke tokens at any time; waiting calls are checked again before execution. Online calls share the gateway's online capacity, and local models process sequentially across applications.
 
 ## Collections and playlists
 
@@ -290,7 +330,7 @@ Browse folders and play original files. WebDAV is read-only, with no upload, del
 
 In Windows Explorer, use This PC → Add a network location → custom location, enter the complete URL, and supply credentials. Pasting a URL in a browser/address bar does not create a network location.
 
-Windows WebClient normally permits password authentication only over HTTPS. Repeated password prompts, network-name errors, or error 67 over HTTP may be this restriction. Use a client that supports HTTP WebDAV, or configure HTTPS with a trusted certificate and its matching name. Ignoring a browser warning does not establish Windows trust.
+Windows WebClient normally permits password authentication only over HTTPS. Repeated password translation instructionss, network-name errors, or error 67 over HTTP may be this restriction. Use a client that supports HTTP WebDAV, or configure HTTPS with a trusted certificate and its matching name. Ignoring a browser warning does not establish Windows trust.
 
 Only on a trusted home network, you may allow HTTP credentials. Confirm WebClient exists in `services.msc`, then run as administrator:
 
@@ -312,9 +352,11 @@ This affects Windows WebDAV connections system-wide. HTTP passwords are unencryp
 
 ## Saved clips
 
+Give a clip a name when saving or editing it. Leave the name blank to use the source track name. Renaming a clip keeps its saved range.
+
 The crown marks licensed features. Open a playable file with a known duration first; contact the administrator if activation/renewal is needed. In Now playing or full-screen video Playback options, select Saved clips. Drag two handles to choose a range; the default is 30 seconds after the current position, or the final 30 seconds near the end. Zoom the selection to fine-tune. Preview stops at the end; save or cancel to return to the previous position.
 
-Open Saved clips in the account menu to replay, queue, add to playlists/collections, or adjust ranges. Deleting a clip removes list references but keeps media. Missing sources or expired licenses keep clips for later use after recovery/renewal.
+Open Saved clips in My library to replay, queue, add to playlists/collections, or adjust ranges. Deleting a clip removes list references but keeps media. Missing sources or expired licenses keep clips for later use after recovery/renewal.
 
 ## Listening on Android
 
@@ -326,22 +368,21 @@ Open **Background tasks** in the local library to track scanning, organizing, an
 
 Turn on loudness normalization in local playback settings to measure each audio track while you listen. Playback keeps its original level until the measurement finishes. Choose **Play a compatible copy** to generate a copy at a quality your device supports, then continue from the current position. You can switch back to the original file at any time. Choose **Extract embedded subtitles**, select a text track, and save the WebVTT file in the system picker.
 
-To listen to a server library, choose **Connect to a server**, discover a LAN server or enter its address, and sign in. If the server is unreachable, Ruri returns to server selection, where you can retry the address or choose another server. If discovery finds nothing, check that both devices share a LAN and discovery is enabled.
+To listen to a server library, choose **Connect to a server**, discover a LAN server or enter its address, and sign in. If a connection fails, times out, or your session expires, Ruri returns to the sign-in page and keeps the selected server address. Sign in again there when the connection is available. If discovery finds nothing, check that both devices share a LAN and discovery is enabled.
 
-Before playback, open My → Playback settings to change Direct source connections. On uses the phone's own connection; turn it off to use the server's source proxy or if direct playback fails. The same setting is available in playback details.
+Before playback, open **My library > Playback settings** to change Direct source connections. On uses the phone's own connection; turn it off to use the server's source proxy or if direct playback fails. The same setting is available in playback details.
 
 ### Downloading for offline listening
 
-1. Choose an edition and format in the work details, then choose **Download to this device** and select files. Use a file’s menu to download it individually. Sign in to the source server while downloading.
-2. Open **Download tasks** from the menu or the work details to see server download progress, pause, resume, or cancel. Canceling keeps completed files.
-   Use **Delete local download** to remove a server download from the device library and delete its copies in app storage. Use your file manager to delete files from a folder you chose.
-3. When the download finishes, open **Downloaded media** under **Library on this device → Folder** to listen offline. Open the local library after updating to find your earlier downloads in the same source. You can still play them after signing out or switching servers.
+1. Choose Download to this device from a server work, folder or file. Expand the tree and select any file types. Work downloads include every edition and format belonging to that work; folder downloads include the entire actual subtree.
+2. Review conflicts and choose Overwrite or Skip. Server downloads always use default app storage. Online sources in the local library can use a chosen folder after permission is granted.
+3. Open **Background tasks > Download tasks** to view progress, pause, resume, cancel or delete a task record. Each actual download folder appears separately in the local library and uses normal local scanning and work organization.
 
-To select where your phone saves files, open **Download location** from the menu or download dialog, select **Choose folder**, and grant access. New downloads from servers and online sources in the local library use this folder. Previously downloaded files stay where they are. Choose **App storage** to restore the default. If the selected folder becomes unavailable, choose it again and grant access.
+Only selected original files are downloaded. Work descriptions, cached covers and generated transcripts are not exported; images, texts and subtitles that already exist in the real file tree can be selected. Full original paths and names are retained in separate server/source folders. Old downloads are neither migrated nor deleted automatically. Wi-Fi or wired connections are used by default. Your phone must support the original format.
 
-Server downloads include originals, saved text, covers, and available text subtitles. If your phone cannot play the original format, choose another format on the server and download again. Wi-Fi or wired networks are used by default. Turning off that limit may use mobile data. You can download up to 500 files at a time and keep up to 500 downloaded server editions.
+Server mode continues to use the server's work and directory relationships. Files on your phone are preferred when opened. If versions differ or a manually placed file cannot be verified, the notice lets you open the server version once; the next open still prefers local. A connection failure, timeout, or expired session returns you to the sign-in page and keeps the selected server address; cached server browsing is unavailable. Manually switching to the local library keeps your server address and sign-in session. Switch back to continue using that session while it remains valid.
 
-Local playback supports background controls, notifications, repeat, shuffle, sleep timer, transcripts, and full-screen video. Local queue, favorites, and progress stay on the phone. Restored queues start paused. Uninstalling Ruri or clearing its data removes downloads in app storage and local records. To find files in a folder you chose, open your phone’s file manager. Clips saved on a server require a connection to the original licensed server.
+Delete a real file or folder from its menu and confirm again. Folder deletion removes all actual contents, including files not yet indexed. Only administrators may delete server files. Compatible sources delete local downloads and their local index, never upstream contents. Deleting a work still excludes it and keeps original files. Uninstalling Ruri or clearing app data removes downloads in default app storage; files in chosen folders remain accessible through your file manager.
 
 ## Privacy mode and listening history
 
@@ -353,7 +394,7 @@ Progress is still saved. In Listening history, delete one record or clear your h
 
 ## Server license and accounts
 
-Open **Server license** on the server to activate treasured clips, AI, and smart routing. When Android is connected to a server, those features use the server license. Open **Device license** in the Android local library to activate local treasured clips, work details translation, and smart routing. The same license key works on both. Each activation uses one slot.
+Open **Settings and management > Server license** on the server to activate treasured clips, AI, and smart routing. When Android is connected to a server, those features use the server license. Open **Settings and management > Device license** in the Android local library to activate local treasured clips, work details translation, and smart routing. The same license key works on both. Each activation uses one slot. Members can check the server license in **My library > Account and sessions > License status**. Ask an administrator to activate or renew it.
 
 On a device you already activated, open the license page and choose **Update license** to enter the new trial key. For your first activation, choose **Activate license**.
 
@@ -367,21 +408,51 @@ If you cannot use the old device, look up your license on the [official website]
 
 If your provider gives you a different address, open **Advanced settings**, enter the HTTPS address, and save. Save a blank value to restore the default service. Your current license remains usable after the change.
 
-Activate the server license, then create accounts in **User management**. If the license expires, the built-in administrator can still sign in. Other accounts lose access until the license is reactivated, and their data is kept. Ask those users to sign in again after reactivation. Users share media and keep separate collections, playlists, preferences, and progress. Disabling an account under **Access permissions** ends its sessions and WebDAV access. If prompted to sign in after updating, sign in again.
+Activate the server license, then create accounts in **Settings and management > User management**. If the license expires, the built-in administrator can still sign in. Other accounts lose access until the license is reactivated, and their data is kept. Ask those users to sign in again after reactivation. Users share media and keep separate collections, playlists, preferences, and progress. Disabling an account under **Access permissions** ends its sessions and WebDAV access. If translation instructionsed to sign in after updating, sign in again.
 
-Account & sessions → Login sessions & WebDAV shows current device names, client types, sign-in IPs, and login/expiry times. Revoke unused sessions. IPs reflect sign-in and do not track later network changes. Browsers show browser/OS names, Android device models, and desktop clients computer names. Signed-out/expired history is not retained here.
+Open **My library > Account and sessions > Login sessions and WebDAV** to see current device names, client types, sign-in IPs, and login/expiry times. Revoke unused sessions. IPs reflect sign-in and do not track later network changes. Browsers show browser/OS names, Android device models, and desktop clients computer names. Signed-out/expired history is not retained here.
 
 ## Connection and network
 
 ### Access from other devices
 
-Linux service defaults to `http://SERVER-LAN-IP:8080/`; allow that port in the firewall. Windows uses installation settings, initially all IPv4 addresses on 8080. Allow `rurimecha-core.exe` in the installation folder through the Windows private-network firewall. If it listens only on `127.0.0.1`, retain local access and add a LAN address in Network settings. Other devices cannot play while the computer sleeps, is off, or Ruri has exited. Docker uses host IP/external port, not the container address.
+Linux service defaults to `http://SERVER-LAN-IP:8080/`; allow that port in the firewall. New Windows desktop installations are local-only. To connect a phone, keep `127.0.0.1` and add the computer’s LAN address in **Settings and management > Network settings**, then allow `rurimecha-core.exe` in the installation folder through the Windows private-network firewall. Use the computer’s LAN address and the port shown in settings. Other devices cannot play while the computer sleeps, is off, or Ruri has exited. Docker uses the host IP and external port, not the container address.
 
-Blank LAN ranges detect directly attached private networks. Enter one range per line, e.g. `192.168.1.0/24`, retaining current ranges when adding Docker/VPN/routed-home networks. Remote access needs both the server-wide switch and the user's remote access permission. Use HTTPS or a trusted VPN outside home; HTTP login/media are unencrypted. For Nginx follow the next section.
+Blank LAN ranges detect directly attached private networks. Enter one range per line, e.g. `192.168.1.0/24`, retaining current ranges when adding Docker/VPN/routed-home networks. For remote access, turn on **Allow remote access** in **Settings and management > Network settings** and allow it for the account in **Settings and management > User management > Access permissions**. Use HTTPS or a trusted VPN outside home; HTTP login/media are unencrypted. For Nginx follow the next section.
+
+### Can’t open the library after changing network settings
+
+**Windows:** Choose **Exit Ruri** from the system tray and reopen it from Start. If another program is using the original port, the local window chooses an available port. If the sharing address is unavailable, other devices may temporarily lose access; confirm the address and port in **Settings and management > Network settings**. Startup adjustments do not overwrite saved settings; confirm and save them in settings for continued use.
+
+If the window still says it cannot open the library, choose **More actions (⋯) → Open data folder** in the upper-right corner and check `desktop-startup.log`, free space, and folder write permissions. You can also press `Win+R` and enter `%LOCALAPPDATA%\Rurimecha\data`. The log contains the latest startup; keep the failed startup’s record before reporting a problem.
+
+If network settings are the cause and you cannot open settings, exit Ruri and rename only `network.json` in that folder to `network.json.bak` (choose another name if it exists). Reopen Ruri for local-only access and set up other devices again.
+
+**Linux service:** Run the following on the server to keep the old network settings and restart. Substitute your data path if customized. For a manual installation, stop the program, rename the same file in its data directory, then use the original startup command.
+
+```sh
+sudo systemctl stop rurimecha
+sudo mv /var/lib/rurimecha/network.json "/var/lib/rurimecha/network.json.$(date +%Y%m%d-%H%M%S).bak"
+sudo systemctl start rurimecha
+```
+
+Reconnect at `http://SERVER-LAN-IP:8080/`. If 8080 is occupied, stop the service, run `sudo -u rurimecha /opt/rurimecha/rurimecha-core -data-dir /var/lib/rurimecha -configure-listen 0.0.0.0:18080`, and start the service after it succeeds. Connect on 18080, or choose another available port and allow it in the firewall.
+
+**Docker:** Run in the original Compose directory:
+
+```sh
+docker compose stop core
+docker compose run --rm --no-deps --entrypoint sh core -c 'mv /data/network.json "/data/network.json.$(date +%Y%m%d-%H%M%S).bak"'
+docker compose up -d core
+```
+
+Ruri’s internal port returns to 8080. Keep the data volume and make the last number in the Compose port mapping 8080. If the host port is occupied, change only the external port. Do not run `docker compose down -v`.
+
+Renaming this file resets only network connections, HTTPS, trusted proxies, and access ranges. Accounts, library data, and original media remain. Linux/Docker return to all IPv4 addresses on 8080 with remote access disabled. After signing in, confirm LAN ranges and other-device connections as needed.
 
 ### Enabling HTTPS
 
-Keep HTTP and/or enable HTTPS on a different port (default `8443`). Select a PEM certificate and matching unencrypted private key; reselect both to replace them. Use a name/IP covered by the certificate and trust it on the device. Submit over HTTP only on a trusted LAN. Force HTTPS redirects HTTP, but players/WebDAV should use HTTPS directly. Address, port, and certificate changes disconnect you: note the new address before saving.
+Keep HTTP and/or enable HTTPS on a different port (default `8443`). Select a PEM certificate and matching unencrypted private key; reselect both to replace them. Use a name/IP covered by the certificate and trust it on the device. Submit over HTTP only on a trusted LAN. Force HTTPS redirects HTTP access from other devices; the Windows desktop window can still open the local library directly. Players/WebDAV should use HTTPS directly. Address, port, and certificate changes disconnect you: note the new address before saving.
 
 Docker also needs a mapping such as `"192.168.1.20:8443:8443"` and `docker compose up -d`. For redirects, keep HTTPS's external and internal port equal. With Nginx, follow below instead.
 
@@ -468,25 +539,27 @@ The name must match Ruri's certificate. For a private CA, use its root certifica
 
 ## Moving and restoring
 
-As administrator on the old server, open Migration & restore. Export all work details, system data, or both; system data includes accounts, settings, collections, and progress and requires a password. Keep the package and password safe. Move/copy media separately, install Ruri on the new device, select the package and new media path, and preview restoration. Check missing files before restoring. Missing media can retain details, favorites, and progress; return files to their original relative locations and scan again. After system restoration, restart and sign in with the old account/password.
+As administrator on the old server, open **Settings and management > Migration and restore**. Export all work details, system data, or both; system data includes accounts, settings, collections, and progress and requires a password. Keep the package and password safe. Move/copy media separately, install Ruri on the new device, then open **Settings and management > Migration and restore** to select the package and new media path, and preview restoration. Check missing files before restoring. Missing media can retain details, favorites, and progress; return files to their original relative locations and scan again. After system restoration, restart and sign in with the old account/password.
 
-For one work, export from Migrate this work. With matching relative paths, restore from the target work's same action to replace its details/manual organization. If absent, import the single-work package through Migration & restore. Packages keep details, original sources, edits, and images, and retain update settings. Move media, logs, task records, server licensing, and phone downloads separately.
+After moving to a new server, reopen AI settings to add providers or install local models. To share models again, select them on the new server, create new access tokens, and update the server address and tokens in your apps.
+
+For one work, export from Migrate this work. With matching relative paths, restore from the target work's same action to replace its details/manual organization. If absent, import the single-work package through **Settings and management > Migration and restore**. Packages keep details, original sources, edits, and images, and retain update settings. Move media, logs, task records, server licensing, and phone downloads separately.
 
 ## Reset the administrator password
 
 - Linux service: `sudo /opt/rurimecha/reset-admin-password.sh --service`; it restarts an active service. For a manual installation, stop Ruri, run `./reset-admin-password.sh` from the extracted folder (append the data path if different), then restart.
-- Windows: Exit Ruri from the tray, open the installation folder (default `%LOCALAPPDATA%\Programs\Rurimecha`), run `reset-admin-password.cmd`, then reopen. For another data folder, use `reset-admin-password.cmd "DATA-PATH"` from that folder's command prompt.
+- Windows: Exit Ruri from the tray, open the installation folder (default `%LOCALAPPDATA%\Programs\Rurimecha`), run `reset-admin-password.cmd`, then reopen. For another data folder, use `reset-admin-password.cmd "DATA-PATH"` from that folder's command translation instructions.
 - Docker: run `./reset-admin-password.sh` beside the release Compose file. It temporarily stops and restarts an active container.
 
 Sign in with the displayed username and new password. Names and data are kept; devices using that account must sign in again.
 
 ## Guest experience
 
-With an active server license, administrators can enable Guest experience in User management. Guests enter from the login page without a password to browse/play, but cannot edit works or save collections/progress. Turning it off ends access; it can be enabled again. Public demos should use a dedicated library with permission to stream the works.
+With an active server license, administrators can enable Guest experience in **Settings and management > User management**. Guests enter from the login page without a password to browse/play, but cannot edit works or save collections/progress. Turning it off ends access; it can be enabled again. Public demos should use a dedicated library with permission to stream the works.
 
 ## Choosing the interface language
 
-Use the language button on the connection/login page or account menu to select 简体中文, 繁體中文, 日本語, English, or Follow system. Signed-in choices are also in Appearance & browsing preferences and saved with your account for other devices. Signed-out choices stay on this device and return after signing out. Offline local playback uses the most recently used language.
+Use the language button on the connection or sign-in page to select 简体中文, 繁體中文, 日本語, English, or Follow system. Once signed in, choose your language in **My library > Appearance and browsing preferences**. Ruri saves the choice with your account for other devices. Signed-out choices stay on this device and return after signing out. Offline local playback uses the most recently used language.
 
 Follow system uses a supported device language, choosing Traditional Chinese for Traditional Chinese regions and Simplified Chinese for other Chinese regions, or English if none match. In translated names mode, file and folder translations follow the interface language. Choose metadata, audio, and subtitle languages in their own menus. Installers currently use Simplified Chinese. Management and command-line tools primarily use English. Historical release notes are in Chinese and English.
 
@@ -504,7 +577,7 @@ A periodic check that finds no changes does not repeat organization, metadata fe
 
 ## Problems and detailed diagnostics
 
-Administrators can open System logs in Settings. Needs attention shows problems first; choose All records for operation results and expand details when reporting an issue. Task details contain progress, failed items, and retry options.
+On failure, use the short translation instructions to retry or choose View details to open the matching operation or task logs. Administrators can see global logs; members can see only their own operations and tasks. Unowned historical and system records are administrator only. Failures are recorded without enabling diagnostics. Task details contain progress, unfinished items and retry options.
 
 Finished tasks and runtime logs are kept for up to 48 hours. Open a task to retry unfinished items. After the record expires, start again from the work or source.
 
@@ -513,7 +586,7 @@ To investigate a problem, open Detailed diagnostics in Management, enable and sa
 
 ## Listening statistics and recommendations
 
-Open Listening & recommendations from the sidebar or account menu. Listening statistics shows your time, calendar, monthly trends, and leading works, voices, circles and tags. Choose 30 days, 12 months, a year or all time. The phone’s local library keeps its own listening statistics. Connect to a server to view that server’s statistics.
+Open Listening & recommendations from the sidebar or My library. Listening statistics shows your time, calendar, monthly trends, and leading works, voices, circles and tags. Choose 30 days, 12 months, a year or all time. The phone’s local library keeps its own listening statistics. Connect to a server to view that server’s statistics.
 
 In work details, select My rating and choose one to five stars. Open it again to change or remove your rating. Your account rates the whole archived work across its formats and playback groups. Cards show your rating separately from the public rating.
 
