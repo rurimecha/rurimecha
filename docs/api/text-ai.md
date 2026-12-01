@@ -92,6 +92,8 @@ Linux、Windows 的 amd64/arm64 支持自动安装，Android 不运行受管 GGU
 
 保存成功后，新请求使用保存的配置。缺少当前修订返回 `428`，修订过期返回 `412`，请重新读取配置。保存或验证失败时原配置保留。内置网关不可用时返回 `503`。
 
+网关设置另有独立的 `download_proxy:{mode,url?}`，只控制模型权重和 CPU/GPU 运行组件下载，不影响供应商请求。`mode` 为 `system`（旧配置和未设置时默认）、`direct` 或 `custom`，URL 支持与供应商代理相同的协议。更新省略整个 `download_proxy` 时保留原设置；在 `custom` 下省略 `url` 保留原地址，改为其他模式会清除原地址。读取提供不含登录信息的 `address` 与 `has_credentials`；地址包含凭据时不返回 `url`，不含凭据时可原样回显。凭据只保存在网关私有设置中，不进入错误或调用详情，响应禁止缓存。无效输入返回 `400 download_proxy_invalid`，失败不更新修订或原设置。设置对新开始的下载生效；正在下载的文件需停止并继续安装，才会切换连接。
+
 `POST /ai-gateway/provider-models` 接收当前供应商的 `id`、`kind`，可选 `base_url`、`key`、`proxy_mode` 和 `proxy_url`。省略模式或地址时按保存设置的规则沿用。供应商 ID、类型和有效服务地址都相同时，省略 `key` 可用已保存的密钥。空字符串表示本次查询不带密钥。返回 `{"models":["供应商模型 ID"]}`，可以为空，不保存此次输入。代理模式或地址不合法时返回 `400 provider_proxy_invalid`，供应商没有提供列表时返回 `422 provider_models_unsupported`，可手动填写模型 ID。
 
 `POST /ai-gateway/test` 接收 `{"model":"已保存的模型别名"}` 或 `{"draft":{"provider":{...},"model":"供应商模型 ID","json_mode":"json_schema","text_protocol":"responses"}}`。两种方式任选其一，向供应商发送一次合成的结构化请求。草稿的 `provider` 与获取模型列表使用同一凭据沿用规则，可另附 `text_protocol`。草稿以模型覆盖优先，未覆盖时使用草稿提供的供应商默认值。测试可能消耗供应商额度。草稿测试不保存设置或调用记录。成功返回 `{"ok":true,"model":"测试的模型"}`，`model` 为已保存的别名或草稿中的供应商模型 ID。

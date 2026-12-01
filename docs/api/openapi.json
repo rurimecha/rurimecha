@@ -43549,6 +43549,9 @@
           },
           "queue": {
             "$ref": "#/components/schemas/AIGatewayQueueLimits"
+          },
+          "download_proxy": {
+            "$ref": "#/components/schemas/AIGatewayDownloadProxy"
           }
         },
         "required": [
@@ -46129,6 +46132,38 @@
         "required": [
           "items"
         ]
+      },
+      "AIGatewayDownloadProxy": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "system",
+              "direct",
+              "custom"
+            ],
+            "default": "system"
+          },
+          "url": {
+            "type": "string",
+            "description": "Complete HTTP/HTTPS/SOCKS5/SOCKS5H proxy URL, optionally including credentials. With custom mode, omission retains the saved URL. Switching away from custom clears it. Credentials are never returned; a URL without credentials may be returned."
+          },
+          "address": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Saved custom proxy scheme, host and port, without user information."
+          },
+          "has_credentials": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "additionalProperties": false,
+        "description": "Only model weights and CPU/GPU runtime downloads. Omission from a settings update preserves the current setting; older stored settings default to system. Uses the host proxy policy in system mode, bypasses application proxy selection in direct mode, and uses url in custom mode. Newly started downloads use the saved setting; stop and continue an existing installation to change its connection. Does not change provider request proxies."
       }
     }
   },
