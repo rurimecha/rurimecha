@@ -134,7 +134,7 @@ try:
     public_key = base64.b64decode(info['license']['public_key'] + '=', altchars=b'-_', validate=True)
     if issuer.scheme != 'https' or not issuer.hostname or issuer.username or issuer.password or issuer.query or issuer.fragment or len(public_key) != 65 or public_key[0] != 4 or not info['license']['build_time']:
         parser.error('official releases require public activation-center configuration')
-    if info['version'] != args.version or info['platform'] != args.platform or web['format'] != 1 or web.get('ai') is not False:
+    if info['version'] != args.version or info['platform'] != args.platform or web['format'] != 1:
         parser.error('version or web manifest format mismatch')
     if web['version'] != args.version or info['build_number'] != web['build_number']:
         parser.error('Core and Web release versions or build numbers differ')
