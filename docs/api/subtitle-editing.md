@@ -1,4 +1,4 @@
-# 台本编辑与格式转换
+# 字幕编辑、草稿与格式转换
 
 路径相对 `/api/v1`。三个接口均需管理员会话，同源写请求沿用 Origin/Referer 验证。编辑原始媒体节点，珍藏片段使用其源音轨的台本。
 
@@ -36,19 +36,31 @@
 
 语音正文不因格式转换而发送给模型。纯文本转时间字幕需要用户明确添加和校对时间；LRC 结束时间用下一句或已知媒体末尾推算，未知末尾默认5秒。转换默认保留源格式文件。编辑器输出纯文本，ASS/SSA 采用默认样式与百分之一秒精度，原有格式效果须在预览确认。媒体目录离线、不可写、符号链接目标或文件占用返回 subtitle_write_failed 或现有不可用错误。
 
-## 可选应用内保存
+## 自动保存和应用内字幕
 
-现有文件保存仍是默认行为。SubtitleEditInput新增可选destination：file（默认）或application。application只写Core数据库，不在媒体目录创建或修改文件；适用于只读媒体目录。仍使用原preview/editor接口、预览revision、If-Match和覆盖确认。每个媒体节点、语言和格式保留一个应用内版本，覆盖不影响同语言格式的本地文件。
+Ruri 客户端提交 `destination: "auto"`，优先写入媒体目录。确认目录不可写时改存 Core 数据库。预览和保存结果的 `destination` 表示实际位置，自动改存时返回 `fallback_reason: "directory_unwritable"`。如果目录在预览后失去写权限，自动改存可新建应用内字幕。若已存在应用内字幕，则返回 412，由客户端重新预览并要求覆盖确认。文件冲突和过期预览仍各自报错。
 
-应用内轨道ID为application:<opaque-id>，列表source=application；播放器通过现有subtitles接口读取，珍藏片段继续复用源音轨台本的时间裁剪。SubtitleEditor、SubtitleEditPreview和SubtitleSaved可返回destination=application。应用内版本保存后立即indexed=true，无需扫描。读取编辑快照时保留原格式和内容，继续编辑默认存回应用内；可显式选file另存媒体目录文件。
+`auto` 可以用关联在其他目录的字幕作为编辑来源，文件目标限定在当前媒体目录。Android 系统文件夹支持新建字幕。已有同名字幕时，原文件保留，自动模式改存到 Ruri。
+
+兼容来源的 `auto` 使用该来源的下载位置及媒体虚拟相对路径，将字幕保存到与媒体下载一致的作品子目录，不要求媒体已下载。预览和保存成功返回 `destination: "file"`、`file_location: "download"`。没有下载位置时返回 `fallback_reason: "download_directory_unavailable"`，不可写时为 `directory_unwritable`，并改存应用内。保存前重新检查文件内容和预览修订，未确认覆盖或过期时不改写文件。兼容来源同时保存一份节点关联的应用内轨道，因此 `track` 使用 `application:` 前缀，在线播放可立即选择，不上传字幕到上游；单独文件副本也可随媒体目录使用。若最后写入下载目录失败，返回 `destination: "application"` 与 `fallback_reason: "download_write_failed"`，应用内字幕已保存，客户端必须说明文件未写入下载目录。Android 自选下载目录沿用系统授权，在作品子目录写入，覆盖前核对原文件并保留失败时的原件。删除应用内轨道不删除下载目录中的单独文件。
+
+显式 API 调用还支持 `file` 和 `application`。省略 `destination` 等同于 `file`。`application` 写入 Core 数据库，保留媒体目录里的本地字幕。每个媒体节点、语言和格式保留一个应用内版本。应用内轨道 ID 为 `application:<opaque-id>`，列表中的 `source` 为 `application`。播放器通过现有字幕接口读取，应用内版本保存后立即 `indexed=true`，无需扫描。读取编辑快照时保留格式和正文，也可以作为台本草稿的输入。
 
 管理员可调用DELETE /nodes/{node}/subtitles/{track}删除应用内版本。只接受application:轨道；If-Match使用GET subtitle-editor返回的revision，加双引号。缺失428、过期412、节点/轨道不匹配404，成功204。此接口不删除媒体或外部字幕文件。普通成员可以读取已发布轨道，不能发布、编辑或删除。来源移除时应用内记录随节点清理。
 
 
-## 手工台本草稿
+## 统一字幕编辑与草稿
 
-管理员使用 `POST /transcript-drafts` 从 UTF-8 文字创建纯文本草稿。请求包含 `node_id`、`language`、`text`，可选 `request_key`。正文须非空且最多 2 MiB，返回 201、Location 和草稿 ETag。同账号重复相同 request_key 和输入会得到同一草稿，参数冲突返回 409。仅接受实际媒体节点，保留正文换行。
+客户端从音视频菜单或播放器的「编辑字幕」统一新建、导入、选择播放字幕或继续草稿。编辑现有字幕时先创建独立草稿，保存草稿不修改播放字幕；只有预览后确认发布才写入字幕。手工编辑不需要 AI 授权。
 
-`GET /nodes/{node}/transcript-drafts` 按 limit/offset 查询该音轨的草稿摘要。`GET /transcript-drafts/{draft}` 返回完整内容和 ETag。`PUT /transcript-drafts/{draft}` 使用当前 If-Match 替换 content，保留已有句子的 ID，锁定句须先解锁再修改。内容为纯文本或带时间的句子，允许手工标注人物、声道和声音事件。`POST /transcript-drafts/{draft}/undo` 按当前修订撤销最近一次保存，修订继续递增。
+管理员使用 `POST /transcript-drafts` 创建草稿。请求包含 `node_id`、可选 `request_key`，以及互斥的两种内容之一：`language` + 非空 `text`（最多 2 MiB），或 `content`（与 PUT 相同的结构，可为空白草稿）。结构化内容中的句子 ID 可以省略，由服务生成；新请求不修改调用方输入。返回 201、Location 和草稿 ETag。草稿语言必须为 ja、en、zh、zh-Hans 或 zh-Hant，省略或 und 返回 400。客户端语言顺序仍为日语、英语、中文、简体中文、繁体中文；未提供具体语言时默认选中第一项日语，用户可以更改。历史 und 草稿保留原资料，客户端打开时要求使用具体语言保存。同账号重复相同 request_key 和输入会得到同一草稿，参数冲突返回 409。接受实际本地媒体与已导入的兼容来源媒体节点，不要求先下载远程音频；读取和保存草稿无需连接上游媒体。保留正文换行。
 
-`POST /transcript-drafts/{draft}/preview` 与 `POST /transcript-drafts/{draft}/publish` 使用草稿 ETag 和选定格式。发布附 preview_revision 及必要的覆盖和格式损失确认。可保存到媒体目录或 Ruri。`POST /transcript-drafts/{draft}/export` 使用相同内容选择，返回文件名、UTF-8 正文和提示，无需写入媒体目录。导出与发布可选择原文或已保存的译文，纯文本须先添加时间轴才能保存为时间字幕。
+`GET /nodes/{node}/transcript-drafts` 按 limit/offset 查询该音轨的草稿摘要。`GET /transcript-drafts/{draft}` 返回完整内容和 ETag。自动识别不能确认整轨语言时，生成服务可保存 `language=und` 的草稿，保留全部有效字幕；客户端显示「请选择语言」，不能自动改为日语。保存、翻译、发布或导出前必须选择具体语言；手工创建和更新接口仍拒绝 und。
+
+`PUT /transcript-drafts/{draft}` 使用当前 If-Match 替换 content，保留已有句子的 ID，锁定句须先解锁再修改。内容为纯文本或带时间的句子。现有人物、声道及内容类别字段仍可读取和原样保存；客户端不再提供这些标注控件。编辑显示可独立选择原文、译文或双语，与发布/导出的内容选择无关。翻译结果仍属于同一份草稿，已有译文时默认显示双语；原文语言不可改成该稿已有译文的语言。`POST /transcript-drafts/{draft}/undo` 按当前修订撤销最近一次保存，修订继续递增。
+
+`POST /transcript-drafts/{draft}/preview` 与 `POST /transcript-drafts/{draft}/publish` 使用草稿 ETag 和选定格式。发布附 preview_revision 及必要的覆盖和格式损失确认。`destination` 与字幕编辑接口使用相同语义。`POST /transcript-drafts/{draft}/export` 使用相同内容选择，返回文件名、UTF-8 正文和提示，无需写入媒体目录。导出与发布可选择原文或已保存的译文，纯文本须先添加时间轴才能保存为时间字幕。
+
+已知媒体长度时按真实长度校验时间；未知长度保持 duration=0，手工时间不超过 24 小时，不把第一次输入的结束时间当成媒体长度。`POST /nodes/{node}/transcript-drafts` 可以额外提供具体 `language` 覆盖来源轨道语言，来源未注明时必须提供。所有字幕编辑器均保留草稿保存、撤销、导出、翻译以及预览并保存字幕能力；翻译沿用既有 AI 授权与发送说明。
+
+历史未注明语言的内容可以读取，但撤销不能恢复未注明语言，发布前也必须先选择具体语言保存；拒绝操作保留当前草稿和历史。

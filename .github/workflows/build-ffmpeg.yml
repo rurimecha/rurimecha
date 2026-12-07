@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       reuse_run_id:
-        description: 'Successful Build FFmpeg tools run to reuse. Clear only to build new tools.'
+        description: 'Optional successful six-target Build FFmpeg tools run to reuse.'
         required: false
-        default: '42772332252'
+        default: ''
         type: string
 
 permissions:
@@ -20,18 +20,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [linux-amd64, linux-arm64, windows-amd64]
+        platform: [linux-amd64, linux-arm64, windows-amd64, android-arm64-v8a, android-armeabi-v7a, android-x86_64]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - name: Prepare Android toolchain
+        if: startsWith(matrix.platform, 'android-')
+        run: |
+          if [[ ! -f "$ANDROID_HOME/ndk/28.2.13676358/source.properties" ]]; then
+            sdkmanager --install 'ndk;28.2.13676358'
+          fi
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends nasm
       - name: Build from archived source
         env:
           PLATFORM: ${{ matrix.platform }}
         run: |
-          docker buildx build --platform linux/amd64 \
-            --build-arg "TARGET=$PLATFORM" \
-            --output type=local,dest=output third_party/ffmpeg
+          third_party/ffmpeg/build-tools.sh "$PLATFORM" output
           tar -czf "ruri-ffmpeg-$PLATFORM.tar.gz" -C output .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -97,10 +103,7 @@ jobs:
                   sys.exit('FFmpeg source archive revision does not match the selected run')
           PY
           mkdir ffmpeg-bundle
-          cp "${sources[0]}" ffmpeg-artifacts/ruri-ffmpeg-{linux,windows}-amd64.tar.gz ffmpeg-bundle/
-          if [[ -f ffmpeg-artifacts/ruri-ffmpeg-linux-arm64.tar.gz ]]; then
-            cp ffmpeg-artifacts/ruri-ffmpeg-linux-arm64.tar.gz ffmpeg-bundle/
-          fi
+          cp "${sources[0]}" ffmpeg-artifacts/ruri-ffmpeg-{linux-amd64,linux-arm64,windows-amd64,android-arm64-v8a,android-armeabi-v7a,android-x86_64}.tar.gz ffmpeg-bundle/
           (cd ffmpeg-bundle && sha256sum ruri-ffmpeg-*.tar.gz > SHA256SUMS)
 
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ffmpeg-tools:run-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
@@ -130,6 +133,12 @@ jobs:
             runner: ubuntu-24.04-arm
           - platform: windows-amd64
             runner: windows-2025
+          - platform: android-arm64-v8a
+            runner: ubuntu-24.04
+          - platform: android-armeabi-v7a
+            runner: ubuntu-24.04
+          - platform: android-x86_64
+            runner: ubuntu-24.04
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -138,14 +147,18 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: ffmpeg-${{ matrix.platform }}
-      - name: Run the packaged tools
+      - name: Verify the packaged tools
         shell: bash
         env:
           PLATFORM: ${{ matrix.platform }}
         run: |
           mkdir output
           tar -xzf "ruri-ffmpeg-$PLATFORM.tar.gz" -C output
-          python third_party/ffmpeg/smoke.py "$PLATFORM" output
+          if [[ "$PLATFORM" == android-* ]]; then
+            python third_party/ffmpeg/verify-android.py "${PLATFORM#android-}" output
+          else
+            python third_party/ffmpeg/smoke.py "$PLATFORM" output
+          fi
 
   source:
     needs: verify
@@ -155,13 +168,11 @@ jobs:
         with:
           persist-credentials: false
       - name: Archive corresponding source
-        run: |
-          git archive --format=tar.gz --output=ruri-ffmpeg-9.0.2-rurimecha.1-sources.tar.gz \
-            HEAD third_party/ffmpeg .github/workflows/build-ffmpeg.yml
+        run: third_party/ffmpeg/archive-source.sh .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ffmpeg-corresponding-source
-          path: ruri-ffmpeg-9.0.2-rurimecha.1-sources.tar.gz
+          path: ruri-ffmpeg-*-sources.tar.gz
           if-no-files-found: error
           compression-level: 0
           overwrite: true

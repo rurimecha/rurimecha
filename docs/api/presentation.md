@@ -39,15 +39,19 @@ GET 读取到不符合当前格式的已保存偏好时，返回 HTTP 409、erro
 
 已保存多语展示名的归档目录和直接收录的文件条目可返回 `localized_aliases`，使用[节点显示名规则](scanning.md)。
 
-`POST /collections` 接收 `{name,items:[...]}`。成员为 `{id?,kind:"work",work_id}` 或 `{id?,kind:"node",node_id}`，作品和直接资源分别按身份去重。所有直接资源在客户端的内置「拾音」虚拟目录中浏览；不创建索引目录或作品，也不改写原作品归属。作品成员是完整真实作品引用，资料和内容跟随当前作品。存储接口拒绝 node_ids、group_id、format、queue_group；这些仍可用于独立的播放选择器 entries。每集最多 5000 个成员。
+`POST /collections` 接收 `{name,items:[...]}`。成员为 `{id?,kind:"work",work_id}` 或 `{id?,kind:"node",node_id}`，作品和直接资源分别按身份去重。所有直接资源在客户端的内置「单曲」虚拟目录中浏览；不创建索引目录或作品，也不改写原作品归属。作品成员是完整真实作品引用，资料和内容跟随当前作品。存储接口拒绝 node_ids、group_id、format、queue_group；这些仍可用于独立的播放选择器 entries。每集最多 5000 个成员。
 
-`GET /collections/{collection}` 返回 ETag，成员增加 name、alias、available 及可选 work_revision、cover_ref。已知作品附加 `work`，结构与作品库的 WorkDisplay 相同，使用相同账号资料语言策略。详情不展开作品曲目。客户端按作品库的卡片/列表展示作品，「拾音」采用 ASMR 作品式封面卡片并打开文件列表。`PUT` 完整替换名称和成员；`POST /collections/{collection}/items` 原子追加；`DELETE` 删除账号自己的收藏集。写入要求 If-Match，过期为 412。新引用须有效，已保存失效引用允许保留或移除。成员数组的顺序只用于稳定展示，不承担播放顺序承诺。
+`GET /collections/{collection}` 返回 ETag，成员增加 name、alias、available 及可选 work_revision、cover_ref。已知作品附加 `work`，结构与作品库的 WorkDisplay 相同，使用相同账号资料语言策略。详情不展开作品曲目。客户端按作品库的卡片/列表展示作品，「单曲」使用目录式文件列表或网格，并复用搜索、筛选、排序、多选和文件菜单。`PUT` 完整替换名称和成员；`POST /collections/{collection}/items` 原子追加；`DELETE` 删除账号自己的收藏集。写入要求 If-Match，过期为 412。新引用须有效，已保存失效引用允许保留或移除。成员数组的顺序只用于稳定展示，不承担播放顺序承诺。
+
+`GET /collections/{collection}/files` 仅查询直接 `kind=node` 成员，不展开作品、不投影目录或加入未收录资源。支持节点查询的文件和所属作品条件，但拒绝 `parent_id`、`recursive`、`matching_directories`、`kind`；省略可用性时默认 `availability=all`。`q` 搜索收录资源的名称、别名、相对路径和当前标题。普通文件使用当前文件属性；片段使用自己的名称、时长和账户收听状态，其大小为 null，有大小上下限时不匹配片段。其他属性及所属作品条件依据来源文件，修改时间也使用来源文件。排序 `name/modified/size/duration` 和 `sort_order` 默认规则同节点查询，未知值在两个方向均后置。全部筛选和排序先于分页，`limit` 默认 50、范围 1..500，`offset` 默认 0。
+
+响应为 `{items,total,limit,offset,playable_node_ids}`，ETag 使用收藏集当前修订。items 使用节点属性并增加 `collection_entry_id`、`node_id`、`available`，片段附加 `resource_kind=clip`、已知时的 `source_node_id`；`id` 和 `node_id` 都是资源身份，`collection_entry_id` 仅用于移出收藏。不可用引用仍可返回，未知来源字段为空，不能从中绕过片段所属账户或专属权益。`playable_node_ids` 是同一读取快照的完整匹配可播放顺序，包含其他页，可作为现有显式 node_ids 选择器的输入，最多沿用 5000 成员上限；不包含不可用或不可播放的收录。读取不改写成员顺序。自定义收藏集仍按账户隔离，越权返回 404；智能发现只读。移出使用已有完整替换及 If-Match，412 后刷新并核对，不覆盖并发新成员。
 
 `POST /collections/{collection}/copy` 接收 `{name}`，要求源收藏集当前 If-Match，原子另存为当前账号的自定义收藏集；返回 201、新身份和 ETag。保存当时的成员范围，保留不可用引用及 truncated 提示，后续智能发现更新不改变副本。引用作品的资料和内容仍跟随原作品。归档收藏集禁止直接修改/删除，可以使用此接口另存。其他账号的自定义收藏集不可读取、复制或修改。
 
-目录 `collection=true` 在完整归档发布时更新对应智能发现合集：后代作品作为真实作品引用，其余音视频作为「拾音」文件；排除/忽略子树不纳入。不完整输入保留上一份发现结果，完整结果撤回失效合集。最多收录 5000 项，截取时 truncated=true，另存也只保存这些已列出的成员。移除来源会删除其智能发现合集，并只清理自定义收藏集中属于该来源的引用。
+目录 `collection=true` 在完整归档发布时更新对应智能发现合集：后代作品作为真实作品引用，其余音视频作为「单曲」文件；排除/忽略子树不纳入。不完整输入保留上一份发现结果，完整结果撤回失效合集。最多收录 5000 项，截取时 truncated=true，另存也只保存这些已列出的成员。移除来源会删除其智能发现合集，并只清理自定义收藏集中属于该来源的引用。
 
-显式 `POST /playback/resolve` 的 collection_id 选择器仍能将当前成员展开为临时播放结果（最多 5000 首，超限失败），但收藏集不保存该结果。用户界面通过作品或「拾音」文件发起播放，队列编排使用播放列表。智能过滤收藏集正文、filter/work_ids 正文及 works 的 collection 查询参数继续拒绝。
+显式 `POST /playback/resolve` 的 collection_id 选择器仍能将当前成员展开为临时播放结果（最多 5000 首，超限失败），但收藏集不保存该结果。用户界面通过作品或「单曲」文件发起播放，队列编排使用播放列表。智能过滤收藏集正文、filter/work_ids 正文及 works 的 collection 查询参数继续拒绝。
 
 作品资料语言选择和标签/人物目录在写入侧维护。人工修改资料或账户偏好成功后，相关浏览结果立即生效；后台处理任务发布结果时也同步更新。
 
@@ -57,7 +61,7 @@ GET 读取到不符合当前格式的已保存偏好时，返回 HTTP 409、erro
 
 - `GET /filesystem?path=/&q=&limit=50&offset=0`：服务器目录选择器，返回 path/parent/items/total；不列文件或符号链接，不读取文件内容。Linux 默认从 `/` 浏览；Windows 未指定路径或传 `/` 时返回可用盘符，`path` 和 `parent` 均为空字符串。进入盘符根目录后，`parent` 为空字符串，表示返回盘符列表。普通目录仅接受服务器上的绝对路径。
 - 节点查询支持 sort=name/modified/size/duration 和 sort_order=asc/desc，默认名称自然升序，修改时间/大小未指定方向时默认降序；目录始终优先，未知资料后置。指定 parent_id 时 q 搜索名称，其他查询搜索路径及有效媒体标题。完整筛选及计数先于分页，见 [目录查询契约](scanning.md)。
-- `GET /works/{work}/resources?parent_id=&view=media&limit=50&offset=0`：仅投影当前作品的文件和真实祖先目录；手工组合从真实来源根进入。默认从作品根列子项，无作品根时列来源入口。view 为 media/all/audio/video/image/text/subtitle/document，默认保留目录与音视频。条目同时返回原名、节点 alias、可选 `localized_aliases` 和 `duration_seconds`（秒，与节点浏览使用相同的当前时长；未知时为 null），以及 `subtitle_state`（yes/no/unknown，包含可借用字幕的已发布状态）；返回 items/total/parent_id/root_node_id。
+- `GET /works/{work}/resources?parent_id=&view=media&flat=false&limit=50&offset=0`：仅浏览当前作品 included 文件。默认投影其真实祖先目录；手工组合从真实来源根进入。`flat=true` 直接列出文件。`view=media/all/audio/video/image/text/subtitle/document`；`q`、`formats`、`media_kinds`、大小、时长、修改时间、字幕、语言、收听状态及关联作品筛选沿用节点浏览词汇，筛选在目录投影和分页前执行。`sort=name/modified/size/duration/play_order`，支持 `sort_order=asc/desc`；平铺音视频默认按成员播放顺序，其余默认自然名称顺序。返回完整 Node 条目和 `items/total/file_total/directory_total/parent_id/root_node_id`；不再要求客户端逐个查询节点补齐来源、可播状态、译名和时长。
 - `GET /nodes/{node}/file-information?force=false`：独立、按需读取文本预览或图片/PDF 属性。文本最多读取 2 MiB、预览 64 KiB；UTF-8/UTF-16，GB18030 回退标注推测。失败保留说明。缓存校验实际文件属性、内容失效代次和当前工具配置，不更改扫描或归属。工具可用性以接口返回为准。
   此辅助接口读取本地实际文件；兼容来源在客户端使用 `GET /nodes/{node}` 的基本文件资料及 remote-download 状态。文件详情应先取得节点的权威 source_kind、kind、present、大小与完整相对路径。`GET /nodes/{node}/media-info` 是可选媒体观察，存在的普通文件没有观察记录时也可返回404；非音视频也不保证有字幕。不得把这些可选资源的404解释为真实文件不存在、离线或不可用。
 
@@ -97,7 +101,7 @@ mode 为 combined/separate/existing；existing 增加 work_id、字符串 work_r
 
 `POST /settings/processing/prepare-tools` 携带当前设置的 If-Match，管理员显式启动固定版本 Linux/Windows x64 LGPL FFmpeg/FFprobe 下载。服务器验证归档及程序哈希、许可证文本、所需编码器和安全文件输入后，在应用数据目录保存程序并替换 ffmpeg_path/ffprobe_path；活动任务结束后按现有空闲规则生效。失败不改当前设置或媒体，重试由管理员再次发起。并发请求返回 409 media_tools_busy；不支持的平台返回 422 media_tools_platform_unavailable；下载或工具检查失败分别返回 503 media_tools_download_failed、422 media_tools_unusable。发行包已随附 FFmpeg/FFprobe；本接口供管理员按需重新准备工具。ExifTool 是独立可选工具，缺失时文件详细信息返回提示，不阻止 FFmpeg/FFprobe 设置。
 
-`GET /task-metrics/{kind}/{job}` 查询采集的并发、工具快照、elapsed_ms、phases_ms、steps 和 finished。kind 为任务接口名称（如 scan-jobs/media-probe-jobs）；未采集的历史返回 available=false，不伪造。步骤包含 calls/failures/total_ms/average_ms/max_ms；并行与包含关系下不得将它们相加作为墙钟耗时。
+`GET /task-metrics/{kind}/{job}` 查询采集的并发、工具快照、elapsed_ms、phases_ms、steps 和 finished。kind 为任务接口名称（如 scan-jobs/media-probe-jobs）；运行中的采集通过内存读取；scan-jobs、organize-jobs、metadata-scrape-jobs、media-probe-jobs 结束后的汇总随原任务保留（最多 48 小时）；library-jobs 的阶段耗时保留在任务本身，删除任务记录时一同移除。保留的汇总不包含工具配置或路径。未采集的历史返回 available=false，不伪造。步骤包含 calls/failures/total_ms/average_ms/max_ms；并行与包含关系下不得将它们相加作为墙钟耗时。
 
 
 `DELETE /library-jobs/{job}` 仅删除终态流程历史；活动任务拒绝，不删除索引、媒体或子任务记录。其他任务沿用既有取消、分页、结果、删除及重试接口；重试创建新任务，不改写旧记录。
@@ -106,7 +110,7 @@ mode 为 combined/separate/existing；existing 增加 work_id、字符串 work_r
 
 管理员可使用[迁移接口](migration.md)导出与恢复系统数据、全部作品或单部作品。
 
-作品资源的分类模式可用 `/works/{work}/members?kind=all|audio|video|image|text|subtitle|document`；all 仅列文件，目录模式使用 resources 投影。subtitle 匹配 SRT、VTT、LRC、ASS、SSA，document 匹配 TXT、MD、MARKDOWN、PDF，text 匹配两类；扩展名不区分大小写。分类与计数在服务端分页前应用，不通过丢弃当前页条目实现。
+作品资源平铺与目录模式均使用 `/works/{work}/resources`，通过 `flat` 切换；原 `/members` 仍用于成员关系管理。subtitle 匹配 SRT、VTT、LRC、ASS、SSA，document 匹配 TXT、MD、MARKDOWN、PDF，text 匹配两类；扩展名不区分大小写。分类与计数在服务端分页前应用，不通过丢弃当前页条目实现。
 
 `GET /works/{work}/resource-summary` 另返回作品根来源的 `source_kind`（local、kikoeru_compatible 或无根作品的空字符串），供客户端决定是否展示作品服务器保存入口。
 
@@ -121,9 +125,9 @@ mode 为 combined/separate/existing；existing 增加 work_id、字符串 work_r
 
 ## 播放组与收录内容
 
-`GET /works/{work}/resources` 与 `GET /works/{work}/resource-summary` 支持可选 `playback_group_id`。指定后仅统计/展示该组的included成员；目录树先过滤成员再投影其真实祖先，分页和总数基于过滤结果。汇总的文件数、字节数、时长及分目录明细使用相同播放组条件。组必须属于URL中的作品，不存在或跨作品的组返回404；本作品空组返回空资源和零汇总。省略/空字符串保留全作品范围，不改变既有目录和成员归属。
+`GET /works/{work}/resources` 与 `GET /works/{work}/resource-summary` 支持可选 `playback_group_id`。资源的 media/audio/video 视图及播放汇总使用该组 included 成员；附件和全部文件视图不受播放组限制。目录树先过滤成员再投影其真实祖先，分页和总数基于过滤结果。汇总的文件数、字节数、时长及分目录明细使用相同播放组条件。组必须属于URL中的作品，不存在或跨作品的组返回404；本作品空组返回空资源和零汇总。省略/空字符串保留全作品范围，不改变既有目录和成员归属。
 
-分类视图继续使用已有 `/members?playback_group_id=...`。客户端在仅显示音视频、音频或视频时将当前播放组用于资源目录和分类列表；浏览全部文件、图片或文本/PDF 时省略播放组，以便读取整个作品的附件。播放汇总与作品级播放、加入队列和添加到播放列表仍按所选播放组执行。切换播放组重置目录路径和资源页码，保留视图类型与页面滚动位置，不自动开始播放，也不保存或修改作品默认组。
+平铺视图使用 `/resources?flat=true`。客户端在仅显示音视频、音频或视频时将当前播放组用于目录和平铺列表；浏览全部文件、图片或文本/PDF 时省略播放组，以便读取整个作品的附件。播放汇总与作品级播放、加入队列和添加到播放列表仍按所选播放组执行。切换播放组时，音视频列表重置目录路径、选择和资源页码，附件列表保持当前位置；保留视图类型与页面滚动位置，不自动开始播放，也不保存或修改作品默认组。
 
 资源汇总也返回 `preferred_playback`，包含推荐播放组、格式、初始目录和按账号顺序排列的可用格式。显式播放组优先。原汇总仍按请求的播放组统计。
 
@@ -151,3 +155,5 @@ mode 为 combined/separate/existing；existing 增加 work_id、字符串 work_r
 `PUT` 同一路径，携带该 ETag，正文 `{"work_id":"目标作品 ID"}`；目标必须为当前同家族的有效服务器作品。空字符串恢复自动选择。不能通过请求体指定其他账号。显式选择可以保留暂不可播放的作品，但自动推荐优先可播放副本；删除作品会撤销其关联选择。过期修订 412、无 If-Match 428、跨家族目标 400、无有效锚点 404。查看其他版本和播放不会隐式改写偏好。
 
 资源汇总 source_name 是作品根的媒体来源名称。playback_formats[] 和 preferred_playback.formats[] 提供 duration_seconds（已知时长总和）及 duration_known_files（有时长的文件数），仅统计对应播放组、格式与目录。作品与文件的字幕标记不计单独的 TXT 文件，即使播放器可打开该文本；任一现存曲目有字幕即标记整部作品。
+
+作品文件浏览的格式筛选直接使用 `formats`，不通过自动跳入某个目录间接选择格式。批量移出文件按来源合并属性 edits，并仅创建一次整理任务；普通成员不能修改共享作品或删除媒体。

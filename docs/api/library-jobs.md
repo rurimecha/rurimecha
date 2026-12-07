@@ -16,7 +16,7 @@ source_ids 为 1..64 个不重复 ID。子树范围必须属于唯一来源且�
 
 kikoeru 兼容来源已在入库时取得目录和媒体信息。对此类来源运行归纳时必须设置 `skip_scan=true` 且 `probe=false`；可按需设置 `scrape=true`。请求扫描或探测兼容来源返回 400，不创建任务；混合来源请求包含此类无效组合时也整体拒绝。
 
-返回 id、state、input、created_at、finished_at、items；每个来源项包含 source_id、state、observed_nodes、skipped_works 和 stages。阶段含 kind、state、error（稳定代码）、job_ids 和 duration_ms。child job_ids 可在扫描/刮削/探测原接口查询逐项错误。归纳直接在流程阶段执行，不产生单独归纳任务 ID。
+返回 id、state、input、created_at、finished_at、items；每个来源项包含 source_id、state、observed_nodes、skipped_works 和 stages。阶段含 kind、state、error（稳定代码）、job_ids、duration_ms 及可选 started_at/finished_at（RFC3339）。运行阶段可从 started_at 计算当前耗时，完成后 duration_ms 固定；旧记录缺少时间时不推断。child job_ids 可在扫描/刮削/探测原接口查询逐项错误。归纳直接在流程阶段执行，不产生单独归纳任务 ID。
 
 状态为 queued/running/canceling/succeeded/partial/failed/canceled/interrupted。不存在或停用的来源只影响自身；扫描失败停止该来源后续步骤，部分扫描可继续；归纳失败停止依赖其结果的刮削阶段，独立媒体观察继续。刮削逐作品隔离，超过 1000 作品分批；取消会通知正在运行的子任务。重启先将未结束历史标记 interrupted。未被用户取消的手动流程在应用完成初始化后以原任务 ID 恢复：保留已完成来源，重算中断来源，复用已成功保存的观察；正常服务关闭也保存 resume_pending=true；显式取消不恢复。自动流程由来源持久策略与修订重新协调。
 
@@ -49,6 +49,6 @@ scan 的默认值来自服务启动扫描并发设置（通常 2）；上限覆�
 
 ## 记录保留
 
-已结束任务及其重试输入最多保留 48 小时；过期详情返回不存在。刮削／媒体探测任务结束后，明细仅保留未完成项，成功与复用项计入任务汇总；明细分页 total 为实际保留的明细数。性能指标仅在任务执行期间可用。日志同时受 48 小时与总容量限制。作品资料、人工修改、字幕草稿和收听记录不受影响。
+已结束任务及其重试输入最多保留 48 小时；过期详情返回不存在。待确认的作品翻译和批量名称结果在确认或放弃前不受此期限清理。刮削／媒体探测任务结束后，明细仅保留未完成项，成功与复用项计入任务汇总；明细分页 total 为实际保留的明细数。性能指标仅在任务执行期间可用。日志同时受 48 小时与总容量限制。作品资料、人工修改、字幕草稿和收听记录不受影响。
 
 假删除的兼容作品必须先在排除管理解除，再显式重新入库；仅重新整理旧虚拟目录不会恢复已清除的来源资料。作品删除遇到运行中的整理或媒体库流程时返回 busy，等待/停止后重试。

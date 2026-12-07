@@ -1,7 +1,10 @@
 *
 !build.sh
 !SOURCE.txt
+!VERSION
 !sources/
 !sources/**
 !licenses/
 !licenses/**
+!redistribution/
+!redistribution/**

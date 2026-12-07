@@ -1,3 +1,4 @@
 # Keep upstream notices and archives byte-for-byte.
 licenses/** -text -whitespace
 sources/*.tar.gz -text
+redistribution/android/*.txt -text -whitespace

@@ -24,7 +24,8 @@
 | POST | /nodes/{node}/remote-download | 将远端文件保存到来源的下载目录 |
 | GET | /remote-download-jobs | 管理员分页查看所有来源的保存任务记录 |
 | GET | /remote-download-jobs/{job} | 查看保存进度 |
-| POST | /remote-download-jobs/{job}/cancel | 停止保存；再次启动同一文件可续传 |
+| POST | /remote-download-jobs/{job}/cancel | 停止保存并保留已下载内容 |
+| POST | /remote-download-jobs/{job}/resume | 为失败或中断任务的未完成文件创建新任务，复用可续传内容 |
 | GET / POST | /scan-jobs | 任务分页/启动异步扫描 |
 | GET / DELETE | /scan-jobs/{job} | 任务详情/删除终态历史 |
 | POST | /scan-jobs/{job}/cancel | 请求取消，无请求体 |
@@ -146,6 +147,8 @@ mark_missing=true 明确要求核对缺失；只有某个根完整成功时，�
 | `sort_order` | asc / desc；目录始终优先，未知时长/未知文件属性始终后置；等值按自然名称、原名、路径和身份稳定排序 |
 | `matching_directories` | 默认 false；非递归时只保留有符合上述文件条件的后代文件夹，matched_file_count 返回真实命中文件数 |
 
+目录按其后代文件（含子目录）的已有资料排序：modified 取已知修改时间的最大值，size 合计已知文件大小，duration 合计有效已知时长。后代文件遵守 availability，其他筛选不缩小目录统计范围；没有已知值时为未知，不当作 0。只影响排序，不把合计值写回节点或触发扫描/探测。
+
 递归范围和目录后代关系在索引发布时维护，查询直接读取，不现场遍历目录树。人工索引操作在成功返回前更新相关范围；扫描任务发布结果时同步更新。任意组合筛选仍在分页前执行，total/file_total/directory_total 和 matched_file_count 精确统计本次读取的数据。
 
 不同条件组同时满足。非递归查询中的文件属性和所属作品条件保留导航目录；kind=file 可隐藏目录，kind=directory 只显示目录。q 默认也匹配当前层目录名；matching_directories=true 时按后代文件命中决定目录是否显示。递归条件不受目录名称影响。unarchived 视图仍保持其仅可用未归档媒体的既有语义。
@@ -225,7 +228,7 @@ mark_missing=true 只核对被扫描子树的缺失，兄弟节点不改变 pres
 
 ## 记录保留
 
-已结束任务及其重试输入最多保留 48 小时；过期详情返回不存在。刮削／媒体探测任务结束后，明细仅保留未完成项，成功与复用项计入任务汇总；明细分页 total 为实际保留的明细数。性能指标仅在任务执行期间可用。日志同时受 48 小时与总容量限制。作品资料、人工修改、字幕草稿和收听记录不受影响。
+已结束任务及其重试输入最多保留 48 小时；过期详情返回不存在。待确认的作品翻译和批量名称结果在确认或放弃前不受此期限清理。刮削／媒体探测任务结束后，明细仅保留未完成项，成功与复用项计入任务汇总；明细分页 total 为实际保留的明细数。性能指标仅在任务执行期间可用。日志同时受 48 小时与总容量限制。作品资料、人工修改、字幕草稿和收听记录不受影响。
 
 ### 兼容来源连接测试
 
@@ -240,3 +243,7 @@ mark_missing=true 只核对被扫描子树的缺失，兄弟节点不改变 pres
 `GET /remote-download-jobs?limit=50&offset=0` 返回 `{items:[RemoteDownloadJob],total}`，包括作品、目录和单文件保存任务，不限某个来源。按 created_at 降序、相同时 id 降序排列，limit 为 1..500（默认50），offset 非负（默认0）；计数与当前页取自同一只读快照。items 与单任务 GET 使用同一 DTO；其中 items[].items[].name 是原文件的完整来源相对路径。服务器仅管理员可查询及管理这些任务，Android 本机库管理本机任务。删除任务记录的用户入口统一在后台任务页；物理文件和目录删除仍从目录浏览操作。
 
 源的 `asmr_one_search` 标明能否使用 `POST /sources/{source}/remote-works/search`。该只读操作仅向登录的管理员及成员开放，要求 One 契约和 ASMR.one 官方 HTTPS API 地址。支持 page/page_size、q、terms、low_vote_tags、subtitle_only、min_rating/min_price/min_sales、min_minutes/max_minutes、sort 和 0–99 的随机 seed。terms 为 {field,value,exclude?}，field 可为 voice、circle、tag、age 或 language；年龄值为 general/r15/adult，版本语言为站方代码（如 JPN、CHI_HANS）。随机翻页沿用同一 seed。站方决定筛选、总数、排序和页大小；仅查询不入库，站点字幕状态独立于本地文件。非法条件返回 400，其他来源返回 409 remote_search_unsupported，连接失败返回 502。可选站方字段及排序枚举见 OpenAPI；local_work_id 指向当前来源内已归档的作品。
+
+保存任务返回 `download_bytes_per_second`（近期实际传输字节/秒，停止或无数据时为 0）、`download_route_known`（当前请求已确定路线）及 `download_proxy`（实际代理的 scheme://host:port，隐藏凭据；直连或尚未连接时为空）。这些字段为实时状态，不持久化。`resume` 保留原任务的冲突处理选择和原文件选择，仅重试未完成文件；可选请求体 `{ "conflict_policy": "skip" }` 或 `overwrite` 处理新出现的同路径冲突。成功返回 202 和新任务，旧记录保留。
+
+保存任务的 `items` 含每个文件的 `state`（pending/running/succeeded/failed/interrupted/skipped）、`bytes_done`，以及可选 `started_at`、`finished_at`、`duration_ms`、`phase`、`phase_started_at` 和 `phases_ms`。阶段依次为 preparing、connecting、transferring、saving；阶段耗时是本次尝试的毫秒数，运行阶段包含读取时已耗时，结束后随该任务保存。未采集的旧记录省略阶段及时间字段。续传创建的新任务记录本次尝试，不累加旧尝试耗时。`bytes_total` 为 null 或有文件大小未知时，客户端不得将已知部分作为整批下载总量计算百分比。

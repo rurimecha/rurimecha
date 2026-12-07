@@ -43,9 +43,12 @@ def main():
             raise RuntimeError(f"Checksum mismatch for {path}")
 
     ffmpeg, ffprobe = ([*args.runner, str(path)] for path in paths)
+    expected_version = (root / "SOURCE.txt").read_bytes().splitlines()[0].split()[-1]
     for tool in (ffmpeg, ffprobe):
-        if b"9.0.2-rurimecha.1" not in run(tool, "-version").splitlines()[0]:
+        if expected_version not in run(tool, "-version").splitlines()[0]:
             raise RuntimeError(f"Unexpected version for {tool[-1]}")
+        if b"version 3" not in run(tool, "-L"):
+            raise RuntimeError(f"Expected GPL version 3 or later for {tool[-1]}")
     config = run(ffmpeg, "-hide_banner", "-buildconf").decode()
     for flag in ("--enable-gpl", "--enable-version3", "--enable-libx264", "--enable-libmp3lame",
                  "--enable-libopus", "--enable-libvorbis", "--enable-zlib"):

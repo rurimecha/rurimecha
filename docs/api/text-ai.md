@@ -12,26 +12,26 @@
 - 每次翻译可传可选 `model`，必须是当前默认或备选模型；省略时用默认模型。未配置默认模型返回 `409 text_translation_unconfigured`，未配置的指定模型返回 `400 invalid_input`。不自动切换模型。修改设置不改变已开始任务的模型。请求提交时把所选原文、提示词及本批勾选命中术语送给所选网关排队保存；在线执行时网关再交给模型供应商。只有相同调用身份能取回结果，管理员可管理请求并查看按保留设置留下的失败详情。
 - 原翻译用途和音频用途不再使用，也不把已存旧选择自动转换为新配置。当前仅有 `text_translation` 与 `archive_suggestions`；更新后重新确认连接及默认模型。已有译文、台本、草稿、历史和媒体保留。
 
-Ruri 仅使用当前 `ai-gateway` 的 API 2，发送 `Ruri-Gateway-API-Version: 2`。模型读取与任务响应必须声明相同版本；无版本、旧版本或更高版本均不会静默降级。需更新网关时返回 `409 gateway_upgrade_required`，需更新 Ruri 时返回 `409 ruri_upgrade_required`。尚未完成新连接确认返回 `409 gateway_connection_test_required`。服务关闭返回 `503 gateway_disabled`，令牌被拒绝返回 `422 gateway_token_rejected`。失败保留原设置；后台任务也保留相应错误码。不会调用旧音频网关或同步旧翻译客户端。
+Ruri 自动选择外部网关支持的连接方式。兼容 HTTP 的文字网关必须支持 API 2，发送 `Ruri-Gateway-API-Version: 2`，模型读取与任务响应必须声明相同版本。公开的 HTTP 接口继续接受原有调用。需更新网关时返回 `409 gateway_upgrade_required`，需更新 Ruri 时返回 `409 ruri_upgrade_required`。尚未完成新连接确认返回 `409 gateway_connection_test_required`。服务关闭返回 `503 gateway_disabled`，令牌被拒绝返回 `422 gateway_token_rejected`。失败保留原设置；后台任务也保留相应错误码。
 
 ## 对外提供 AI 服务
 
-通过 `GET /info` 的 `agent.gateway_service` 能力识别支持此项服务的服务器。管理员在 AI 授权有效时可随时读取设置、选择共享模型和管理令牌。默认关闭模型服务。开启后，共享模型来自本服务器的内置网关，与本机为翻译选择的网关无关。
+通过 `GET /info` 的 `agent.gateway_service` 能力识别支持此项服务的服务器。管理员在 AI 授权有效时可随时读取设置、查看当前可用的文字与语音模型目录并管理令牌。默认关闭 AI 服务。开启后，有效令牌可使用本服务器内置网关当前提供的全部可用文字、语音识别和语音检测模型，与本机为翻译选择的网关无关；尚未添加或安装模型时也可先开启服务。
 
-- `GET /ai-gateway/service` 返回 `enabled`、服务器根地址 `address`、当前可用的 `models`、令牌摘要信息 `tokens` 和 ETag。没有可提供给其他设备的地址时，`address` 为空字符串。每个模型含 `id`、`label`、`selected` 和 `local`，令牌列表仅含 `id`、`name` 和 RFC3339 `created_at`。
-- `PUT /ai-gateway/service` 使用当前 `If-Match` 提交 `enabled` 和完整 `model_ids`，成功返回更新后的设置与 ETag。开启时至少选择一个可用模型。缺少修订返回 `428`，修订已更改返回 `412`。创建或撤销令牌不会改变设置修订。
+- `GET /ai-gateway/service` 返回 `enabled`、服务器根地址 `address`、当前可用的文字模型 `models`、语音识别模型 `asr_models`、语音检测模型 `vad_models`、令牌摘要信息 `tokens` 和 ETag。没有可提供给其他设备的地址时，`address` 为空字符串。每个文字模型含 `id`、`label` 和 `local`；每个语音识别或语音检测模型含 `id`、`label` 和可选 `description`；线上识别模型另含 `online: true` 与接收音频的供应商显示 ID `provider`；令牌列表仅含 `id`、`name` 和 RFC3339 `created_at`。
+- `PUT /ai-gateway/service` 使用当前 `If-Match` 仅提交 `{"enabled": true|false}`，成功返回更新后的设置与 ETag。没有可用模型时也允许开启服务。缺少修订返回 `428`，修订已更改返回 `412`。创建或撤销令牌不会改变设置修订。
 - `POST /ai-gateway/service/tokens` 接收 `name`，去除首尾空白后须为 1 至 80 个字符。返回 `201` 和令牌资料，仅在此响应提供 `token` 原值。上限为 128 个，达到上限返回 `409 gateway_token_limit`。
 - `DELETE /ai-gateway/service/tokens/{id}` 撤销令牌并返回 `204`。令牌不存在时返回 `404`。撤销后新请求无法继续使用该令牌。
 
-应用通过 Ruri 的同一服务器地址和端口访问 `GET /v1/models` 和 `POST /v1/chat/completions`，以及 `POST /v1/tasks`、`/v1/tasks/poll`、`/v1/tasks/cancel`、`/v1/tasks/prioritize`。这些路径直接挂在服务器根地址下，认证使用 `Authorization: Bearer <访问令牌>`，且仅接受 Ruri 判定为局域网的请求。地址填入另一台 Ruri 的「外部网关」。应用明确要求 API 基础地址时，在服务器地址末尾加 `/v1`。
+应用通过 Ruri 的同一服务器地址和端口访问 `GET /v1/models` 和 `POST /v1/chat/completions`，以及 `POST /v1/tasks`、`/v1/tasks/poll`、`/v1/tasks/cancel`、`/v1/tasks/prioritize`；另一台 Ruri 也会在同一端口通过网关语音识别通道发现可用语音模型、发送待识别音频片段并取回结果。这些入口认证使用 `Authorization: Bearer <访问令牌>`，且仅接受 Ruri 判定为局域网的请求。地址填入另一台 Ruri 的「外部 AI 服务」。应用明确要求 API 基础地址时，在服务器地址末尾加 `/v1`。
 
-模型列表只返回当前可调用的共享模型；兼容生成接口接受非流式文字请求，使用与异步任务相同的调度器，不绕过排队。异步任务详见下节。未提供有效令牌返回 `401 unauthorized`，不在允许的网络范围返回 `403 remote_access_denied`。有效令牌在模型服务关闭时收到 `503 gateway_disabled`，再次开启后仍可使用。未共享或已不可用的模型返回 `404 model_not_found`。服务器授权校验失败时返回相应授权错误。调用在线模型时，请求内容会发给相应供应商，并可能消耗其额度。
+模型列表返回本服务器内置网关当前全部可用的已登记文字模型；兼容生成接口接受非流式文字请求，使用与异步任务相同的调度器，不绕过排队。异步任务详见下节。未提供有效令牌返回 `401 unauthorized`，不在允许的网络范围返回 `403 remote_access_denied`。有效令牌在服务关闭时收到 `503 gateway_disabled`（仍可读取、确认或取消自己已有的文字与语音任务），再次开启后可继续提交新任务。未登记或已不可用的模型返回 `404 model_not_found`（语音模型不可用时返回对应音频模型错误）。服务器授权校验失败时返回相应授权错误。调用在线模型时，请求内容会发给相应供应商，并可能消耗其额度。
 
-只需对同一数据目录更新程序时，共享设置和令牌继续可用。使用系统迁移包换机时，请在新服务器配置内置网关、重新选择共享模型，并为各应用创建新令牌。
+只需对同一数据目录更新程序时，服务设置和令牌继续可用；旧版 `service.json` 中遗留的 `model_ids` 字段会被忽略，不会失效已有令牌或重置设置。使用系统迁移包换机时，请在新服务器配置内置网关、按需开启服务，并为各应用创建新令牌。
 
 ## 统一异步任务协议
 
-内置调用与远程 `/v1/tasks...` 使用同一组 DTO；HTTP 认证仍是访问令牌，内置调用的 owner 由受信任宿主绑定，JSON 不接受 owner。服务器按令牌 ID 隔离任务，同一令牌才能取回、确认、取消和置顶自己的记录；其他调用者的 ID 与不存在的 ID 均返回 not_found。执行排队请求前会再次核对许可、服务开关、令牌和共享模型权限。
+内置调用与远程 `/v1/tasks...` 使用同一组 DTO；HTTP 认证仍是访问令牌，内置调用的 owner 由受信任宿主绑定，JSON 不接受 owner。服务器按令牌 ID 隔离任务（语音任务同时按令牌与发起实例隔离），同一令牌才能取回、确认、取消和置顶自己的记录；其他调用者的 ID 与不存在的 ID 均返回 not_found。执行排队请求前会再次核对许可、服务开关和令牌有效性。
 
 | 根路径 | 请求与结果 |
 | --- | --- |
@@ -54,7 +54,7 @@ Ruri 仅使用当前 `ai-gateway` 的 API 2，发送 `Ruri-Gateway-API-Version: 
 
 `GET /ai-gateway/settings` 返回同一内置网关的配置与 ETag。`PUT /ai-gateway/settings` 用该 ETag 作为 `If-Match` 提交完整配置，成功后返回保存结果及新 ETag。`providers` 和 `models` 可用空数组，`timeout_seconds` 可为 1 至 3600，`max_concurrent` 可为 1 至 64。
 
-`GET /ai-gateway/local-models` 返回四种固定模型及安装状态。每项必有只读整数 `recommended_memory_bytes`（CPU 推理推荐的可用系统内存）和 `recommended_gpu_memory_bytes`（GPU 推理推荐的可用显存），单位为字节，1 GiB = 1,073,741,824 字节。客户端用这两项显示模型资源建议，旧 `description` 字段保留为空。建议值用于选择模型，不作为启动检查门槛；安装状态载入时更新建议值，无需重新下载模型。
+`GET /ai-gateway/local-models` 返回固定文字翻译、语音识别和语音检测模型及安装状态。每项必有只读整数 `recommended_memory_bytes`（CPU 推理推荐的可用系统内存）和 `recommended_gpu_memory_bytes`（GPU 推理推荐的可用显存），单位为字节，1 GiB = 1,073,741,824 字节。客户端用这两项显示模型资源建议，文字模型的 `description` 字段保留为空；音频模型用它说明适用音频和草稿语言。建议值用于选择模型，不作为启动检查门槛；安装状态载入时更新建议值，无需重新下载模型。
 
 | 模型 | 固定 ID | CPU 推荐可用内存 | GPU 推荐可用显存 | 模型文件字节数 |
 | --- | --- | --- | --- | --- |
@@ -65,9 +65,18 @@ Ruri 仅使用当前 `ai-gateway` 的 API 2，发送 `Ruri-Gateway-API-Version: 
 
 表中下载大小只计模型文件；`total_bytes` 还包含当前平台所需的运行组件，安装前以返回值为准。Android 本机桥 `ai.gateway.local-models` 返回相同资源建议字段。
 
+目录以 `kind` 区分 `text`、`asr`、`vad`，客户端分别提供文字翻译、语音识别和语音检测页面。安装前显示 `total_bytes`；下载时使用 `downloaded_bytes` / `total_bytes` 显示字节与百分比，`download_bytes_per_second` 为每秒下载字节数（无下载时为 0）。每任务在来源支持字节范围时使用 4 连接，否则使用 1 连接，实际值由 `download_threads` 返回。`download_proxy` 是当前下载实际使用的脱敏代理地址（`scheme://host:port`，不含账号、密码、路径或查询）；空字符串表示直连。`has_download_cache` 表示所选模型存在未完成下载缓存；只在未安装、停止后提供清理操作。
+
+状态示例（其余模型元数据省略）：
+```json
+{"id":"本地-hy-mt3-1.8b-q4","kind":"text","state":"running","stage":"downloading","downloaded_bytes":536870912,"total_bytes":1500000000,"download_bytes_per_second":2097152,"download_proxy":"http://127.0.0.1:7890","download_threads":4,"has_download_cache":true}
+```
+
+
 Linux、Windows 的 amd64/arm64 支持自动安装，Android 不运行受管 GGUF 模型。`state`、`stage`、已下载/总字节数、`supported` 和错误码描述安装结果；只有已安装且可用的模型进入可选目录。
 
-- `POST /ai-gateway/local-models/{model}/install` 开始或继续下载和安装；`repair` 重新检查失败的下载，并在运行组件失败时重建固定组件；`cancel` 停止当前操作。操作异步执行并返回 `202`，随后轮询目录。
+- `POST /ai-gateway/local-models/{model}/install` 开始或继续下载和安装；`repair` 为「继续下载和安装」，复用已有有效下载、重新检查文件，并在运行组件失败时重新准备组件；`cancel` 停止当前操作。操作异步执行并返回 `202`，随后轮询目录。
+- `POST /ai-gateway/local-models/{model}/clear-cache` 同步清理所选未完成安装的下载缓存，返回 `200` 和更新后的模型状态。与其他管理接口一样，要求管理员及有效 AI 授权。已安装模型、任何排队或运行中的安装操作均返回 `409 model_busy`；客户端对未完成安装提示先停止，再重试清理，对已安装模型不提供清理操作。保留其他模型和已安装共享依赖，清理后重新安装需重新下载已清除的内容。
 - `DELETE /ai-gateway/local-models/{model}` 卸载所选模型，不删除其他模型、供应商设置或共享的已验证下载。正在安装时返回 `409 model_busy`。
 
 以下推理管理接口仅向网关管理员开放。硬件数据来自当前网关设备，只返回给当前管理会话。
@@ -87,8 +96,8 @@ Linux、Windows 的 amd64/arm64 支持自动安装，Android 不运行受管 GGU
 - 每个供应商独立选择 `proxy_mode`。`system` 使用网关宿主的代理设置，`direct` 不在应用内选择代理，`custom` 使用指定的 `proxy_url`。新供应商省略模式时使用 `system`，已有供应商省略模式时沿用该 ID 的设置。
 - OpenAI、DeepSeek、OpenRouter 和 OpenAI 兼容供应商可用 `text_protocol` 设置默认文字请求方式，取值为 `chat_completions`（省略时使用）或 `responses`。服务地址为 API 根地址。其他类型使用各自的固定请求方式。
 - `proxy_url` 适用于 `custom`，支持 HTTP、HTTPS、SOCKS5、SOCKS5H 及可选的 URL 用户名和密码。管理员读取和保存响应提供完整地址，响应禁止缓存。已有供应商继续使用 `custom` 时，省略 `proxy_url` 保留保存的地址，提供新地址则完整替换。保存其他模式会清除原自定义地址。兼容字段 `proxy_address` 只含协议、主机和端口，`has_proxy_credentials` 表示地址带有凭据。
-- 模型使用所选供应商的 `provider` ID、供应商的 `model` ID、`json_mode`（`json_schema` 或 `json_object`）及 `enabled`。可选的 `alias` 留空时按模型名生成，重名时附加数字后缀。显式填写的别名须唯一，可使用 1 至 256 个非空格可见 ASCII 字符。响应返回保存后的别名，供应商和模型都已启用时才可在本地 AI 功能中选择。
-- 模型可用 `text_protocol` 覆盖供应商设置，省略或传空字符串时继承。`json_mode` 独立选择模型支持的输出格式。
+- 模型使用所选供应商的 `provider` ID、供应商的 `model` ID、`kind`（缺省或 `text` 为文字，`asr` 为线上识别）、文字模型的 `json_mode`（`json_schema` 或 `json_object`）及 `enabled`。可选的 `alias` 留空时按模型名生成，重名时附加数字后缀。显式填写的别名须唯一，可使用 1 至 256 个非空格可见 ASCII 字符。响应返回保存后的别名，供应商和模型都已启用时才可在本地 AI 功能中选择。
+- 文字模型可用 `text_protocol` 覆盖供应商设置，省略或传空字符串时继承。`json_mode` 独立选择模型支持的输出格式。
 
 保存成功后，新请求使用保存的配置。缺少当前修订返回 `428`，修订过期返回 `412`，请重新读取配置。保存或验证失败时原配置保留。内置网关不可用时返回 `503`。
 
@@ -96,7 +105,9 @@ Linux、Windows 的 amd64/arm64 支持自动安装，Android 不运行受管 GGU
 
 `POST /ai-gateway/provider-models` 接收当前供应商的 `id`、`kind`，可选 `base_url`、`key`、`proxy_mode` 和 `proxy_url`。省略模式或地址时按保存设置的规则沿用。供应商 ID、类型和有效服务地址都相同时，省略 `key` 可用已保存的密钥。空字符串表示本次查询不带密钥。返回 `{"models":["供应商模型 ID"]}`，可以为空，不保存此次输入。代理模式或地址不合法时返回 `400 provider_proxy_invalid`，供应商没有提供列表时返回 `422 provider_models_unsupported`，可手动填写模型 ID。
 
-`POST /ai-gateway/test` 接收 `{"model":"已保存的模型别名"}` 或 `{"draft":{"provider":{...},"model":"供应商模型 ID","json_mode":"json_schema","text_protocol":"responses"}}`。两种方式任选其一，向供应商发送一次合成的结构化请求。草稿的 `provider` 与获取模型列表使用同一凭据沿用规则，可另附 `text_protocol`。草稿以模型覆盖优先，未覆盖时使用草稿提供的供应商默认值。测试可能消耗供应商额度。草稿测试不保存设置或调用记录。成功返回 `{"ok":true,"model":"测试的模型"}`，`model` 为已保存的别名或草稿中的供应商模型 ID。
+线上识别模型使用 `openai` 或 `openai_compatible` 供应商，复用密钥、代理和处理超时，上传到其 `audio/transcriptions`。`asr_response_format` 为 `verbose_json`（默认，带片段时间）或 `json`（纯文字使用实际输入窗口整体时间）；不使用 `text_protocol` 和 `json_mode`。文字目录不列 ASR，字幕目录及默认选择列入已启用的 ASR。保存设置不发起识别，测试和每段识别会外发；不自动重试供应商。失败只返回脱敏稳定错误，例如 `asr_request_unsupported`、`invalid_recognition`、`upstream_auth_failed`、`upstream_rate_limited`、`upstream_timeout`。音频不进入调用详情。
+
+`POST /ai-gateway/test` 接收 `{"model":"已保存的模型别名"}` 或 `{"draft":{"provider":{...},"model":"供应商模型 ID","json_mode":"json_schema","text_protocol":"responses"}}`。两种方式任选其一。文字测试发送一次合成的结构化请求；线上 ASR 测试发送 1 秒合成音频，空语音结果也可通过。ASR 草稿增加 `kind: "asr"` 和可选 `asr_response_format`，不需要文字输出设置。草稿的 `provider` 与获取模型列表使用同一凭据沿用规则，可另附 `text_protocol`。草稿以模型覆盖优先，未覆盖时使用草稿提供的供应商默认值。测试可能消耗供应商额度。草稿测试不保存设置或调用记录。成功返回 `{"ok":true,"model":"测试的模型"}`，`model` 为已保存的别名或草稿中的供应商模型 ID。
 
 测试错误通过 `error.code` 区分。`responses_required` 表示已有证据表明应使用 Responses，`protocol_unsupported` 仅确认当前方式不适用。`upstream_model_unavailable` 应检查服务地址、模型 ID 和访问权限，`upstream_auth_failed` 表示供应商拒绝了密钥，与返回 401 的管理会话错误不同。`output_format_unsupported` 表示应调整输出格式。限流、超时、拒答、截断、未完成以及无效输出分别使用 `upstream_rate_limited`、`upstream_timeout`、`model_refused`、`model_output_truncated`、`upstream_response_incomplete` 和 `invalid_model_output`。测试和正式请求都只按所选方式发送。
 
@@ -116,13 +127,13 @@ Linux、Windows 的 amd64/arm64 支持自动安装，Android 不运行受管 GGU
 
 `POST /agent/jobs/preview` 接受与创建相同的输入；台本预览为 `POST /transcript-drafts/{draft}/translations/preview` 并带草稿 If-Match；名称使用已有 `/agent/node-name-jobs/preview`。返回 `preview_revision`、`glossary_revision`、`batches`，名称另有范围计数及默认 prompt。每批含 id/work_id/source_locale/target_locale/segments 与命中 glossary；术语含 id/source/target/context/enabled/selected/sent，未发送原因为 glossary_off/not_selected/limit。预览不提交推理、不向供应商发原文；客户端仅在展开预览时加载，可不展开直接翻译。执行与预览使用相同切批和筛选。可随创建提交 preview_revision；源、选择、模型设置或术语修订变化时412，重新预览后确认。台本 request_key 只表示重试身份，不参与内容预览修订。各批独立附带本次提示词及命中勾选术语。
 
-统一的 `text_translation` 配置可用 `translation_formats` 按模型别名指定 `hy_mt_structured`，未指定时使用通用格式。HY-MT 采用官方结构化翻译示例：仅发用户消息，使用完整目标语言名称，保留输入的 JSON 结构、id、type 和占位符，只翻译 text 值。背景与术语独立放在参考资料中。返回按 ID 对应到原文，忽略额外 ID 与完全一致的重复译文；缺失、冲突、空译文、超限或占位符变化仅影响对应段落。
+名称、作品资料和台本的翻译由所选网关按模型适配。内置 Hy-MT3 自动使用其官方翻译格式。使用远程 Hy-MT3 时，可用 `text_translation.translation_formats` 按模型别名指定兼容值 `hy_mt_structured`。新翻译需要支持标准翻译请求的网关，外部网关不支持时返回 `gateway_upgrade_required`。译文按 ID 对应到原文，忽略额外 ID 与完全一致的重复译文；缺失、冲突、空译文、超限或占位符变化仅影响对应段落。名称中的曲目编号前缀和文件扩展名由 Ruri 保留。
 
 ## 作品资料翻译
 
 `GET /agent/metadata-translation-prompt` 返回 `{"prompt":"默认翻译提示词"}`，不调用模型。`POST /agent/jobs` 使用 `work_ids`、`target_locale` 及可选 `source_locale`、`fields`（`title`、`description`）、`expected_revisions`、`prompt`、`model`。每项任务可指定一个目标语言，支持简体中文、繁体中文、日语和英语。省略源语言时使用每部作品的原始语言。结果为 `202` 与任务 `Location`。
 
-省略 `prompt` 或传空字符串时，不发送系统提示词。要使用中文默认提示词，先读出内容，再随创建请求提交。可传至多 4,000 个 Unicode 码点的本次提示词，非空值若全文为空白或包含空字符则返回 `400`。固定的翻译要求、资料范围和输出校验仍适用。可编辑提示词仅随本次任务发送，不写入任务历史或 AI 设置。HY-MT 结构化模式将本次要求附在 user 消息的补充要求中，不创建 system 消息；失败详情中仍可查看本次实际发送内容。
+省略 `prompt` 或传空字符串时，使用所选模型的默认翻译说明。客户端可用接口返回的默认文字作为编辑起点。可提供至多 4,000 个 Unicode 码点的附加要求，非空值若全文为空白或包含空字符则返回 `400`。附加要求仅随本次任务使用，不写入任务历史或 AI 设置；保留的失败详情中可查看实际发送内容。
 
 `GET /agent/jobs` 返回近期任务。`GET /agent/jobs/{job}` 返回逐部作品状态、生成的 `candidate_ids`、可选 `description_parts` 和 `work_revision`。选定简介时，详细介绍的译文保留图片地址、顺序和曲目时长。`POST /agent/jobs/{job}/cancel` 请求停止生成。生成文字是待选内容，已发布的资料保持原值。
 
@@ -138,7 +149,7 @@ Linux、Windows 的 amd64/arm64 支持自动安装，Android 不运行受管 GGU
 
 作品元数据每批最多12段、2400 UTF-8源字节。完整文本放不下时移到下一批，只有单段自身超限才沿自然边界拆分；不同字段和用途类型可在同批。名称沿用24名/2048源字节，台本沿用24单元/8192源字节，不机械统一三者上限。
 
-作品 Job.items[].tasks、名称 Job.tasks 和台本 Proposal.tasks 返回 TranslationTask 概要：id、group_id、state、queue_reason、model、segment_count、source_bytes、可选 error/call_id。`POST /agent/jobs/{job}/prioritize`、`POST /agent/node-name-jobs/{job}/prioritize`、`POST /transcript-proposals/{proposal}/prioritize` 无正文，作用于该父任务的当前及后续批次；取消同样覆盖剩余批次。关闭页面不取消任务，最近点击置顶优先，不中断当前请求。父历史仍使用现有查询接口。
+作品 Job.items[].tasks、名称 Job.tasks 和台本 Proposal.tasks 返回 TranslationTask 概要：id、group_id、state、queue_reason、model、segment_count、source_bytes、可选 error/call_id，以及可选 created_at、started_at、finished_at（RFC3339 时间）。created_at 为网关提交时间；网关尚未提供时使用 Core 提交时间。未开始或未结束的时间字段省略。等待耗时取 started_at - created_at，执行耗时取 finished_at - started_at；进行中可使用当前时间。运行期间还可能提交后续批次，已返回的批次数不等于最终总量。`POST /agent/jobs/{job}/prioritize`、`POST /agent/node-name-jobs/{job}/prioritize`、`POST /transcript-proposals/{proposal}/prioritize` 无正文，作用于该父任务的当前及后续批次；取消同样覆盖剩余批次。关闭页面不取消任务，最近点击置顶优先，不中断当前请求。父历史仍使用现有查询接口。
 
 ## 台本翻译
 
@@ -150,18 +161,32 @@ Linux、Windows 的 amd64/arm64 支持自动安装，Android 不运行受管 GGU
 
 ## 目录和作品名称批量翻译
 
-`GET /info` 发布 `agent.node_name_jobs` 能力。管理员可用 [名称接口](scanning.md) 分语言编辑或生成单项译名，也可创建一个后台任务批量保存。
+`GET /info` 发布 `agent.node_name_jobs` 能力。管理员可用 [名称接口](scanning.md) 分语言编辑或生成单项译名，也可创建后台任务批量生成待确认译名。
 
 - `POST /agent/node-name-jobs/preview` 与 `POST /agent/node-name-jobs` 都接受 `{"directory_id":"节点 ID","target_locale":"en","skip_existing":true}`。`directory_id`、`work_id`、`node_id` 三选一。单节点必须附 `draft_only:true` 和当前 `node_revision`；可指定 `source_locale`，省略或 und 由模型判断。支持 `zh-Hans`、`zh-Hant`、`ja` 和 `en`。省略 `skip_existing` 时为 true，仅计算所选语言的已有译名。
 - 目录范围为选中目录和已索引的子树，包括可用文件和目录。媒体来源的显示名称独立于目录节点。作品范围为当前归属该作品的可用文件和目录，分组、类型筛选和分页不影响范围。独立子作品使用自己的范围。预览返回 `total`、`existing`、`eligible`、目标语言默认提示词 prompt，另有与作品预览一致的分批和术语选择，不调用模型。
-- 创建可传 `model` 选择本次模型，也可传 `prompt` 临时覆盖名称翻译提示词，最多 4,000 个字符，不得全为空白或包含空字符。省略或传空字符串时，Ruri 不发送系统提示词。要使用默认提示词，请将预览返回的 `prompt` 随创建请求提交。名称翻译提示词随该任务发给模型，不写入 AI 设置或任务历史。创建返回 `202`、任务对象与 `Location`。使用 `GET /agent/node-name-jobs` 读取近期任务，`GET /agent/node-name-jobs/{job}` 读取一项，`POST /agent/node-name-jobs/{job}/cancel` 请求取消。任务包含实际使用的 `model`、`input`、`state`、`total`、`processed`、`translated`、`skipped`、`conflicted`、`failed`，以及时间和可选 `error_code`。同一库已有进行中的任务时返回 `409 agent_busy`。
-- Start时冻结原名、类型、别名修订及选中范围，不在排队期间按新名字重新装箱。每批发送目录名称和文件名主体。结果校验成功后仅保存指定语言，保存时复核节点范围、原名和别名修订。`skip_existing=false` 允许替换任务开始时已有的目标译名。任务进行中的手工修改保留并计入冲突。已保存的译名在任务失败、取消或中断后保留。任务结束的状态包括 `succeeded`、`partial`、`failed`、`canceled` 和 `interrupted`。
+- 创建可传 `model` 选择本次模型，也可通过 `prompt` 添加本次翻译要求，最多 4,000 个字符，不得全为空白或包含空字符。省略或传空字符串时，使用所选模型的默认翻译说明。附加要求仅随本次任务使用，不写入 AI 设置或任务历史。创建返回 `202`、任务对象与 `Location`。使用 `GET /agent/node-name-jobs` 读取近期任务，`GET /agent/node-name-jobs/{job}` 读取一项，`POST /agent/node-name-jobs/{job}/cancel` 请求取消。任务包含实际使用的 `model`、`input`、`state`、`total`、`processed`、`translated`、`skipped`、`conflicted`、`failed`，以及时间和可选 `error_code`。同一库已有进行中的任务时返回 `409 agent_busy`。
+- Start时冻结原名、类型、别名修订及选中范围，不在排队期间按新名字重新装箱。每批发送目录名称和文件名主体。结果校验成功后保存到任务的 `results`，不会立即改变显示名；每项包含 `node_id`、`original`、`alias`、字符串 `revision`、`is_file` 和可选的 `unchanged`。新批量任务标记 `review_required:true`，结束后 `review_state:pending`，待确认结果不受 48 小时任务清理影响，并在近期列表中优先返回；`translated` 只计算已生成项。`skip_existing=false` 允许替换任务开始时已有的目标译名。任务进行中的手工修改保留并计入冲突。已生成结果在任务失败、取消或中断后仍可确认。历史未带 `review_required` 的任务已保存旧译名，保持既有语义。任务结束的状态包括 `succeeded`、`partial`、`failed`、`canceled` 和 `interrupted`。
+
+使用 `POST /agent/node-name-jobs/{job}/apply` 提交 `{"items":[{"node_id":"节点 ID","alias":"确认后的译名"}]}`，只采用所选项；可在采用前修改译名。服务端在同一事务复核范围、原名及修订，期间的手动修改计入冲突而不覆盖，`applied` 返回实际采用数。重复节点、范围外节点或非法译名整体拒绝。`POST .../{job}/discard` 放弃结果，不改变显示名。两者只处理已结束且待确认的任务，并将 `review_state` 设为 `applied` 或 `discarded`；已处理返回 `409 translation_review_closed`。
 
 单节点使用同一个持久名称任务；成功后的 `alias` 是草稿，不自动写显示名。用户核对修改后，仍用原节点的别名 ETag 调用正常别名保存接口；保存前修订变化时重新读取。原 `/nodes/{node}/alias/translation` 和 Android `nodes.translate` 已移除。名称父任务允许游标、批大小等服务端恢复标记，客户端不提交或展示它们；截断后缩小批次仍保留稳定请求身份，避免重启重复调用。
 
+## 从音频或视频生成字幕草稿
+
+字幕草稿生成需要管理员会话及有效 AI 授权，并要求 `GET /info` 返回 `agent.subtitle_generation`。本地识别模型需先安装并通过加载检查；线上识别模型须在供应商模型中配置并启用。目录为空时引导管理员安装或配置模型。仅处理 Ruri 可在本地读取的音频或含音频的视频，在线视频等媒体需先下载。选择外部 AI 网关时，选中的媒体音频会发送到该网关；选择线上 ASR 时，所需片段还会发送给所选供应商，包括使用内置网关的情况。提交前显示媒体、网关和线上供应商；在任务内开始识别、重试和换模型时也保留发送说明。仅分割不向 ASR 供应商发送音频。
+
+- `GET /subtitle-generation/options` 返回当前网关的 `asr_models`、`vad_models` 及 `default_asr`、`default_vad`。模型项含 `id`、`label` 和可选 `description`，说明适用音频和草稿语言。另返回 `gateway_mode`（`local` / `remote`）和 `gateway_label`（外部网关的主机与端口，本机为空），供提交前显示处理位置。返回的字符串 `settings_revision` 应随创建请求回传；设置变化返回 `audio_configuration_changed`，重新读取选项并确认处理位置后再提交，原请求不会发送音频。
+- `POST /subtitle-generation/preview` 接受一组 `node_ids`，或一个 `work_id` 及可选的 `group_id`、`format`。作品默认按当前账号的播放选择挑选一组与一种格式。返回 `items`，各项含 `node_id`、`label`、`kind` 及已知的 `duration`（秒）。 包含已索引的本地音视频与兼容来源媒体；远程媒体优先使用完整下载副本，否则通过来源受控读取在线音频，无需额外本地来源。预览只核对节点，不保证后续上游读取成功；来源不可用时该项失败，可手动重试。`job` 返回当前账户与预览文件重叠的最新 queued/running 任务或 null，客户端再次进入时直接打开已有任务；其他账户的任务不可见。
+- `POST /subtitle-generation/jobs` 接受最多 200 个 `node_ids`，可选 `asr_model` 和 `use_vad`。启用 VAD 时可传 `vad_model` 和 `skip_no_speech`。未指定模型时使用已就绪的网关默认值，无需指定音频语言。海南鸡 v2 生成的中文正文直接进入 `zh` 草稿。关闭 VAD 保留全部音频；开启 VAD 且不跳过时优先在停顿切分并保留全部音频；开启跳过时只识别语音区间，字幕时间仍对应原媒体。响应为 `202`，包含任务数据和 `Location`。同一账号、同一 `request_key` 与相同输入返回原任务，使用相同键提交不同输入返回 `409`。
+- `GET /subtitle-generation/jobs` 按创建时间倒序返回当前账号的 `items`、`total`、`limit`、`offset`，默认 `limit=50`，上限 500。`GET /subtitle-generation/jobs/{job}` 查询具体任务。其他账号的任务返回 `404`。
+- 任务含 `id`、`state`、`created_at` 和子项 `items`。子项状态为 `queued`、`running`、`succeeded`、`no_speech`、`failed`、`interrupted` 或 `canceled`，并可含 `draft_id` 或 `error_code`。运行项的 `segments_done` / `segments_total` 在总量已知时报告识别进度，只读已有快照，不发起网关请求。任务另有 `partial`，表示同一批次既有已完成项又有失败项。单个文件识别全部成功且有字幕条目后才生成草稿，成功项可独立打开草稿。所有文件都无字幕条目时任务为 `no_speech`。
+- `POST /subtitle-generation/jobs/{job}/retry` 重新处理失败与中断项，返回 `202`，保留已完成项的草稿。媒体或网关设置变化时按错误提示重新发起任务。`POST /subtitle-generation/jobs/{job}/cancel` 返回 `200`，停止未完成项并保留已有草稿。
+- 生成后仍用现有台本草稿入口检查、编辑、发起翻译和保存字幕。未确定片段不覆盖其他片段一致的已知语言；已知语言冲突或全部未确定时，保留 `language=und` 的完整草稿，需在客户端选择原文语言后保存、翻译或导出。识别有正文但起止时间相等的条目归入相邻有效条目，保留文字顺序及有效时间；没有任何有效时间的结果仍拒绝，不伪报无语音。见[台本编辑](subtitle-editing.md)。
+
 ## 保留资料与旧音频能力
 
-当前不提供旧网关识别、对齐、重识别、识别复核、分离、降噪、新音频批量任务或自动识别策略。既有台本、字幕、草稿、译文与历史不删除。`GET /transcript-jobs[/{job}]`、`GET /transcript-batches[/{batch}]`、`GET /audio-processing-jobs[/{job}]`、`GET /audio-processing-results` 与 `GET /transcript-proposals/{proposal}/review-units` 仅查询保留历史；列表沿用 limit/offset。音频历史没有创建、继续或远程输出下载路径。已完成历史提案仍可通过现有 apply 在本地采用，校验草稿修订、锁定和媒体观察；resume 只支持文字 translation 类型。
+旧网关的识别、对齐、重识别、识别复核、分离、降噪和自动识别策略只保留已有资料。既有台本、字幕、草稿、译文与历史不删除。`GET /transcript-jobs[/{job}]`、`GET /transcript-batches[/{batch}]`、`GET /audio-processing-jobs[/{job}]`、`GET /audio-processing-results` 与 `GET /transcript-proposals/{proposal}/review-units` 仅查询保留历史；列表沿用 limit/offset。音频历史没有创建、继续或远程输出下载路径。已完成历史提案仍可通过现有 apply 在本地采用，校验草稿修订、锁定和媒体观察；resume 只支持文字 translation 类型。
 
 手工导入、读取、编辑、撤销、字幕发布及原文/译文/双语导出不要求旧网关。详见[台本编辑](subtitle-editing.md)。
 

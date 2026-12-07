@@ -7,6 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shlex
 import shutil
 import tarfile
 import tempfile
@@ -77,8 +78,12 @@ def ffmpeg_archives(bundle):
     tools = bundle / f'ruri-ffmpeg-{platform}.tar.gz'
     archives = [source, bundle / 'ruri-ffmpeg-linux-amd64.tar.gz', bundle / 'ruri-ffmpeg-windows-amd64.tar.gz']
     arm64 = bundle / 'ruri-ffmpeg-linux-arm64.tar.gz'
-    if args.platform == 'linux-arm64' or arm64.exists():
+    legacy = source.name == 'ruri-ffmpeg-9.0.2-rurimecha.1-sources.tar.gz'
+    if not legacy or args.platform == 'linux-arm64' or arm64.exists():
         archives.append(arm64)
+    if not legacy:
+        archives.extend(bundle / f'ruri-ffmpeg-android-{abi}.tar.gz'
+                        for abi in ('arm64-v8a', 'armeabi-v7a', 'x86_64'))
     archives.sort()
     sums = bundle / 'SHA256SUMS'
     for path in (*archives, sums):
@@ -94,6 +99,7 @@ def verify_ffmpeg(bundle, source):
     suffix = '.exe' if windows else ''
     tools = [f'bin/{name}{suffix}' for name in ('ffmpeg', 'ffprobe')]
     source_prefix = 'third_party/ffmpeg/'
+    legacy = source.name == 'ruri-ffmpeg-9.0.2-rurimecha.1-sources.tar.gz'
     with tarfile.open(source) as archive:
         revision = archive.pax_headers.get('comment', '')
         if not re.fullmatch('[0-9a-f]{40}', revision):
@@ -104,6 +110,9 @@ def verify_ffmpeg(bundle, source):
             for member in archive.getmembers()
             if member.isfile() and member.name.startswith(source_prefix + 'licenses/')
         }
+        if not legacy:
+            license_hashes['licenses/IJG.txt'] = hashlib.sha256(
+                archive.extractfile(source_prefix + 'redistribution/IJG.txt').read()).hexdigest()
     if 'licenses/FFmpeg-GPL-3.0.txt' not in license_hashes:
         parser.error('FFmpeg source archive is missing its GPL license')
     licenses = set(license_hashes)
@@ -118,9 +127,18 @@ def verify_ffmpeg(bundle, source):
         path = bundle / name
         if not matches_platform(path) or (not windows and not path.stat().st_mode & 0o111):
             parser.error(f'FFmpeg tool is not an executable for {args.platform}: {name}')
-    sums = ''.join(f'{files[name]}  {name}\n' for name in tools)
-    if (bundle / 'SHA256SUMS').read_text() != sums:
+    checked_files = tools if legacy else expected - {'SHA256SUMS'}
+    sums = sorted(f'{files[name]}  {name}' for name in checked_files)
+    if sorted((bundle / 'SHA256SUMS').read_text().splitlines()) != sums:
         parser.error('FFmpeg tool checksums do not match the bundle')
+    if not legacy:
+        config = (bundle / 'buildconf.txt').read_bytes().strip()
+        tools_version = source.name.removeprefix('ruri-ffmpeg-').removesuffix('-sources.tar.gz')
+        flags = set(shlex.split(config.decode()))
+        required = {'--enable-gpl', '--enable-version3', '--disable-shared', '--enable-static',
+                    f'--extra-version={tools_version.split("-", 1)[1]}'}
+        if required - flags or '--enable-nonfree' in flags or any(config not in (bundle / name).read_bytes() for name in tools):
+            parser.error('FFmpeg tools do not match the redistributable build configuration')
     notice = (bundle / 'SOURCE.txt').read_bytes()
     source_name = re.search(rb'\bruri-ffmpeg-[\w.-]+-sources\.tar\.gz\b', notice)
     if notice != source_notice or source_name is None or source_name[0].decode('ascii') != source.name:
@@ -188,7 +206,8 @@ with tempfile.TemporaryDirectory(prefix='release-', dir=output.parent) as tempor
         archive.extractall(media_tools, filter='data')
     source_revision = verify_ffmpeg(media_tools, source_archive)
     notices_dir = root / 'third_party/ffmpeg/redistribution'
-    shutil.copy2(notices_dir / 'IJG.txt', media_tools / 'licenses')
+    if not (media_tools / 'licenses/IJG.txt').exists():
+        shutil.copy2(notices_dir / 'IJG.txt', media_tools / 'licenses')
     if windows:
         toolchain = (media_tools / 'toolchain.txt').read_text().splitlines()
         if 'mingw-w64-x86-64-dev\t8.0.0-1' not in toolchain:

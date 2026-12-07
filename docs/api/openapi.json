@@ -48,6 +48,10 @@
     },
     {
       "name": "licensing"
+    },
+    {
+      "name": "uploads",
+      "description": "Server upload area, extraction and moving files into local sources."
     }
   ],
   "paths": {
@@ -3863,7 +3867,7 @@
               ],
               "default": "name"
             },
-            "description": "Natural name order; modified/size default descending, name/duration default ascending. Directories remain first, unknown metadata last; ties are deterministic."
+            "description": "Natural name order; modified/size default descending, name/duration default ascending. For directories, use descendant files including subfolders: latest known modification time, sum of known sizes, or sum of known durations. Descendant availability follows the availability filter; other filters do not narrow these totals. Directories remain first, unknown metadata last; ties are deterministic."
           },
           {
             "name": "sort_order",
@@ -10457,7 +10461,7 @@
               ],
               "default": "quality"
             },
-            "description": "ASMR Online remote audio only. smooth requests its current lower-bandwidth rendition, falling back to the original when none is offered. Completed local downloads always use the original. Byte Range is relative to the selected rendition; change quality by opening a new stream and restoring the playback time."
+            "description": "ASMR Online original audio output only; transcoded output uses the selected original file. smooth requests its current lower-bandwidth rendition, falling back to the original when none is offered. Completed local downloads always use the original. Byte Range is relative to the selected rendition; change quality by opening a new stream and restoring the playback time."
           },
           {
             "name": "version",
@@ -11019,7 +11023,7 @@
               ],
               "default": "quality"
             },
-            "description": "ASMR Online remote audio only. smooth requests its current lower-bandwidth rendition, falling back to the original when none is offered. Completed local downloads always use the original. Byte Range is relative to the selected rendition; change quality by opening a new stream and restoring the playback time."
+            "description": "ASMR Online original audio output only; transcoded output uses the selected original file. smooth requests its current lower-bandwidth rendition, falling back to the original when none is offered. Completed local downloads always use the original. Byte Range is relative to the selected rendition; change quality by opening a new stream and restoring the playback time."
           },
           {
             "name": "version",
@@ -14540,7 +14544,7 @@
               ],
               "default": "name"
             },
-            "description": "Natural name order; modified/size default descending, name/duration default ascending. Directories remain first, unknown metadata last; ties are deterministic."
+            "description": "Natural name order; modified/size default descending, name/duration default ascending. For directories, use descendant files including subfolders: latest known modification time, sum of known sizes, or sum of known durations. Descendant availability follows the availability filter; other filters do not narrow these totals. Directories remain first, unknown metadata last; ties are deterministic."
           },
           {
             "name": "sort_order",
@@ -15969,7 +15973,7 @@
           "presentation"
         ],
         "summary": "Read-only projection of included files and real ancestor directories; all filtering precedes pagination.",
-        "description": "Read-only projection of included files and real ancestor directories; all filtering precedes pagination.",
+        "description": "Browse included work files with the node file-filter vocabulary. Filters and stable ordering precede paging. flat=false projects matching files and their real ancestors; flat=true returns files directly. Each item is a complete Node document.",
         "responses": {
           "200": {
             "description": "Success",
@@ -16040,7 +16044,7 @@
             "schema": {
               "type": "string"
             },
-            "description": ""
+            "description": "Navigation parent within the projected work tree; ignored for flat lists. Omitted uses the work root, or real source roots for a manual combination."
           },
           {
             "name": "view",
@@ -16092,7 +16096,264 @@
             "schema": {
               "type": "string"
             },
-            "description": "Optional work-local playback group. Filters included members before tree projection, pagination and summary totals. Omitted or empty includes all groups. Unknown or foreign groups return 404."
+            "description": "Work-local group applied to media/audio/video views before filtering, tree projection and paging. Attachment and all-file views are independent of the group. Unknown or foreign groups return 404."
+          },
+          {
+            "name": "flat",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Return included files directly instead of projecting their ancestor directories."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Case-insensitive literal name substring in a directory, relative path without parent_id; also matches protected manual titles and current observed titles."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "modified",
+                "size",
+                "duration",
+                "play_order"
+              ]
+            },
+            "description": "Flat media/audio/video lists default to play_order; other views default to name. play_order uses work member order with stable natural-path ties. play_order is only accepted for flat lists."
+          },
+          {
+            "name": "sort_order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "description": "Overrides the direction without reversing directory priority or unknown-value placement."
+          },
+          {
+            "name": "media_kinds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "CSV audio,video,image,text,other. OR within the group, AND with other groups."
+          },
+          {
+            "name": "formats",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "CSV lowercase file extensions without dots, such as wav,flac. This is a file format, not an internal codec."
+          },
+          {
+            "name": "archive_state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "archived",
+                "unarchived"
+              ]
+            },
+            "description": "Current active included work ownership; omitted is unrestricted."
+          },
+          {
+            "name": "availability",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "present",
+                "missing",
+                "all"
+              ],
+              "default": "present"
+            },
+            "description": "Indexed presence, independently of a live mount connectivity check."
+          },
+          {
+            "name": "min_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "description": "Inclusive byte size for files with known metadata."
+          },
+          {
+            "name": "max_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "description": "Inclusive byte size, at least min_size when both are supplied."
+          },
+          {
+            "name": "modified_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Inclusive observed file modification time, RFC3339."
+          },
+          {
+            "name": "modified_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Inclusive observed file modification time; at least modified_from."
+          },
+          {
+            "name": "min_duration",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0
+            },
+            "description": "Inclusive finite duration in seconds from current existing observations. Protected manual duration takes priority independently of automatic freshness; stale automatic values are unknown."
+          },
+          {
+            "name": "max_duration",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0
+            },
+            "description": "Inclusive finite duration, at least min_duration. Protected manual duration takes priority independently of automatic freshness; stale automatic values are unknown."
+          },
+          {
+            "name": "include_unknown_duration",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "When a duration range is supplied, also match files with unknown or stale duration."
+          },
+          {
+            "name": "has_subtitle",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "yes",
+                "no",
+                "unknown"
+              ]
+            },
+            "description": "Saved yes/no/unknown subtitle availability, refreshed after scans, organization, probes and explicit subtitle edits. Out-of-app file changes appear after a rescan/organization; this query does not match or verify files."
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Normalized audio/video stream BCP-47 language, including und for unknown. Does not use work, subtitle or UI language."
+          },
+          {
+            "name": "listening_state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "unstarted",
+                "in_progress",
+                "completed"
+              ]
+            },
+            "description": "Current authenticated account only."
+          },
+          {
+            "name": "credit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact name in the owning work, including adopted localized metadata."
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Role of the matching owning-work credit."
+          },
+          {
+            "name": "tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "CSV owning-work tag names; all must match."
+          },
+          {
+            "name": "exclude_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "CSV owning-work tag names; any match excludes the file."
+          },
+          {
+            "name": "released_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive owning-work release date. Year/month precision is normalized to its first day."
+          },
+          {
+            "name": "released_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive owning-work release date, at least released_from."
           }
         ]
       }
@@ -17375,7 +17636,7 @@
           "presentation"
         ],
         "summary": "Real recorded wall-clock phases and inclusive/parallel step timings. Missing historical metrics return available=false; sums are not wall-clock shares.",
-        "description": "Real recorded wall-clock phases and inclusive/parallel step timings. Missing historical metrics return available=false; sums are not wall-clock shares.",
+        "description": "Observational timing summary. Live tasks may include tool configuration. Finished summaries for scan-jobs, organize-jobs, metadata-scrape-jobs and media-probe-jobs omit tool details and follow deletion/expiry of the owning task (up to 48 hours). Library workflow stage timings are stored in the library job itself. Missing historical measurements return available=false. Parallel or inclusive steps are not additive wall-clock shares.",
         "responses": {
           "200": {
             "description": "Success",
@@ -20728,7 +20989,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TranscriptContent"
+                "$ref": "#/components/schemas/TranscriptEditableContent"
               }
             }
           }
@@ -21065,6 +21326,417 @@
                 "$ref": "#/components/schemas/TranscriptPublish"
               }
             }
+          }
+        }
+      }
+    },
+    "/subtitle-generation/options": {
+      "get": {
+        "operationId": "getSubtitleGenerationOptions",
+        "tags": [
+          "transcription"
+        ],
+        "summary": "getSubtitleGenerationOptions",
+        "description": "Administrator and active AI authorization required. List the installed, ready audio models and defaults of the selected AI gateway. Empty lists indicate that models must be installed. gateway_mode and gateway_label identify the processing destination for the confirmation form.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleGenerationOptions"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "gateway_mode",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "local",
+                "remote"
+              ]
+            },
+            "description": "Saved connection to inspect; omitted uses the active connection."
+          }
+        ]
+      }
+    },
+    "/subtitle-generation/preview": {
+      "post": {
+        "operationId": "previewSubtitleGeneration",
+        "tags": [
+          "transcription"
+        ],
+        "summary": "previewSubtitleGeneration",
+        "description": "Administrator and active AI authorization required. Resolve an explicit media selection or the work's selected playback group and format.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleGenerationMediaList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubtitleGenerationSelection"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/subtitle-generation/jobs": {
+      "get": {
+        "operationId": "listSubtitleGenerationJobs",
+        "tags": [
+          "transcription"
+        ],
+        "summary": "listSubtitleGenerationJobs",
+        "description": "Administrator and active AI authorization required. List the caller's jobs, newest first.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleGenerationJobPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "startSubtitleGeneration",
+        "tags": [
+          "transcription"
+        ],
+        "summary": "startSubtitleGeneration",
+        "description": "Administrator and active AI authorization required. Recognize each selected media file and create a timed draft for each complete result. Replaying the same request_key and input returns the existing job.",
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "URL of the generation job."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleGenerationJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartSubtitleGeneration"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/subtitle-generation/jobs/{job}": {
+      "get": {
+        "operationId": "getSubtitleGenerationJob",
+        "tags": [
+          "transcription"
+        ],
+        "summary": "getSubtitleGenerationJob",
+        "description": "Administrator and active AI authorization required. Read a job owned by the authenticated caller.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleGenerationJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/subtitle-generation/jobs/{job}/retry": {
+      "post": {
+        "operationId": "retrySubtitleGenerationJob",
+        "tags": [
+          "transcription"
+        ],
+        "summary": "retrySubtitleGenerationJob",
+        "description": "Administrator and active AI authorization required. Continue failed or interrupted tracks of the caller's job. Finished tracks retain their drafts.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleGenerationJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/subtitle-generation/jobs/{job}/cancel": {
+      "post": {
+        "operationId": "cancelSubtitleGenerationJob",
+        "tags": [
+          "transcription"
+        ],
+        "summary": "停止字幕生成任务",
+        "description": "停止未完成的分割与识别，保留分段及可用结果并返回 interrupted。可显式继续未完成内容，成功结果不重复识别。",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitleGenerationJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }
@@ -24803,7 +25475,7 @@
           "Text AI"
         ],
         "summary": "Read AI service settings",
-        "description": "Administrator only. Lists token metadata and available models. Works while model access is disabled.",
+        "description": "Administrator only. Lists token metadata and available text, speech recognition, and voice detection models. Works while model access is disabled.",
         "responses": {
           "200": {
             "description": "Current embedded gateway service settings",
@@ -24837,7 +25509,7 @@
           "Text AI"
         ],
         "summary": "Save AI service settings",
-        "description": "Administrator only. Replaces the enable state and the selected model IDs. The model service is off by default.",
+        "description": "Administrator only. Updates the enable state. Enabled tokens can access all currently available text, speech recognition, and voice detection models. The model service is off by default and may be enabled before models are installed.",
         "parameters": [
           {
             "name": "If-Match",
@@ -24998,10 +25670,10 @@
       ],
       "get": {
         "operationId": "embeddedGatewayListModels",
-        "summary": "List available shared models",
+        "summary": "List available text models",
         "responses": {
           "200": {
-            "description": "Available shared model aliases",
+            "description": "Available text model aliases",
             "content": {
               "application/json": {
                 "schema": {
@@ -25626,7 +26298,7 @@
         "tags": [
           "Text AI"
         ],
-        "summary": "Repair a failed local model installation",
+        "summary": "Continue downloading and installing a local model",
         "parameters": [
           {
             "name": "model",
@@ -25639,7 +26311,7 @@
         ],
         "responses": {
           "202": {
-            "description": "Repair queued",
+            "description": "Download and installation queued",
             "content": {
               "application/json": {
                 "schema": {
@@ -25666,7 +26338,8 @@
           "503": {
             "$ref": "#/components/responses/AIGatewayAdminError"
           }
-        }
+        },
+        "description": "Resume an incomplete installation, recheck downloaded files and prepare failed runtime components again. Existing valid download data is reused."
       }
     },
     "/ai-gateway/local-models/{model}/cancel": {
@@ -25835,7 +26508,7 @@
           "Text AI"
         ],
         "summary": "Test a local AI gateway model",
-        "description": "Administrator only. Send one synthetic structured-output request using either a saved, enabled model alias or a draft provider and model. The model may override the provider default request method. A draft uses its current proxy settings and can reuse matching saved credentials. Draft tests do not save settings or activity. The provider may charge for this test. A 502 response can report responses_required, protocol_unsupported, upstream_model_unavailable, upstream_auth_failed, output_format_unsupported, upstream_connection_failed, upstream_response_incomplete, model_output_truncated, invalid_model_output, or upstream_error. Only responses_required confirms that switching to Responses is appropriate. An upstream key rejection is distinct from a 401 management-session error.",
+        "description": "Administrator only. Send one synthetic structured-output request using either a saved, enabled model alias or a draft provider and model. The model may override the provider default request method. A draft uses its current proxy settings and can reuse matching saved credentials. Draft tests do not save settings or activity. The provider may charge for this test. A 502 response can report responses_required, protocol_unsupported, upstream_model_unavailable, upstream_auth_failed, output_format_unsupported, upstream_connection_failed, upstream_response_incomplete, model_output_truncated, invalid_model_output, or upstream_error. Only responses_required confirms that switching to Responses is appropriate. An upstream key rejection is distinct from a 401 management-session error. ASR tests upload one second of synthetic audio using the online queue; valid empty speech output also succeeds. Tests may incur provider fees. Draft ASR tests do not save settings or activity. ASR errors include asr_request_unsupported and invalid_recognition; upstream authentication, rate-limit, timeout and connection errors use the same sanitized stable codes as text calls. Audio and raw ASR responses are not retained in call details.",
         "requestBody": {
           "required": true,
           "content": {
@@ -25848,7 +26521,7 @@
         },
         "responses": {
           "200": {
-            "description": "The configured provider returned the expected structured result",
+            "description": "The model returned a valid result for its configured purpose.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27266,7 +27939,7 @@
       "post": {
         "operationId": "embeddedGatewaySubmitTask",
         "summary": "submitTask",
-        "description": "Submit one persistent request, freezing its provider model mapping, credentials, input options, timeout and local device at acceptance. The queue wait is outside the inference timeout. Ruri requires an active inference token, permitted LAN access and an active AI license. Owner is derived from the token ID by the trusted server; clients cannot choose it. Permission is checked again immediately before queued execution, including service enabled, token still present and model still shared. All callers share the same scheduler as local Ruri and the synchronous chat compatibility route.",
+        "description": "Submit one persistent request, freezing its provider model mapping, credentials, input options, timeout and local device at acceptance. The queue wait is outside the inference timeout. Ruri requires an active inference token, permitted LAN access and an active AI license. Owner is derived from the token ID by the trusted server; clients cannot choose it. Permission is checked again immediately before queued execution, including service enabled and token still present. All callers share the same scheduler as local Ruri and the synchronous chat compatibility route.",
         "parameters": [
           {
             "name": "Ruri-Gateway-API-Version",
@@ -27438,7 +28111,7 @@
       "post": {
         "operationId": "embeddedGatewayPollTasks",
         "summary": "pollTasks",
-        "description": "Poll all requested IDs once. Results and acknowledgements are isolated by the server-derived owner. Persist the result in the caller before sending ack_ids. Acknowledgement clears task input, result, routing credentials and temporary captures, leaving usage/identity summaries. Poll every outstanding ID again after a network error. The response is bounded by total retained storage (up to 1 GiB) plus 8 MiB status overhead; do not reuse an old single-response 4 MiB reader limit. Ruri requires an active inference token, permitted LAN access and an active AI license. Owner is derived from the token ID by the trusted server; clients cannot choose it. Permission is checked again immediately before queued execution, including service enabled, token still present and model still shared. All callers share the same scheduler as local Ruri and the synchronous chat compatibility route.",
+        "description": "Poll all requested IDs once. Results and acknowledgements are isolated by the server-derived owner. Persist the result in the caller before sending ack_ids. Acknowledgement clears task input, result, routing credentials and temporary captures, leaving usage/identity summaries. Poll every outstanding ID again after a network error. The response is bounded by total retained storage (up to 1 GiB) plus 8 MiB status overhead; do not reuse an old single-response 4 MiB reader limit. Ruri requires an active inference token, permitted LAN access and an active AI license. Owner is derived from the token ID by the trusted server; clients cannot choose it. Permission is checked again immediately before queued execution, including service enabled and token still present. All callers share the same scheduler as local Ruri and the synchronous chat compatibility route.",
         "parameters": [
           {
             "name": "Ruri-Gateway-API-Version",
@@ -27613,7 +28286,7 @@
       "post": {
         "operationId": "embeddedGatewayCancelTasks",
         "summary": "cancelTasks",
-        "description": "Cancel only this authenticated owner’s requests or group. Other owners are indistinguishable from not_found for explicit IDs. Ruri requires an active inference token, permitted LAN access and an active AI license. Owner is derived from the token ID by the trusted server; clients cannot choose it. Permission is checked again immediately before queued execution, including service enabled, token still present and model still shared. All callers share the same scheduler as local Ruri and the synchronous chat compatibility route.",
+        "description": "Cancel only this authenticated owner’s requests or group. Other owners are indistinguishable from not_found for explicit IDs. Ruri requires an active inference token, permitted LAN access and an active AI license. Owner is derived from the token ID by the trusted server; clients cannot choose it. Permission is checked again immediately before queued execution, including service enabled and token still present. All callers share the same scheduler as local Ruri and the synchronous chat compatibility route.",
         "parameters": [
           {
             "name": "Ruri-Gateway-API-Version",
@@ -27771,7 +28444,7 @@
       "post": {
         "operationId": "embeddedGatewayPrioritizeTasks",
         "summary": "prioritizeTasks",
-        "description": "Move one authenticated owner’s group to the front without interrupting running work. Ruri requires an active inference token, permitted LAN access and an active AI license. Owner is derived from the token ID by the trusted server; clients cannot choose it. Permission is checked again immediately before queued execution, including service enabled, token still present and model still shared. All callers share the same scheduler as local Ruri and the synchronous chat compatibility route.",
+        "description": "Move one authenticated owner’s group to the front without interrupting running work. Ruri requires an active inference token, permitted LAN access and an active AI license. Owner is derived from the token ID by the trusted server; clients cannot choose it. Permission is checked again immediately before queued execution, including service enabled and token still present. All callers share the same scheduler as local Ruri and the synchronous chat compatibility route.",
         "parameters": [
           {
             "name": "Ruri-Gateway-API-Version",
@@ -28018,7 +28691,26 @@
         },
         "tags": [
           "Text AI"
-        ]
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "device": {
+                    "type": "string",
+                    "enum": [
+                      "cpu",
+                      "nvidia"
+                    ],
+                    "description": "Omitted retains the legacy all-local control."
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/ai-gateway/tasks/clear": {
@@ -29231,6 +29923,1296 @@
           }
         }
       }
+    },
+    "/agent/node-name-jobs/{job}/apply": {
+      "post": {
+        "operationId": "applyNodeNameTranslation",
+        "tags": [
+          "Text AI"
+        ],
+        "summary": "Apply selected translated names",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeNameJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Administrator only. Resolves a finished pending review without re-running translation. Applying skips names changed since generation and returns the actual applied count. Invalid or unrelated node IDs reject the entire request.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "$ref": "#/components/schemas/NodeNameReviewSelection"
+                    }
+                  }
+                },
+                "required": [
+                  "items"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/node-name-jobs/{job}/discard": {
+      "post": {
+        "operationId": "discardNodeNameTranslation",
+        "tags": [
+          "Text AI"
+        ],
+        "summary": "Discard generated name translations",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeNameJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Administrator only. Resolves a finished pending review without re-running translation. Applying skips names changed since generation and returns the actual applied count. Invalid or unrelated node IDs reject the entire request."
+      }
+    },
+    "/uploads": {
+      "get": {
+        "operationId": "listUploadFiles",
+        "tags": [
+          "uploads"
+        ],
+        "summary": "Browse the server upload area",
+        "description": "Administrator only; unavailable in the Android local library. See uploads.md. Paths are relative to the upload area or selected local source. Never silently overwrites existing files.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "deleteUploadFile",
+        "tags": [
+          "uploads"
+        ],
+        "summary": "Delete an upload-area file or directory",
+        "description": "Administrator only; unavailable in the Android local library. See uploads.md. Paths are relative to the upload area or selected local source. Never silently overwrites existing files.",
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/uploads/files": {
+      "post": {
+        "operationId": "uploadWorkFile",
+        "tags": [
+          "uploads"
+        ],
+        "summary": "Upload one file without buffering its whole body",
+        "description": "Administrator only; unavailable in the Android local library. See uploads.md. Paths are relative to the upload area or selected local source. Never silently overwrites existing files.",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/uploads/directories": {
+      "post": {
+        "operationId": "createUploadDirectory",
+        "tags": [
+          "uploads"
+        ],
+        "summary": "Create a directory in the upload area",
+        "description": "Administrator only; unavailable in the Android local library. See uploads.md. Paths are relative to the upload area or selected local source. Never silently overwrites existing files.",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadNameInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/uploads/rename": {
+      "post": {
+        "operationId": "renameUploadFile",
+        "tags": [
+          "uploads"
+        ],
+        "summary": "Rename an upload-area item",
+        "description": "Administrator only; unavailable in the Android local library. See uploads.md. Paths are relative to the upload area or selected local source. Never silently overwrites existing files.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadNameInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/uploads/destinations": {
+      "get": {
+        "operationId": "listUploadDestinations",
+        "tags": [
+          "uploads"
+        ],
+        "summary": "Browse existing directories in a local source",
+        "description": "Administrator only; unavailable in the Android local library. See uploads.md. Paths are relative to the upload area or selected local source. Never silently overwrites existing files.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadDestinationPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/uploads/import": {
+      "post": {
+        "operationId": "moveUploadsToSource",
+        "tags": [
+          "uploads"
+        ],
+        "summary": "Move upload-area items into an existing local-source directory",
+        "description": "Administrator only; unavailable in the Android local library. See uploads.md. Paths are relative to the upload area or selected local source. Never silently overwrites existing files.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadMoveResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadImportInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/uploads/extractions": {
+      "post": {
+        "operationId": "startUploadExtraction",
+        "tags": [
+          "uploads"
+        ],
+        "summary": "Start the single server-side background extraction",
+        "description": "Administrator only; unavailable in the Android local library. See uploads.md. Paths are relative to the upload area or selected local source. Never silently overwrites existing files.",
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadExtractionTask"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadExtractionInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/uploads/extraction": {
+      "get": {
+        "operationId": "getUploadExtraction",
+        "tags": [
+          "uploads"
+        ],
+        "summary": "Read the current or last extraction task",
+        "description": "Administrator only; unavailable in the Android local library. See uploads.md. Paths are relative to the upload area or selected local source. Never silently overwrites existing files.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadExtractionStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/uploads/extraction/password": {
+      "post": {
+        "operationId": "answerUploadExtractionPassword",
+        "tags": [
+          "uploads"
+        ],
+        "summary": "Provide a password or skip the waiting archive",
+        "description": "Administrator only; unavailable in the Android local library. See uploads.md. Paths are relative to the upload area or selected local source. Never silently overwrites existing files.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadExtractionStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadPasswordInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/uploads/extraction/cancel": {
+      "post": {
+        "operationId": "cancelUploadExtraction",
+        "tags": [
+          "uploads"
+        ],
+        "summary": "Cancel the active extraction task",
+        "description": "Administrator only; unavailable in the Android local library. See uploads.md. Paths are relative to the upload area or selected local source. Never silently overwrites existing files.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadExtractionStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadCancelInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/collections/{collection}/files": {
+      "get": {
+        "operationId": "listCollectionFiles",
+        "tags": [
+          "presentation"
+        ],
+        "summary": "Browse directly collected files",
+        "description": "Read only direct node members of the authorized collection, including private clips. Work members remain collapsed and are never expanded. Combines file and owning-work filters from node browsing across sources, then sorts before pagination. Source-file properties apply except for resource name, clip duration, resource availability and account listening state. The same read snapshot returns complete ordered playable_node_ids (at most 5000), suitable for explicit node_ids playback, playlist and collection selectors. Use only available playable IDs for those actions; no filesystem reads, extraction, membership edits or saved browse preferences. ETag is the collection revision; other accounts cannot read a custom collection (404). Archive collections remain shared and read-only.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestID"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionFilePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "collection",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Opaque identity, retained as text."
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "media",
+                "unarchived"
+              ],
+              "default": "all"
+            },
+            "description": "File subset: all, media or unarchived. Does not expand any work or directory."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Case-insensitive literal substring of the collected resource name, aliases, source-relative path or current media title."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "modified",
+                "size",
+                "duration"
+              ],
+              "default": "name"
+            },
+            "description": "Sort all matched direct resources before paging. Natural name order; modified and size default descending, name and duration default ascending. Unknown values stay last in either direction. Clips use their own name and duration; source modification time is retained and clip size is unknown."
+          },
+          {
+            "name": "sort_order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            },
+            "description": "Overrides the direction without reversing directory priority or unknown-value placement."
+          },
+          {
+            "name": "media_kinds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "CSV audio,video,image,text,other. OR within the group, AND with other groups."
+          },
+          {
+            "name": "formats",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "CSV lowercase file extensions without dots, such as wav,flac. This is a file format, not an internal codec."
+          },
+          {
+            "name": "archive_state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "archived",
+                "unarchived"
+              ]
+            },
+            "description": "Current active included work ownership; omitted is unrestricted."
+          },
+          {
+            "name": "availability",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "present",
+                "missing",
+                "all"
+              ],
+              "default": "all"
+            },
+            "description": "Collected-resource availability, including clip ownership and authorization. Default all retains unavailable references so owners can remove them."
+          },
+          {
+            "name": "min_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "description": "Observed original-file byte size. Clips have no independent file size and do not match size bounds."
+          },
+          {
+            "name": "max_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "description": "Observed original-file byte size. Clips have no independent file size and do not match size bounds."
+          },
+          {
+            "name": "modified_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Inclusive observed file modification time, RFC3339."
+          },
+          {
+            "name": "modified_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Inclusive observed file modification time; at least modified_from."
+          },
+          {
+            "name": "min_duration",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0
+            },
+            "description": "Inclusive finite duration in seconds from current existing observations. Protected manual duration takes priority independently of automatic freshness; stale automatic values are unknown."
+          },
+          {
+            "name": "max_duration",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0
+            },
+            "description": "Inclusive finite duration, at least min_duration. Protected manual duration takes priority independently of automatic freshness; stale automatic values are unknown."
+          },
+          {
+            "name": "include_unknown_duration",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "When a duration range is supplied, also match files with unknown or stale duration."
+          },
+          {
+            "name": "has_subtitle",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "yes",
+                "no",
+                "unknown"
+              ]
+            },
+            "description": "Saved yes/no/unknown subtitle availability, refreshed after scans, organization, probes and explicit subtitle edits. Out-of-app file changes appear after a rescan/organization; this query does not match or verify files."
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Normalized audio/video stream BCP-47 language, including und for unknown. Does not use work, subtitle or UI language."
+          },
+          {
+            "name": "listening_state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "unstarted",
+                "in_progress",
+                "completed"
+              ]
+            },
+            "description": "Current account progress for this collected resource; clip progress is independent of its original file."
+          },
+          {
+            "name": "credit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact name in the owning work, including adopted localized metadata."
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Role of the matching owning-work credit."
+          },
+          {
+            "name": "tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "CSV owning-work tag names; all must match."
+          },
+          {
+            "name": "exclude_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "CSV owning-work tag names; any match excludes the file."
+          },
+          {
+            "name": "released_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive owning-work release date. Year/month precision is normalized to its first day."
+          },
+          {
+            "name": "released_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive owning-work release date, at least released_from."
+          }
+        ]
+      }
+    },
+    "/ai-gateway/local-models/{model}/clear-cache": {
+      "post": {
+        "operationId": "clearLocalAIGatewayModelCache",
+        "tags": [
+          "Text AI"
+        ],
+        "summary": "Clear an incomplete local model download cache",
+        "parameters": [
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "$ref": "#/components/responses/AIGatewayAdminError"
+          },
+          "403": {
+            "$ref": "#/components/responses/AIGatewayAdminError"
+          },
+          "404": {
+            "$ref": "#/components/responses/AIGatewayAdminError"
+          },
+          "409": {
+            "$ref": "#/components/responses/AIGatewayAdminError"
+          },
+          "503": {
+            "$ref": "#/components/responses/AIGatewayAdminError"
+          },
+          "200": {
+            "description": "Download cache cleared; updated model status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIGatewayLocalModel"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/AIGatewayAdminError"
+          }
+        },
+        "description": "Only administrators with active AI authorization may clear the selected incomplete model download. Any queued or running installation, and attempts to clear an installed model, return 409 model_busy. Stop the active installation before clearing an incomplete model. Other models and installed shared dependencies are preserved. Returns updated model status synchronously."
+      }
+    },
+    "/remote-download-jobs/{job}/resume": {
+      "post": {
+        "operationId": "resumeRemoteDownload",
+        "tags": [
+          "scan"
+        ],
+        "summary": "Continue unfinished remote download files",
+        "description": "Administrator only on a server; device library manages its own downloads. Starts a new attempt for failed/interrupted tasks using the original unfinished files and conflict policy. Completed and skipped files are retained. Reuses compatible partial bytes when supported by the source. Returns 202 with the new task; running tasks conflict. Optional conflict_policy can resolve newly found file conflicts.",
+        "parameters": [
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Error"
+          },
+          "401": {
+            "description": "Error"
+          },
+          "403": {
+            "description": "Error"
+          },
+          "404": {
+            "description": "Error"
+          },
+          "409": {
+            "description": "Error"
+          },
+          "502": {
+            "description": "Error"
+          },
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteDownloadJob"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "conflict_policy": {
+                    "type": "string",
+                    "enum": [
+                      "skip",
+                      "overwrite"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -29238,7 +31220,7 @@
       "aiGatewayToken": {
         "type": "http",
         "scheme": "bearer",
-        "description": "App token created for the embedded AI service. Grants only shared model inference and listing."
+        "description": "App token created for the embedded AI service. Grants only available text and audio model inference and listing."
       },
       "bearerAuth": {
         "type": "http",
@@ -29337,7 +31319,6 @@
         "required": [
           "id",
           "label",
-          "selected",
           "local"
         ],
         "properties": {
@@ -29346,9 +31327,6 @@
           },
           "label": {
             "type": "string"
-          },
-          "selected": {
-            "type": "boolean"
           },
           "local": {
             "type": "boolean"
@@ -29361,6 +31339,8 @@
           "enabled",
           "address",
           "models",
+          "asr_models",
+          "vad_models",
           "tokens"
         ],
         "properties": {
@@ -29377,6 +31357,18 @@
               "$ref": "#/components/schemas/AIGatewaySharedModel"
             }
           },
+          "asr_models": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubtitleGenerationModel"
+            }
+          },
+          "vad_models": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubtitleGenerationModel"
+            }
+          },
           "tokens": {
             "type": "array",
             "items": {
@@ -29388,18 +31380,11 @@
       "AIGatewayServiceUpdate": {
         "type": "object",
         "required": [
-          "enabled",
-          "model_ids"
+          "enabled"
         ],
         "properties": {
           "enabled": {
             "type": "boolean"
-          },
-          "model_ids": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
           }
         }
       },
@@ -37340,6 +39325,16 @@
           "duration_ms": {
             "type": "integer",
             "format": "int64"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC3339 timestamp; omitted when not recorded."
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC3339 timestamp; omitted when not recorded."
           }
         },
         "required": [
@@ -37978,16 +39973,30 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ResourceNode"
+              "$ref": "#/components/schemas/Node"
             }
           },
           "total": {
             "type": "integer"
+          },
+          "file_total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Count in the complete filtered result before paging."
+          },
+          "directory_total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Count in the complete filtered result before paging."
           }
         },
         "required": [
           "items",
-          "total"
+          "total",
+          "file_total",
+          "directory_total",
+          "parent_id",
+          "root_node_id"
         ]
       },
       "ManualFilesInput": {
@@ -38215,7 +40224,7 @@
             "type": "boolean"
           }
         },
-        "description": "Ephemeral diagnostics for active tasks; finished tasks return available=false."
+        "description": "Observational timing summary. Live tasks may include tool configuration. Finished summaries for scan-jobs, organize-jobs, metadata-scrape-jobs and media-probe-jobs omit tool details and follow deletion/expiry of the owning task (up to 48 hours). Library workflow stage timings are stored in the library job itself. Missing historical measurements return available=false. Parallel or inclusive steps are not additive wall-clock shares."
       },
       "FileInformation": {
         "type": "object",
@@ -39615,7 +41624,7 @@
           },
           "sort": {
             "type": "string",
-            "description": "Natural name order; modified/size default descending, name/duration default ascending. Directories remain first, unknown metadata last; ties are deterministic.",
+            "description": "Natural name order; modified/size default descending, name/duration default ascending. For directories, use descendant files including subfolders: latest known modification time, sum of known sizes, or sum of known durations. Descendant availability follows the availability filter; other filters do not narrow these totals. Directories remain first, unknown metadata last; ties are deterministic.",
             "minLength": 1
           },
           "sort_order": {
@@ -39895,7 +41904,7 @@
           },
           "sort": {
             "type": "string",
-            "description": "Natural name order; modified/size default descending, name/duration default ascending. Directories remain first, unknown metadata last; ties are deterministic.",
+            "description": "Natural name order; modified/size default descending, name/duration default ascending. For directories, use descendant files including subfolders: latest known modification time, sum of known sizes, or sum of known durations. Descendant availability follows the availability filter; other filters do not narrow these totals. Directories remain first, unknown metadata last; ties are deterministic.",
             "minLength": 1
           },
           "sort_order": {
@@ -41126,9 +43135,10 @@
             "type": "string",
             "enum": [
               "file",
-              "application"
+              "application",
+              "auto"
             ],
-            "description": "File is the default. Application stores a published track in Core without writing to the media directory."
+            "description": "Omit for file. Auto uses the media directory when writable and the application library when the directory cannot be written."
           }
         },
         "required": [
@@ -41167,7 +43177,23 @@
               "file",
               "application"
             ],
-            "description": "File is the default. Application stores a published track in Core without writing to the media directory."
+            "description": "The actual previewed or saved destination."
+          },
+          "fallback_reason": {
+            "type": "string",
+            "enum": [
+              "directory_unwritable",
+              "download_directory_unavailable",
+              "download_write_failed"
+            ],
+            "description": "Automatic application storage because the media/download directory is unavailable or unwritable, or because the standalone download-directory copy failed. The source-bound application subtitle remains readable."
+          },
+          "file_location": {
+            "type": "string",
+            "enum": [
+              "download"
+            ],
+            "description": "Included when a compatible source subtitle file is saved in the matching work directory under its download destination."
           }
         },
         "required": [
@@ -41197,7 +43223,23 @@
               "file",
               "application"
             ],
-            "description": "File is the default. Application stores a published track in Core without writing to the media directory."
+            "description": "The actual previewed or saved destination."
+          },
+          "fallback_reason": {
+            "type": "string",
+            "enum": [
+              "directory_unwritable",
+              "download_directory_unavailable",
+              "download_write_failed"
+            ],
+            "description": "Automatic application storage because the media/download directory is unavailable or unwritable, or because the standalone download-directory copy failed. The source-bound application subtitle remains readable."
+          },
+          "file_location": {
+            "type": "string",
+            "enum": [
+              "download"
+            ],
+            "description": "Included when a compatible source subtitle file is saved in the matching work directory under its download destination."
           }
         },
         "required": [
@@ -41206,6 +43248,363 @@
           "indexed"
         ],
         "additionalProperties": false
+      },
+      "SubtitleGenerationModel": {
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "description": "Supported input audio and the language of the generated draft. Display with the selected model."
+          },
+          "online": {
+            "type": "boolean",
+            "description": "True for an online ASR model. Before recognition or retry, inform the user that the selected audio will be sent to the named provider, including when using the built-in gateway."
+          },
+          "provider": {
+            "type": "string",
+            "description": "Provider display ID for the recipient notice; never a key or private endpoint."
+          }
+        }
+      },
+      "SubtitleGenerationOptions": {
+        "type": "object",
+        "required": [
+          "asr_models",
+          "vad_models",
+          "default_asr",
+          "default_vad",
+          "gateway_mode",
+          "gateway_label",
+          "settings_revision"
+        ],
+        "properties": {
+          "asr_models": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubtitleGenerationModel"
+            }
+          },
+          "vad_models": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubtitleGenerationModel"
+            }
+          },
+          "default_asr": {
+            "type": "string"
+          },
+          "default_vad": {
+            "type": "string"
+          },
+          "gateway_mode": {
+            "type": "string",
+            "enum": [
+              "local",
+              "remote"
+            ],
+            "description": "Where the selected audio will be processed."
+          },
+          "gateway_label": {
+            "type": "string",
+            "description": "Configured remote gateway host and port, or an empty string in local mode. Never contains credentials."
+          },
+          "settings_revision": {
+            "type": "string",
+            "description": "Current gateway settings revision. Echo it when starting a task to require the same processing destination."
+          },
+          "default_use_vad": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SubtitleGenerationSelection": {
+        "description": "Choose explicit node_ids or one work_id. group_id and format may be supplied for a work. Omit them to use the account's playback choice.",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "node_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 200
+          },
+          "work_id": {
+            "type": "string"
+          },
+          "group_id": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          }
+        }
+      },
+      "SubtitleGenerationMediaList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubtitleGenerationMedia"
+            }
+          },
+          "job": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubtitleGenerationJob"
+              }
+            ],
+            "description": "Newest queued/running job owned by the current account overlapping previewed media, or null. Reopen this job instead of creating a duplicate."
+          }
+        }
+      },
+      "SubtitleGenerationMedia": {
+        "type": "object",
+        "required": [
+          "node_id",
+          "label",
+          "kind"
+        ],
+        "properties": {
+          "node_id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "audio",
+              "video"
+            ]
+          },
+          "duration": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Known duration in seconds."
+          }
+        }
+      },
+      "StartSubtitleGeneration": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "node_ids"
+        ],
+        "properties": {
+          "node_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 200
+          },
+          "asr_model": {
+            "type": "string",
+            "description": "Uses the gateway default if omitted."
+          },
+          "use_vad": {
+            "type": "boolean",
+            "default": false
+          },
+          "vad_model": {
+            "type": "string",
+            "description": "When use_vad is true, uses the gateway default if omitted."
+          },
+          "skip_no_speech": {
+            "type": "boolean",
+            "default": false,
+            "description": "Only applies when use_vad is true."
+          },
+          "request_key": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "settings_revision": {
+            "type": "string",
+            "description": "Gateway revision returned by the options endpoint. A changed revision returns audio_configuration_changed without starting an audio task. Reload the choices and review the destination before resubmitting."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "full",
+              "segment_only"
+            ],
+            "default": "full",
+            "description": "segment_only splits and waits for explicit recognition, with or without VAD."
+          }
+        }
+      },
+      "SubtitleGenerationJob": {
+        "type": "object",
+        "required": [
+          "id",
+          "state",
+          "items",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed",
+              "no_speech",
+              "canceled",
+              "interrupted",
+              "partial",
+              "segmented"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubtitleGenerationItem"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "asr_model": {
+            "type": "string"
+          },
+          "use_vad": {
+            "type": "boolean"
+          },
+          "vad_model": {
+            "type": "string"
+          },
+          "skip_no_speech": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SubtitleGenerationItem": {
+        "type": "object",
+        "required": [
+          "node_id",
+          "label",
+          "state"
+        ],
+        "properties": {
+          "node_id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed",
+              "no_speech",
+              "canceled",
+              "interrupted",
+              "segmented"
+            ]
+          },
+          "draft_id": {
+            "type": "string"
+          },
+          "error_code": {
+            "type": "string",
+            "enum": [
+              "source_changed",
+              "media_unavailable",
+              "recognition_failed",
+              "invalid_recognition",
+              "draft_failed",
+              "configuration_changed",
+              "interrupted"
+            ]
+          },
+          "segments_done": {
+            "type": "integer",
+            "description": "Completed recognition segments in the current file when available."
+          },
+          "segments_total": {
+            "type": "integer",
+            "description": "Known total recognition segments in the current file. Omitted until segmentation completes."
+          },
+          "duration": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 86400
+          },
+          "segmentation_complete": {
+            "type": "boolean"
+          },
+          "processed_seconds": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 86400
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubtitleGenerationSegment"
+            }
+          }
+        }
+      },
+      "SubtitleGenerationJobPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubtitleGenerationJob"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
       },
       "TranscriptObservation": {
         "type": "object",
@@ -41336,7 +43735,8 @@
               "zh",
               "zh-Hans",
               "zh-Hant"
-            ]
+            ],
+            "description": "Historical drafts and automatically generated drafts with unconfirmed language may retain und. Manual creation, content updates, translation, publication and export require a concrete language."
           },
           "cues": {
             "type": "array",
@@ -41522,9 +43922,10 @@
             "type": "string",
             "enum": [
               "file",
-              "application"
+              "application",
+              "auto"
             ],
-            "description": "File is the default. Application stores a published track in Core without writing to the media directory."
+            "description": "Omit for file. Auto uses the media directory when writable and the application library when the directory cannot be written."
           }
         },
         "required": [
@@ -41583,7 +43984,6 @@
           "language": {
             "type": "string",
             "enum": [
-              "und",
               "ja",
               "en",
               "zh",
@@ -41594,14 +43994,48 @@
           "text": {
             "type": "string",
             "description": "Nonempty UTF-8 text; total draft content is at most 2 MiB."
+          },
+          "content": {
+            "$ref": "#/components/schemas/TranscriptEditableContent"
           }
         },
         "required": [
-          "node_id",
-          "language",
-          "text"
+          "node_id"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "language",
+              "text"
+            ],
+            "not": {
+              "required": [
+                "content"
+              ]
+            }
+          },
+          {
+            "required": [
+              "content"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "language"
+                  ]
+                },
+                {
+                  "required": [
+                    "text"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "description": "Create from nonempty text plus concrete language, or from structured content (including a blank draft). The two forms are mutually exclusive. Structured cue IDs may be omitted and are generated; unchanged request_key/input returns the same draft."
       },
       "NodeNameJobInput": {
         "type": "object",
@@ -41889,6 +44323,28 @@
           "pending_end": {
             "type": "integer",
             "readOnly": true
+          },
+          "review_required": {
+            "type": "boolean"
+          },
+          "review_state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "pending",
+              "applied",
+              "discarded"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NodeNameResult"
+            }
+          },
+          "applied": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -41903,7 +44359,7 @@
           "failed",
           "created_at"
         ],
-        "description": "Captures source names, file/directory types and alias revisions at start. Bulk jobs write only still-matching targets; manual changes cause conflicts. Single-node draft_only never changes the alias automatically. Progress markers are server-only, not UI fields."
+        "description": "New bulk jobs retain generated results for explicit review. translated counts generated names; applied counts confirmed writes. Unchanged results are marked for review. Applying selections rechecks original names, node scope and alias revisions; manual changes are skipped. Single-node draft_only still returns an alias draft. Historical bulk jobs without review_required have already saved their names."
       },
       "NodeNameJobList": {
         "type": "object",
@@ -42187,6 +44643,18 @@
           "native_request_id": {
             "type": "string",
             "description": "Optional Android-native diagnostic ID on device-hosted failures; distinct from Core request_id. Items retain their own IDs; job uses the first native failure in selection order. Missing legacy IDs are omitted."
+          },
+          "download_bytes_per_second": {
+            "type": "number",
+            "description": "Recent transferred bytes per second; zero when stopped or idle. Excludes reused partial bytes."
+          },
+          "download_proxy": {
+            "type": "string",
+            "description": "Actual active request proxy as scheme://host:port, with credentials and paths omitted. Empty for direct or unknown routes."
+          },
+          "download_route_known": {
+            "type": "boolean",
+            "description": "Whether the active request route has been established; false while connecting or stopped."
           }
         }
       },
@@ -42690,8 +45158,10 @@
             "type": "string",
             "enum": [
               "pending",
+              "running",
               "succeeded",
               "failed",
+              "interrupted",
               "skipped"
             ]
           },
@@ -42704,6 +45174,52 @@
           "native_request_id": {
             "type": "string",
             "description": "Optional Android-native diagnostic ID on device-hosted failures; distinct from Core request_id. Items retain their own IDs; job uses the first native failure in selection order. Missing legacy IDs are omitted."
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC3339 timestamp; omitted when not recorded."
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC3339 timestamp; omitted when not recorded."
+          },
+          "bytes_done": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Observed bytes for this file; updated live while transferring."
+          },
+          "duration_ms": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Measured processing duration for this file attempt. Omitted in older records or when zero."
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "preparing",
+              "connecting",
+              "transferring",
+              "saving"
+            ],
+            "description": "Current or last recorded file phase. Not an independent task state."
+          },
+          "phase_started_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC3339 timestamp; omitted when not recorded."
+          },
+          "phases_ms": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Cumulative per-file milliseconds by phase. The active phase includes elapsed time at read time; final values persist with the attempt."
           }
         }
       },
@@ -43502,22 +46018,42 @@
           "json_mode": {
             "type": "string",
             "enum": [
+              "",
               "json_schema",
               "json_object"
-            ]
+            ],
+            "description": "Required for text models; unused for ASR."
           },
           "enabled": {
             "type": "boolean",
             "description": "A model appears in the local catalog only when it and its provider are enabled."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "",
+              "text",
+              "asr"
+            ],
+            "description": "Model purpose. Omitted or empty means text. ASR models require an openai or openai_compatible provider and are listed only in the audio catalog."
+          },
+          "asr_response_format": {
+            "type": "string",
+            "enum": [
+              "",
+              "verbose_json",
+              "json"
+            ],
+            "description": "ASR only. Empty or omitted uses verbose_json and requests segment timestamps. json accepts text-only responses, using each actual input window as one cue."
           }
         },
         "required": [
           "provider",
           "model",
-          "json_mode",
           "enabled"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": " Text models must set json_mode. ASR models use audio/transcriptions and do not use text_protocol or json_mode."
       },
       "AIGatewaySettings": {
         "type": "object",
@@ -43552,6 +46088,31 @@
           },
           "download_proxy": {
             "$ref": "#/components/schemas/AIGatewayDownloadProxy"
+          },
+          "audio_models": {
+            "type": "object",
+            "properties": {
+              "asr_models": {
+                "type": "array",
+                "readOnly": true,
+                "items": {
+                  "$ref": "#/components/schemas/SubtitleGenerationModel"
+                }
+              },
+              "vad_models": {
+                "type": "array",
+                "readOnly": true,
+                "items": {
+                  "$ref": "#/components/schemas/SubtitleGenerationModel"
+                }
+              },
+              "default_asr_model": {
+                "type": "string"
+              },
+              "default_vad_model": {
+                "type": "string"
+              }
+            }
           }
         },
         "required": [
@@ -43672,7 +46233,35 @@
             ]
           },
           "gpu": {
-            "type": "string"
+            "type": "object",
+            "properties": {
+              "configured": {
+                "type": "boolean"
+              },
+              "available": {
+                "type": "boolean"
+              },
+              "process": {
+                "$ref": "#/components/schemas/AIGatewayInferenceProcess"
+              },
+              "queue": {
+                "type": "object",
+                "properties": {
+                  "paused": {
+                    "type": "boolean"
+                  },
+                  "stopping": {
+                    "type": "boolean"
+                  },
+                  "running": {
+                    "type": "integer"
+                  },
+                  "waiting": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
           },
           "supported": {
             "type": "boolean"
@@ -43746,6 +46335,40 @@
           },
           "queue": {
             "$ref": "#/components/schemas/AIGatewayTaskQueue"
+          },
+          "cpu": {
+            "type": "object",
+            "properties": {
+              "configured": {
+                "type": "boolean"
+              },
+              "available": {
+                "type": "boolean"
+              },
+              "process": {
+                "$ref": "#/components/schemas/AIGatewayInferenceProcess"
+              },
+              "queue": {
+                "type": "object",
+                "properties": {
+                  "paused": {
+                    "type": "boolean"
+                  },
+                  "stopping": {
+                    "type": "boolean"
+                  },
+                  "running": {
+                    "type": "integer"
+                  },
+                  "waiting": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          },
+          "vad": {
+            "$ref": "#/components/schemas/AIGatewayInferenceProcess"
           }
         }
       },
@@ -43763,7 +46386,11 @@
           "total_bytes",
           "supported",
           "recommended_memory_bytes",
-          "recommended_gpu_memory_bytes"
+          "recommended_gpu_memory_bytes",
+          "download_bytes_per_second",
+          "download_proxy",
+          "download_threads",
+          "has_download_cache"
         ],
         "properties": {
           "id": {
@@ -43772,16 +46399,23 @@
               "本地-hy-mt3-1.8b-q4",
               "本地-hy-mt3-1.8b-q8",
               "本地-hy-mt3-7b-q4",
-              "本地-hy-mt3-7b-q8"
+              "本地-hy-mt3-7b-q8",
+              "本地-silero-vad",
+              "本地-asmr-vad",
+              "本地-kotoba-v2-q5",
+              "本地-whisper-turbo-q5",
+              "本地-chickenrice-v2-ct2",
+              "本地-whisper-turbo-ct2",
+              "本地-whisper-base-q5"
             ],
-            "description": "One of the four fixed Hy-MT3 model IDs returned by the managed catalog."
+            "description": "Fixed managed model ID returned by the catalog."
           },
           "label": {
             "type": "string"
           },
           "description": {
             "type": "string",
-            "description": "Legacy compatibility field. Clients render the two resource recommendation fields instead of generic model descriptions."
+            "description": "Model purpose, supported input audio and draft language. Resource recommendations are returned separately."
           },
           "license": {
             "type": "string"
@@ -43846,9 +46480,56 @@
             "minimum": 1,
             "readOnly": true,
             "description": "Recommended available GPU VRAM for GPU inference at the fixed 8192 context. Read-only advisory bytes, not total card memory, a measured requirement, or a startup validation threshold."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "asr",
+              "vad"
+            ],
+            "description": "Use text models for translation profiles; audio models are selected for subtitle generation."
+          },
+          "download_bytes_per_second": {
+            "type": "number",
+            "minimum": 0,
+            "readOnly": true,
+            "description": "Measured download bytes per second across active connections; zero when no transfer is active."
+          },
+          "download_proxy": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Actual proxy used for the current transfer, sanitized as scheme://host:port without credentials, path, query or fragment. Empty means direct connection."
+          },
+          "download_threads": {
+            "type": "integer",
+            "enum": [
+              1,
+              4
+            ],
+            "readOnly": true,
+            "description": "Connections per download task: four when the source supports byte ranges, otherwise one."
+          },
+          "has_download_cache": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether this model has incomplete download cache that can be cleared after stopping the task."
+          },
+          "device": {
+            "$ref": "#/components/schemas/AIGatewayInferenceDevice"
+          },
+          "supported_devices": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cpu",
+                "nvidia"
+              ]
+            }
           }
         },
-        "description": "Four fixed Hy-MT3 GGUF presets. Model-only bytes: 1.8B Q4_K_M 1348432160, 1.8B Q8_0 1908528448, 7B Q4_K_M 5145531232, 7B Q8_0 8725748608. total_bytes also accounts for the platform runtime. Supported on Linux/Windows amd64/arm64; managed local inference is unavailable on Android. NVIDIA inference is Windows amd64 only."
+        "description": "Managed translation, speech recognition and voice detection model status. total_bytes includes model files and required platform runtime components. Linux/Windows amd64/arm64 support managed installation; Android model support follows supported. NVIDIA text inference is Windows amd64 only."
       },
       "AIGatewayLocalModels": {
         "type": "object",
@@ -43968,17 +46649,37 @@
                   "json_mode": {
                     "type": "string",
                     "enum": [
+                      "",
                       "json_schema",
                       "json_object"
-                    ]
+                    ],
+                    "description": "Required for text models; unused for ASR."
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "text",
+                      "asr"
+                    ],
+                    "description": "Model purpose. Omitted or empty means text. ASR models require an openai or openai_compatible provider and are listed only in the audio catalog."
+                  },
+                  "asr_response_format": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "verbose_json",
+                      "json"
+                    ],
+                    "description": "ASR only. Empty or omitted uses verbose_json and requests segment timestamps. json accepts text-only responses, using each actual input window as one cue."
                   }
                 },
                 "required": [
                   "provider",
-                  "model",
-                  "json_mode"
+                  "model"
                 ],
-                "additionalProperties": false
+                "additionalProperties": false,
+                "description": " Text models must set json_mode. ASR models use audio/transcriptions and do not use text_protocol or json_mode."
               }
             },
             "required": [
@@ -44128,7 +46829,7 @@
             "type": "string",
             "maxLength": 4000,
             "writeOnly": true,
-            "description": "Optional system prompt for this job. Omit or send an empty string to send no system prompt. To use the default, send the Chinese template from /agent/metadata-translation-prompt. Nonempty values may not be all whitespace or contain NUL. Output rules still apply. Excluded from job history and AI settings. With hy_mt_structured, nonempty instructions are appended to the user message instead of creating a system message, following the model official example."
+            "description": "Optional additional translation guidance. Omit or send an empty string to use the model's default translation instructions. The display default is available from /agent/metadata-translation-prompt. Nonempty values may not be all whitespace or contain NUL. Excluded from job history and AI settings."
           },
           "expected_revisions": {
             "type": "object",
@@ -44359,6 +47060,17 @@
           },
           "revision": {
             "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "ja",
+              "en",
+              "zh",
+              "zh-Hans",
+              "zh-Hant"
+            ],
+            "description": "Optional explicit draft language; required if the source track has no concrete language."
           }
         },
         "required": [
@@ -44885,7 +47597,7 @@
           },
           "translation_formats": {
             "type": "object",
-            "description": "Optional format per default or alternative model alias for all text translation. Omit an alias for the standard format.",
+            "description": "Optional model-specific translation format per alias. Set hy_mt_structured for an externally configured Hy-MT3 model. Managed Hy-MT3 models are recognized automatically.",
             "additionalProperties": {
               "type": "string",
               "enum": [
@@ -45470,6 +48182,21 @@
           },
           "call_id": {
             "type": "string"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC3339 timestamp; omitted when not recorded."
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC3339 timestamp; omitted when not recorded."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Gateway submission time, or Core submission time before the gateway has returned its timestamp."
           }
         },
         "required": [
@@ -46164,6 +48891,877 @@
         ],
         "additionalProperties": false,
         "description": "Only model weights and CPU/GPU runtime downloads. Omission from a settings update preserves the current setting; older stored settings default to system. Uses the host proxy policy in system mode, bypasses application proxy selection in direct mode, and uses url in custom mode. Newly started downloads use the saved setting; stop and continue an existing installation to change its connection. Does not change provider request proxies."
+      },
+      "NodeNameResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "node_id": {
+            "type": "string"
+          },
+          "original": {
+            "type": "string"
+          },
+          "alias": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "is_file": {
+            "type": "boolean"
+          },
+          "unchanged": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "node_id",
+          "original",
+          "alias",
+          "revision",
+          "is_file"
+        ]
+      },
+      "NodeNameReviewSelection": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "node_id": {
+            "type": "string"
+          },
+          "alias": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "node_id",
+          "alias"
+        ]
+      },
+      "UploadEntry": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "file",
+              "directory"
+            ]
+          },
+          "size_bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "modified_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "name",
+          "path",
+          "kind",
+          "size_bytes",
+          "modified_at"
+        ]
+      },
+      "UploadPage": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "parent": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UploadEntry"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "path",
+          "parent",
+          "items",
+          "total"
+        ]
+      },
+      "UploadIssue": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "message"
+        ]
+      },
+      "UploadNameInput": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "name"
+        ]
+      },
+      "UploadDestinationEntry": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "directory"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "path",
+          "kind"
+        ]
+      },
+      "UploadDestinationPage": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "parent": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UploadDestinationEntry"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "path",
+          "parent",
+          "items",
+          "total"
+        ]
+      },
+      "UploadImportInput": {
+        "type": "object",
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 200
+          },
+          "source_id": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "paths",
+          "source_id",
+          "destination"
+        ]
+      },
+      "UploadMoveResult": {
+        "type": "object",
+        "properties": {
+          "moved": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "failures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UploadIssue"
+            }
+          },
+          "scan_job_id": {
+            "type": "string"
+          },
+          "scan_error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "moved",
+          "failures"
+        ]
+      },
+      "UploadExtractionInput": {
+        "type": "object",
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 200
+          },
+          "destination": {
+            "type": "string"
+          },
+          "create_directory": {
+            "type": "boolean"
+          },
+          "delete_original": {
+            "type": "boolean"
+          },
+          "max_depth": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "passwords": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 4096,
+              "description": "At most 4096 UTF-8 bytes per password."
+            },
+            "maxItems": 32
+          }
+        },
+        "required": [
+          "paths",
+          "destination",
+          "create_directory",
+          "delete_original",
+          "max_depth",
+          "passwords"
+        ]
+      },
+      "UploadExtractionTask": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "running",
+              "waiting_password",
+              "completed",
+              "completed_with_errors",
+              "cancelled",
+              "failed"
+            ]
+          },
+          "current_path": {
+            "type": "string"
+          },
+          "depth": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deepest_depth": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max_depth": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "processed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UploadIssue"
+            }
+          },
+          "waiting_id": {
+            "type": "string"
+          },
+          "waiting_path": {
+            "type": "string"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "current_path",
+          "depth",
+          "deepest_depth",
+          "max_depth",
+          "processed",
+          "issues",
+          "waiting_id",
+          "waiting_path",
+          "started_at"
+        ]
+      },
+      "UploadExtractionStatus": {
+        "type": "object",
+        "properties": {
+          "task": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UploadExtractionTask"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "task"
+        ]
+      },
+      "UploadPasswordInput": {
+        "type": "object",
+        "properties": {
+          "task_id": {
+            "type": "string"
+          },
+          "waiting_id": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 4096,
+            "description": "Required unless skip is true; at most 4096 UTF-8 bytes."
+          },
+          "skip": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "task_id",
+          "waiting_id"
+        ]
+      },
+      "UploadCancelInput": {
+        "type": "object",
+        "properties": {
+          "task_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id"
+        ]
+      },
+      "CollectionFile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Opaque identifier; never interpret as a filesystem path."
+          },
+          "source_id": {
+            "type": "string",
+            "description": "Opaque identifier; never interpret as a filesystem path."
+          },
+          "parent_id": {
+            "type": "string",
+            "description": "Opaque identifier; never interpret as a filesystem path.",
+            "nullable": true
+          },
+          "path": {
+            "type": "string",
+            "nullable": true,
+            "description": "Source-relative display path with forward-slash separators."
+          },
+          "path_base64": {
+            "type": "string",
+            "format": "byte",
+            "description": "Raw filesystem path bytes, including the server's native separators."
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "name_base64": {
+            "type": "string",
+            "format": "byte"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "directory",
+              "file",
+              "symlink",
+              "other",
+              "unknown"
+            ]
+          },
+          "read_complete": {
+            "type": "boolean"
+          },
+          "present": {
+            "type": "boolean"
+          },
+          "order": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "seen_job_id": {
+            "type": "string",
+            "description": "Opaque identifier; never interpret as a filesystem path."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "size": {
+            "type": "string",
+            "nullable": true,
+            "description": "Observed byte size for a regular file; null if unavailable."
+          },
+          "modified_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "attributes": {
+            "$ref": "#/components/schemas/NodeSemanticFields"
+          },
+          "work_id": {
+            "type": "string",
+            "description": "Current included active-work identity, or empty."
+          },
+          "work_root": {
+            "type": "boolean",
+            "description": "This directory is the active work root."
+          },
+          "media_kind": {
+            "type": "string",
+            "enum": [
+              "",
+              "audio",
+              "video",
+              "image",
+              "text",
+              "other"
+            ],
+            "description": "Current observation, node semantics or extension hint; empty for nonfiles."
+          },
+          "format": {
+            "type": "string",
+            "description": "Lowercase file extension without a dot, or empty."
+          },
+          "duration_seconds": {
+            "type": "number",
+            "minimum": 0,
+            "nullable": true,
+            "description": "Known duration: protected manual value takes priority; automatic values require current observations. Null when unknown."
+          },
+          "subtitle_state": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "unknown"
+            ],
+            "description": "Saved yes/no/unknown subtitle availability, refreshed after scans, organization, probes and explicit subtitle edits. Out-of-app file changes appear after a rescan/organization; this query does not match or verify files."
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Distinct normalized audio/video stream languages. Unknown audio/video uses und, not an assumed locale."
+          },
+          "listening_state": {
+            "type": "string",
+            "enum": [
+              "unstarted",
+              "in_progress",
+              "completed"
+            ]
+          },
+          "matched_file_count": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Matching descendant files for matching_directories directory rows; zero on other rows."
+          },
+          "playable": {
+            "type": "boolean",
+            "description": "Same indexed playback eligibility used by node_query: present file on an enabled source with supported extension/current or protected audio/video facts. False for missing files and explicit protected denials. Does not guarantee a live file read, browser-native decoding or installed codecs."
+          },
+          "alias": {
+            "type": "string",
+            "description": "Display-only alias, empty when unset. Original name and path remain unchanged."
+          },
+          "localized_aliases": {
+            "$ref": "#/components/schemas/LocalizedNodeAliases"
+          },
+          "source_kind": {
+            "type": "string",
+            "enum": [
+              "local",
+              "kikoeru_compatible",
+              ""
+            ],
+            "description": "Empty when the source is unknown or hidden for an unavailable reference."
+          },
+          "instance_id": {
+            "type": "string"
+          },
+          "relative_path": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "version_status": {
+            "type": "string"
+          },
+          "saved": {
+            "type": "boolean"
+          },
+          "node_id": {
+            "type": "string",
+            "description": "Resource identity for playback or adding to another collection/list. Equals id, including for clips."
+          },
+          "collection_entry_id": {
+            "type": "string",
+            "description": "Membership identity for removal from this collection, never a source node ID."
+          },
+          "resource_kind": {
+            "type": "string",
+            "enum": [
+              "clip"
+            ],
+            "description": "Present for a treasured clip; absent for an original file."
+          },
+          "source_node_id": {
+            "type": "string",
+            "description": "Original file identity for a known clip; absent when unavailable or not a clip."
+          },
+          "available": {
+            "type": "boolean",
+            "description": "The collected resource is available to this account with current authorization."
+          }
+        },
+        "required": [
+          "id",
+          "source_id",
+          "parent_id",
+          "path",
+          "path_base64",
+          "name",
+          "name_base64",
+          "kind",
+          "read_complete",
+          "present",
+          "order",
+          "seen_job_id",
+          "created_at",
+          "updated_at",
+          "size",
+          "modified_at",
+          "attributes",
+          "media_kind",
+          "format",
+          "duration_seconds",
+          "subtitle_state",
+          "languages",
+          "listening_state",
+          "matched_file_count",
+          "playable",
+          "alias",
+          "source_kind",
+          "node_id",
+          "collection_entry_id",
+          "available"
+        ],
+        "additionalProperties": false,
+        "description": "Collected file properties. id and node_id identify the playable resource, while collection_entry_id identifies its membership. Clips retain their own identity, name, duration and account listening state; source_node_id identifies their original file. Missing or unauthorized references remain available for collection removal with available=false, playable=false and empty unknown source fields. Source file information is not disclosed for an unauthorized clip."
+      },
+      "CollectionFilePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CollectionFile"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "All matched directly collected resources, before pagination."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "playable_node_ids": {
+            "type": "array",
+            "maxItems": 5000,
+            "items": {
+              "type": "string"
+            },
+            "description": "Complete matched playable resource order from the same snapshot; includes resources outside the current page and excludes unavailable references."
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "playable_node_ids"
+        ]
+      },
+      "TranscriptEditableContent": {
+        "type": "object",
+        "properties": {
+          "people": {
+            "type": "array",
+            "maxItems": 256,
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Explicit draft-local identities. Cues are grouped only by matching person_id, never by equal names or model speaker labels."
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "ja",
+              "en",
+              "zh",
+              "zh-Hans",
+              "zh-Hant"
+            ],
+            "description": "A concrete language is required; unknown/und is rejected."
+          },
+          "cues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranscriptCue"
+            },
+            "maxItems": 5000
+          },
+          "text": {
+            "type": "string"
+          },
+          "text_translations": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 6
+          },
+          "text_translation_review": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 6,
+            "uniqueItems": true,
+            "description": "Languages whose retained translations need review. Preserve this field during full replacement; clear a language only after explicit human review. Source text edits automatically mark unchanged translations."
+          }
+        },
+        "required": [
+          "language",
+          "cues",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "SubtitleGenerationPart": {
+        "type": "object",
+        "required": [
+          "id",
+          "start",
+          "end",
+          "source"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 86400
+          },
+          "end": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 86400
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "window",
+              "detected",
+              "manual"
+            ]
+          }
+        }
+      },
+      "SubtitleGenerationSegment": {
+        "type": "object",
+        "required": [
+          "id",
+          "start",
+          "end",
+          "input_duration",
+          "parts",
+          "state",
+          "cues"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 86400
+          },
+          "end": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 86400
+          },
+          "input_duration": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 30
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubtitleGenerationPart"
+            }
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "succeeded",
+              "failed",
+              "interrupted",
+              "skipped"
+            ]
+          },
+          "attempt": {
+            "type": "integer"
+          },
+          "model": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "cues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 86400
+                },
+                "end": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 86400
+                },
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "range_stale": {
+            "type": "boolean"
+          },
+          "previous_text": {
+            "type": "string"
+          }
+        }
       }
     }
   },

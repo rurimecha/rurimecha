@@ -5,14 +5,22 @@ RUN apt-get update \
         gcc-mingw-w64-x86-64-posix nasm pkg-config \
     && rm -rf /var/lib/apt/lists/*
 
-FROM toolchain AS builder
+FROM toolchain AS recipe
+COPY . /recipe
+
+FROM recipe AS android-builder
 ARG TARGET
 ARG JOBS
-COPY sources/ /sources/
-COPY licenses/ /notices/
-COPY build.sh /usr/local/bin/build-ruri-ffmpeg
-RUN JOBS="$JOBS" /usr/local/bin/build-ruri-ffmpeg "$TARGET"
+RUN --mount=type=bind,from=ndk,target=/ndk,ro \
+    JOBS="$JOBS" RURI_FFMPEG_NDK=/ndk /recipe/build.sh "$TARGET"
 
-FROM scratch
-COPY --from=builder /output/ /
-COPY SOURCE.txt /SOURCE.txt
+FROM scratch AS android
+COPY --from=android-builder /output/ /
+
+FROM recipe AS desktop-builder
+ARG TARGET
+ARG JOBS
+RUN JOBS="$JOBS" /recipe/build.sh "$TARGET"
+
+FROM scratch AS desktop
+COPY --from=desktop-builder /output/ /
