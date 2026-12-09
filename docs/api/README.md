@@ -18,6 +18,7 @@
 | 你要做什么 | 文档 |
 | --- | --- |
 | 登录、用户和会话 | [账号与会话](accounts.md) |
+| 向官方提交问题、意见和查看私密回复 | [官方反馈接口（Feedback）](license-service.openapi.json)；独立于用户的 Core 服务，无需登录或产品授权 |
 | 查询和编辑作品、搜索与语言 | [作品资料](catalog.md)、[人物/社团/标签](metadata-entities.md) |
 | 添加媒体来源、浏览兼容来源、扫描文件 | [来源与扫描](scanning.md) |
 | 上传作品包、后台解压并移入本地来源 | [上传与导入](uploads.md) |
@@ -27,6 +28,7 @@
 | 读取音视频信息 | [媒体信息](media-probe.md)、[文件信息及图片](presentation.md) |
 | 播放、字幕、队列与播放列表 | [播放接口](playback.md)、[进度及播放选择](listening.md)、[片段版本与字幕关系](media-associations.md) |
 | 手工编辑或转换台本 | [台本编辑](subtitle-editing.md) |
+| 清理已结束的后台任务记录 | [任务记录清理](task-history.md) |
 | 连接文字模型、翻译与对外提供 AI 服务 | [文字生成与确认保存](text-ai.md) |
 | 偏好与收藏集 | [界面配套接口](presentation.md) |
 | 连接通用 WebDAV 客户端 | [只读 WebDAV](webdav.md) |

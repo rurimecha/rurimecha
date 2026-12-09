@@ -157,9 +157,11 @@ GET `/works/{work}/scraped-metadata` 的 via/cache_url 记录当时实际获取�
 
 ## 统一元数据编辑
 
-`GET /works/{work}/metadata-editor` 返回作品 ETag 和 `{revision,values,automatic_values,scraped_values,locked_fields,can_assign_unknown_language}`。三个值映射都以无 `manual:` 前缀的字段路径为键，例如 `texts/ja/title`、`localized/zh-Hans/credits`、`localized/zh-Hans/product_info/series_name`；商品编号和原始资料语言仍使用共用路径 `identifiers`、`original_locale`。values 是当前最终资料；automatic_values 是当前本地基线叠加有效商品缓存、不叠加人工或候选锁定的预览资料；scraped_values 只包含有效商品号已有成功缓存中的标准化资料，无缓存为空对象；文本中未取得的空标题、空简介或空详细介绍不提供恢复选项。仅返回保存内容，不联网，不按显示语言回退。locked_fields 包含人工覆盖与候选锁定对应字段；署名作为一组，全部语言资料字段按语言分别保护；`localized/<locale>/` 后可使用 `release_date`、`release_date_precision`、`languages`、`credits`、`tags`、`cover_ref` 或 `product_info/<key>`。source/sections/via/cache_url 是只读获取记录，不作为人工字段返回。
+`GET /works/{work}/metadata-editor` 返回作品 ETag 和 `{revision,available_locales,values,automatic_values,scraped_values,locked_fields,can_assign_unknown_language}`。三个值映射都以无 `manual:` 前缀的字段路径为键，例如 `texts/ja/title`、`localized/zh-Hans/credits`、`localized/zh-Hans/product_info/series_name`；商品编号和原始资料语言仍使用共用路径 `identifiers`、`original_locale`。values 是当前最终资料；automatic_values 是当前本地基线叠加有效商品缓存、不叠加人工或候选锁定的预览资料；scraped_values 只包含有效商品号已有成功缓存中的标准化资料，无缓存为空对象；文本中未取得的空标题、空简介或空详细介绍不提供恢复选项。仅返回保存内容，不联网，不按显示语言回退。locked_fields 包含人工覆盖与候选锁定对应字段；署名作为一组，全部语言资料字段按语言分别保护；`localized/<locale>/` 后可使用 `release_date`、`release_date_precision`、`languages`、`credits`、`tags`、`cover_ref` 或 `product_info/<key>`。source/sections/via/cache_url 是只读获取记录，不作为人工字段返回。
 
 `PATCH /works/{work}/metadata-editor` 使用作品 If-Match，正文 `{"values":{"texts/ja/title":"手动标题"},"unlock":["product_info/series_name"]}`。总计 1..512 个字段操作；同字段不能同时写入和解除保护，unlock 不得重复。values 明确保存并保护每个指定值，即使与当前值相同。unlock 清除对应人工覆盖及匹配候选锁定，然后使用现有基线/商品缓存重新计算资料；空 unlock 不清除全部。简介候选锁同时保护详细介绍，解除二者之一会解除这份候选锁；发行日期与精度同理，其余人工字段保护保留。失败整批回滚，成功返回更新的 Work 和 ETag。过期 412、缺条件 428、非法字段/值/重复 400；不修改目录边界、文件归属或默认播放组。
+
+快捷更换封面可在同一次 `values` 中将 `cover_ref` 与 `localized/{locale}/cover_ref` 设为同一个非空图片引用，同时保存并保护作品共享封面和该资料语言封面，其他语言独立封面保留。客户端使用作品响应中实际生效的 `metadata_locale`，不以界面语言推断；没有生效资料语言时仅写 `cover_ref`。两处修改同一事务提交，修订过期或任一字段无效时都不修改。
 
 界面在当前语言有已下载资料时提供“恢复为刮削版本”，明确选择字段后使用 unlock；没有对应语言缓存时不伪造刮削值。确认翻译使用 values 写入所选目标语言字段（以及存在标记），结果立即成为人工保护。纯文本简介替换目标语言的详细介绍时同时明确清空并保护 description_parts，其他语言不受影响。
 
@@ -204,3 +206,13 @@ Flutter 作品详情的“分项刷新”分别提交：缓存优先商品资料
 智能选路由网络设置独立管理，适用于 DLsite、ASMR Online 及相关资源。管理员可在服务器授权有效时管理；授权失效后恢复普通访问线路，保留已保存设置。已有成功缓存需要强制刷新才会重新获取。
 
 直接从 ASMR.one 入库时，所采用的明确描述资料（含年龄分级、版本和商品标示时长）沿用作品现有的逐字段保护规则；动态商品统计可更新，显式人工保护优先。已入库作品从本机的对应来源快照逐字段补缺，已有值、零值和手工清空保持原样，补入的描述资料同样受保护。站方字幕标记仅作来源事实。作品展示来源可报告 via=source_import 及最近获取快照的时间，独立于共享刮削缓存。
+
+### 完整语言删除与翻译资料补齐
+
+`available_locales` 仅列出这部作品真正已有的资料语言；共用默认封面本身不构成原文语言版本。编辑器仍可选择新语言并补录缺失的商品字段。
+
+`DELETE /works/{work}/metadata-language/{locale}` 仅管理员可用，携带作品 `If-Match`，不传正文。成功返回更新的 Work 与 ETag（200）。原子移除该语言的标题、简介、详细介绍、人员、标签、语言封面、商品资料及对应人工保护，清除所有账户对此作品该语言的显示选择。保留其他语言、共用默认封面、媒体、个人评分与收听记录，以及共享商品缓存；原始语言标识仍作为来源信息保留。缺条件 428、过期 412、不存在 404、非法语言 400、成员 403；失败整批回滚。删除标记使用 `localized/<locale>/present=false` 持久保存，自动重算不会恢复旧资料；手动补录或确认翻译可建立新版本而不会带回已删除内容。明确解除该标记的保护可恢复基线和已获取资料。
+
+普通 `values` 翻译确认可同时传 `copy_from_locale`（已存在的来源语言），`values` 必须只涉及一个不同的目标语言。后端在同一事务中复制目标缺少的评分、分级、价格、销量、发行日期、语言、封面等非翻译资料；保留已有目标值、零值及受保护的空值。来源不会被修改，名称和其他未选中文本不会复制。管理的 `translation_job` 确认自动从任务取来源，不允许同时指定 `copy_from_locale`。复制只使用已保存资料，不增加外部请求。
+
+评分分布 `rate_count_detail` 支持以 1..5 为键、非负整数人数为值的对象，以及 `review_point`（星级）/`count`（人数）记录数组。编辑界面按实际星级显示，补录后保存为星级键对象；留空与 0 人分开，平均评分、总人数和分布分别保存。

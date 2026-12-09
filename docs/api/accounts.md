@@ -28,16 +28,16 @@
 
 ## 自身账户及认证
 
-`POST /auth/login` 输入 username/password，可选 client_name 和 client_kind；返回 user、access_token、token_type=Bearer、expires_at、session。浏览器同源响应设置 HttpOnly/SameSite=Strict Cookie，客户端不把令牌保存在网页存储或 URL。所有写 Cookie 请求必须有同源 Origin/Referer。原生/外部客户端使用 Authorization: Bearer。登录计算有界、限速，429 带 Retry-After。
+`POST /auth/login` 输入 username/password，可选 client_name 和 client_kind；返回 user、access_token、token_type=Bearer、expires_at、session。`client_kind=android` 的会话无固定到期时间，顶层与 session 的 `expires_at` 均为 null；其他账号会话返回 RFC3339 到期时间。浏览器同源响应设置 HttpOnly/SameSite=Strict Cookie，客户端不把令牌保存在网页存储或 URL。所有写 Cookie 请求必须有同源 Origin/Referer。原生/外部客户端使用 Authorization: Bearer。登录计算有界、限速，429 带 Retry-After。
 
 
 `client_kind` 可选 `browser`、`android`、`desktop`、`other`，省略为 `other`。`client_name` 为客户端上报的显示名称，最多 160 UTF-8 字节，不含首尾空白或控制字符。浏览器可报告浏览器和系统名称，不能直接读取用户电脑的真实主机名；Android 可报告设备型号，桌面客户端可报告本机名称。服务器访问域名不代表客户端设备名称。这些信息仅供辨认，不用于认证。
 
-登录响应及 `GET /auth/sessions` 的每项包含 `id`、`client_kind`、`client_name`、`login_ip`、`created_at`、`expires_at`、`current`。`login_ip` 是服务端在登录时记录的 IP；配置可信代理后为代理转发的客户端 IP。它不是客户端可填写的请求字段，也不随后续网络切换而更新。列表只含当前有效会话，不提供已退出或过期的登录历史。WebDAV 密码直连不创建会话。
+登录响应及 `GET /auth/sessions` 的每项包含 `id`、`client_kind`、`client_name`、`login_ip`、`created_at`、`expires_at`、`current`。`login_ip` 是服务端在登录时记录的 IP；配置可信代理后为代理转发的客户端 IP。它不是客户端可填写的请求字段，也不随后续网络切换而更新。列表只含当前有效会话；长期会话的 `expires_at` 为 null，不提供已退出或过期的登录历史。WebDAV 密码直连不创建会话。
 
 `GET /auth/me` 返回当前真实用户及 ETag（ID 不固定为 admin）。`PUT /auth/me` 完整输入 username/current_password 并提供 ETag；`POST /auth/password` 输入 current_password/new_password 并提供相同 ETag。修改自身密码撤销自己的全部会话；改名保留会话。`POST /auth/logout` 撤销当前会话并清 Cookie。
 
-`GET /auth/sessions` 仅列出自身未过期会话（无令牌），标记 current。`DELETE /auth/sessions/{session}` 只撤销自己的一个会话；`POST /auth/sessions/revoke` 只撤销自身全部会话。会话固定有效 30 天，每账户最多 256 个，不自动挤掉其他设备。未授权访问 401；长媒体连接每分钟复查账号、会话和网络访问资格。
+`GET /auth/sessions` 仅列出自身未过期会话（无令牌），标记 current。`DELETE /auth/sessions/{session}` 只撤销自己的一个会话；`POST /auth/sessions/revoke` 只撤销自身全部会话。Android 会话长期有效，直到明确退出、撤销或服务端认证失效；其他客户端会话固定有效 30 天。每账户最多 256 个有效会话（包括长期会话），不自动挤掉其他设备。手机切换到本地库、断网、超时、服务器暂时不可用或权限不足不清除已保存的登录；真实认证拒绝（401）与更换服务器地址会清除。升级时将仍有效的旧 Android 会话转为长期会话，不恢复已过期或已撤销的登录。未授权访问 401；长媒体连接每分钟复查账号、会话和网络访问资格。
 
 账号登录、普通播放、下载及 WebDAV 依照账号权限和网络设置使用。正确凭据的登录遇到停用或远程访问限制时返回 403 `account_disabled` 或 `remote_access_denied`。内置管理员账号无需产品授权。其他账号和游客须有有效服务器授权。正确密码遇到授权无效时返回 403 `account_license_required`。非内置账号会话仅在同一段连续有效的服务器授权期内可用。授权中断后重新激活，旧会话保持失效。既有令牌失效返回 401。客户端可以更换网络地址，仍须符合 [网络访问规则](network.md)。
 

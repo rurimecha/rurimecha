@@ -11610,7 +11610,7 @@
         "tags": [
           "accounts"
         ],
-        "summary": "Sign in and issue a 30-day session. Non-built-in accounts require active server authorization. With valid credentials and no authorization, returns 403 account_license_required.",
+        "summary": "Sign in. Android sessions have no fixed expiry; other account sessions last 30 days. Non-built-in accounts require active server authorization.",
         "responses": {
           "200": {
             "description": "Success",
@@ -11622,7 +11622,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Same-origin login sets the HttpOnly SameSite=Strict rurimecha_session cookie at /api/v1/, with expiry matching expires_at; direct TLS sets Secure. Also clears the obsolete media cookie."
+                "description": "Same-origin login sets the HttpOnly SameSite=Strict rurimecha_session cookie at /api/v1/, with expiry matching finite expires_at (a persistent 400-day Cookie when expires_at is null; native clients use Bearer); direct TLS sets Secure. Also clears the obsolete media cookie."
               }
             },
             "content": {
@@ -11675,7 +11675,7 @@
           }
         },
         "security": [],
-        "description": "Creates a 30-day session. Only the built-in administrator can use an unlicensed server. Disabled accounts and accounts without remote permission are refused after credential verification. A same-origin browser request also receives a session Cookie."
+        "description": "Creates a persistent session for client_kind=android (expires_at is null), or a fixed 30-day session for other account clients. Session revocation and account access rules still apply. Only the built-in administrator can use an unlicensed server. Disabled accounts and accounts without remote permission are refused after credential verification. A same-origin browser request also receives a session Cookie."
       }
     },
     "/auth/me": {
@@ -14112,7 +14112,7 @@
     "/library-jobs": {
       "post": {
         "operationId": "startLibraryJob",
-        "description": "Kikoeru-compatible sources require skip_scan=true and probe=false; their directory and media information comes from the source API. A request that scans or probes such a source returns 400 before creating a job.",
+        "description": "Compatible sources use skip_scan=true for archive/metadata operations. local_files=true explicitly refreshes their local download directories without fetching upstream; requires automatic=false, skip_scan=false, metadata_only=false, scrape=false and no scope_node_id. Local media probe failures do not fail that refresh.",
         "tags": [
           "library"
         ],
@@ -18835,7 +18835,7 @@
           "catalog"
         ],
         "summary": "Atomically save selected metadata and release selected field locks",
-        "description": "Remove selected manual: markers or all markers, then rebuild from local baseline, current RJ shared cache and remaining manual fields. No network request or structure changes.",
+        "description": "Save explicit field values and release selected locks atomically. Empty unlock does nothing. To change shared and active-language covers together, values may include cover_ref and localized/{locale}/cover_ref with the same non-null reference; both are saved and protected while other language covers remain. Use the work response's effective metadata_locale, not the UI language. copy_from_locale fills missing non-text facts in the same transaction as reviewed text. Managed translation confirmations derive that source from the job. No network or structural changes.",
         "responses": {
           "200": {
             "description": "Success",
@@ -20994,6 +20994,65 @@
             }
           }
         }
+      },
+      "delete": {
+        "operationId": "deleteTranscriptDraft",
+        "tags": [
+          "Task history"
+        ],
+        "summary": "deleteTranscriptDraft",
+        "description": "Administrator only. Delete the exact draft revision with its edits and proposals. Active translation returns 409; stale revisions return 412. Original media and published subtitles are preserved. No AI authorization is required.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current saved draft ETag. Unsaved editor changes are not saved before deletion."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
     "/transcript-drafts/{draft}/preview": {
@@ -21250,7 +21309,7 @@
       "post": {
         "operationId": "exportTranscriptDraft",
         "summary": "exportTranscriptDraft",
-        "description": "Administrator only. Translation results are proposals until explicitly applied.",
+        "description": "Administrator only. Translation results are proposals until explicitly applied. The suggested filename is the full media filename plus language and subtitle extension, e.g. track.wav.zh-Hans.srt. Original exports use the original language; translated and bilingual exports use the target language and may have the same filename. No layout marker is appended. Offline export remains supported.",
         "tags": [
           "transcription"
         ],
@@ -21453,7 +21512,7 @@
           "transcription"
         ],
         "summary": "listSubtitleGenerationJobs",
-        "description": "Administrator and active AI authorization required. List the caller's jobs, newest first.",
+        "description": "Administrator only. List the caller's jobs, newest first. Existing history management does not require active AI authorization; current role and task ownership checks still apply. New inference and retries continue to require authorization.",
         "parameters": [
           {
             "in": "query",
@@ -21580,7 +21639,7 @@
           "transcription"
         ],
         "summary": "getSubtitleGenerationJob",
-        "description": "Administrator and active AI authorization required. Read a job owned by the authenticated caller.",
+        "description": "Administrator only. Read a job owned by the authenticated caller. Existing history management does not require active AI authorization; current role and task ownership checks still apply. New inference and retries continue to require authorization.",
         "parameters": [
           {
             "in": "path",
@@ -21621,6 +21680,56 @@
             "$ref": "#/components/responses/Error"
           },
           "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteSubtitleGenerationJob",
+        "tags": [
+          "Task history"
+        ],
+        "summary": "deleteSubtitleGenerationJob",
+        "description": "Administrator only; authenticated task owner only. Delete ended history while retaining generated drafts, published subtitles and media. Running, queued and segmented tasks return 409. Does not require active AI authorization.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
             "$ref": "#/components/responses/Error"
           },
           "503": {
@@ -21692,7 +21801,7 @@
           "transcription"
         ],
         "summary": "停止字幕生成任务",
-        "description": "停止未完成的分割与识别，保留分段及可用结果并返回 interrupted。可显式继续未完成内容，成功结果不重复识别。",
+        "description": "停止未完成的分割与识别，保留分段及可用结果并返回 interrupted。可显式继续未完成内容，成功结果不重复识别。 Existing history management does not require active AI authorization; current role and task ownership checks still apply. New inference and retries continue to require authorization.",
         "parameters": [
           {
             "in": "path",
@@ -26646,7 +26755,8 @@
           "403": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": " Existing history management does not require active AI authorization; current role and task ownership checks still apply. New inference and retries continue to require authorization."
       },
       "post": {
         "operationId": "startNodeNameJob",
@@ -26794,7 +26904,66 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "description": " Existing history management does not require active AI authorization; current role and task ownership checks still apply. New inference and retries continue to require authorization."
+      },
+      "delete": {
+        "operationId": "deleteNodeNameJob",
+        "tags": [
+          "Task history"
+        ],
+        "summary": "deleteNodeNameJob",
+        "description": "Administrator only. Delete ended history without changing adopted library metadata. A pending result requires discard=true, which discards the unadopted result and deletes its record in one transaction. Active tasks return 409. Does not require active AI authorization.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "discard",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
     "/agent/node-name-jobs/{job}/cancel": {
@@ -26842,7 +27011,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "description": " Existing history management does not require active AI authorization; current role and task ownership checks still apply. New inference and retries continue to require authorization."
       }
     },
     "/agent/metadata-translation-prompt": {
@@ -26926,7 +27096,8 @@
           "403": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": " Existing history management does not require active AI authorization; current role and task ownership checks still apply. New inference and retries continue to require authorization."
       },
       "post": {
         "operationId": "createWorkTranslationJob",
@@ -27028,7 +27199,66 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "description": " Existing history management does not require active AI authorization; current role and task ownership checks still apply. New inference and retries continue to require authorization."
+      },
+      "delete": {
+        "operationId": "deleteWorkTranslationJob",
+        "tags": [
+          "Task history"
+        ],
+        "summary": "deleteWorkTranslationJob",
+        "description": "Administrator only. Delete ended history without changing adopted library metadata. A pending result requires discard=true, which discards the unadopted result and deletes its record in one transaction. Active tasks return 409. Does not require active AI authorization.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "discard",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
     "/works/{work}/translation-job": {
@@ -27038,7 +27268,7 @@
           "Text AI"
         ],
         "summary": "Find the open translation for a work",
-        "description": "Returns the work's running job or pending result, or a null job when neither exists.",
+        "description": "Returns the work's running job or pending result, or a null job when neither exists. Existing history management does not require active AI authorization; current role and task ownership checks still apply. New inference and retries continue to require authorization.",
         "responses": {
           "200": {
             "description": "OK",
@@ -27106,7 +27336,7 @@
           "Text AI"
         ],
         "summary": "Discard a pending translation result",
-        "description": "Closes the result without editing the work. Only pending results can be discarded.",
+        "description": "Closes the result without editing the work. Only pending results can be discarded. Existing history management does not require active AI authorization; current role and task ownership checks still apply. New inference and retries continue to require authorization.",
         "responses": {
           "200": {
             "description": "OK",
@@ -27196,7 +27426,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "description": " Existing history management does not require active AI authorization; current role and task ownership checks still apply. New inference and retries continue to require authorization."
       }
     },
     "/transcript-drafts/{draft}/translations": {
@@ -30042,7 +30273,7 @@
             }
           }
         ],
-        "description": "Administrator only. Resolves a finished pending review without re-running translation. Applying skips names changed since generation and returns the actual applied count. Invalid or unrelated node IDs reject the entire request."
+        "description": "Administrator only. Resolves a finished pending review without re-running translation. Applying skips names changed since generation and returns the actual applied count. Invalid or unrelated node IDs reject the entire request. Existing history management does not require active AI authorization; current role and task ownership checks still apply. New inference and retries continue to require authorization."
       }
     },
     "/uploads": {
@@ -31210,6 +31441,308 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/works/{work}/metadata-language/{locale}": {
+      "delete": {
+        "operationId": "deleteMetadataLanguage",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Delete one complete metadata language from this work",
+        "description": "Admin only. Requires the current work If-Match. Removes this work’s texts, detailed introduction, localized credits, tags, cover and product information, including manual locks; removes account overrides selecting that language. Preserves other languages, shared default cover, media, private ratings, listening records and shared product cache. The original locale remains provenance. Automatic rebuilds do not revive deleted data; explicit new edits or translation create a fresh version. Unlocking localized/<locale>/present explicitly restores cached or baseline data. Failure rolls back the whole operation. Missing locale is 404, stale revision 412, absent precondition 428.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestID"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Work"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "work",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Opaque identifier; never interpret as a filesystem path."
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current quoted ETag of this source or parent work, for example \"work-id:7\"."
+          },
+          {
+            "name": "locale",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "BCP 47 language tag such as zh-Hans, ja or en."
+            }
+          }
+        ]
+      }
+    },
+    "/sources/{source}/local-refresh": {
+      "post": {
+        "operationId": "refreshRemoteLocalFiles",
+        "description": "Administrator only. Scan the configured local download directories of imported works, publish their union with saved remote observations, organize files and read available local media metadata. Does not access the remote site. Individual probe failures do not fail the refresh. Uses existing library job status/cancel routes.",
+        "tags": [
+          "library"
+        ],
+        "summary": "Refresh local files of a compatible source",
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/task-history/cleanup": {
+      "get": {
+        "operationId": "previewTaskHistoryCleanup",
+        "tags": [
+          "Task history"
+        ],
+        "summary": "previewTaskHistoryCleanup",
+        "description": "Administrator only. Count all accessible history across task kinds and pages. eligible counts ended records; skipped counts active, pending-review, segmented and protected workflow records. Does not create inference or require active AI authorization.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskHistoryCleanupResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "cleanupTaskHistory",
+        "tags": [
+          "Task history"
+        ],
+        "summary": "cleanupTaskHistory",
+        "description": "Administrator only. Take a fresh complete snapshot and delete eligible ended records using each task domain's state and worker checks. Preserve media, downloads, saved metadata, published subtitles and transcript drafts. Pending-review and segmented tasks are skipped, never implicitly discarded. Subtitle jobs are restricted to the authenticated owner. Report actual deleted, skipped and failed counts; independent failures do not undo successful history deletion. The preview count may change before execution.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskHistoryCleanupResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/uploads/filename-encodings": {
+      "get": {
+        "operationId": "getUploadFilenameEncodings",
+        "tags": [
+          "uploads"
+        ],
+        "summary": "List supported legacy filename code pages",
+        "responses": {
+          "200": {
+            "description": "Code pages available on every server platform; auto is selected separately by the client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code_page": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code_page",
+                          "name"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Administrator required"
           }
         }
       }
@@ -33216,6 +33749,10 @@
           },
           "saved": {
             "type": "boolean"
+          },
+          "remote_available": {
+            "type": "boolean",
+            "description": "Whether the current visible node is also available from the remote source. False for local-only files and local sources."
           }
         },
         "required": [
@@ -37177,6 +37714,10 @@
           },
           "saved": {
             "type": "boolean"
+          },
+          "remote_available": {
+            "type": "boolean",
+            "description": "Whether the compatible-source item also has an available remote file. Local-only compatible-source files have no upstream version."
           }
         },
         "required": [
@@ -37723,7 +38264,9 @@
           },
           "expires_at": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "nullable": true,
+            "description": "Null for a persistent Android session; otherwise the fixed RFC3339 expiry. Revocation and account access rules apply in either case."
           },
           "current": {
             "type": "boolean"
@@ -37736,7 +38279,7 @@
               "desktop",
               "other"
             ],
-            "description": "Client-reported display category; not an identity or access permission."
+            "description": "Client-reported category. Android logins have no fixed expiry; other account clients use 30-day sessions. This label does not grant access permissions."
           },
           "client_name": {
             "type": "string",
@@ -37810,7 +38353,9 @@
           },
           "expires_at": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "nullable": true,
+            "description": "Null for a persistent Android session; otherwise the fixed RFC3339 expiry. Revocation and account access rules apply in either case."
           },
           "session": {
             "$ref": "#/components/schemas/AccountSession"
@@ -39239,7 +39784,7 @@
           "probe": {
             "type": "boolean",
             "default": false,
-            "description": "Local sources only. Must be false for Kikoeru-compatible sources."
+            "description": "Read local media only, including indexed local files of compatible sources when local_files=true."
           },
           "force_metadata": {
             "type": "boolean",
@@ -39297,6 +39842,11 @@
             ],
             "default": "preserve",
             "description": "Preserve manual fields by default. Overwrite requires scrape=true and metadata_only=true, snapshots selected work IDs and revisions at creation, and rejects stale work updates."
+          },
+          "local_files": {
+            "type": "boolean",
+            "default": false,
+            "description": "Explicit compatible-source local refresh; normally use POST /sources/{source}/local-refresh."
           }
         },
         "required": [
@@ -41093,6 +41643,13 @@
           "can_assign_unknown_language": {
             "type": "boolean",
             "description": "Unknown provider metadata is available for language assignment."
+          },
+          "available_locales": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Languages with saved visible work metadata. Shared default cover alone does not create a language version."
           }
         },
         "required": [
@@ -41101,7 +41658,8 @@
           "automatic_values",
           "scraped_values",
           "locked_fields",
-          "can_assign_unknown_language"
+          "can_assign_unknown_language",
+          "available_locales"
         ]
       },
       "MetadataEdit": {
@@ -41145,6 +41703,10 @@
               "uniqueItems": true,
               "minItems": 1
             }
+          },
+          "copy_from_locale": {
+            "type": "string",
+            "description": "With values, copy missing product observations, release date, languages and cover from this saved source locale to the single target locale of values. Retains existing and protected target values, including zero and intentionally cleared fields. Selected text fields are saved normally. Omit with translation_job: managed review confirmation derives the source from its job."
           }
         },
         "description": "1..512 field operations total. Keys use unprefixed metadata paths. values explicitly saves and protects each value, including unchanged values. unlock releases manual and matching candidate locks and reapplies derived metadata. No field may occur in both. Empty unlock does nothing."
@@ -43503,6 +44065,11 @@
           },
           "skip_no_speech": {
             "type": "boolean"
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time this execution ended. Cleared when explicitly resumed."
           }
         }
       },
@@ -43574,6 +44141,10 @@
             "items": {
               "$ref": "#/components/schemas/SubtitleGenerationSegment"
             }
+          },
+          "draft_deleted": {
+            "type": "boolean",
+            "description": "The referenced saved draft was removed. draft_id is omitted; the historical producing task must not recreate it automatically."
           }
         }
       },
@@ -43817,6 +44388,10 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "media_name": {
+            "type": "string",
+            "description": "Original media filename including its media extension, read from the index without opening the media. No host absolute path."
           }
         },
         "required": [
@@ -43831,7 +44406,8 @@
           "content",
           "warnings",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "media_name"
         ],
         "additionalProperties": false
       },
@@ -43863,6 +44439,14 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "media_name": {
+            "type": "string",
+            "description": "Original media filename including its media extension, read from the index without opening the media. No host absolute path."
+          },
+          "preview": {
+            "type": "string",
+            "description": "Up to 120 characters from the first cue or plain text, for distinguishing drafts."
           }
         },
         "required": [
@@ -43873,7 +44457,9 @@
           "cue_count",
           "has_text",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "media_name",
+          "preview"
         ],
         "additionalProperties": false
       },
@@ -49166,6 +49752,11 @@
               "description": "At most 4096 UTF-8 bytes per password."
             },
             "maxItems": 32
+          },
+          "filename_encoding": {
+            "type": "string",
+            "default": "auto",
+            "description": "Filename code page: auto (also used when omitted or empty) or a numeric code_page returned by GET /uploads/filename-encodings. Applies to legacy ZIP, RAR4, TAR and gzip names, including inner archives. Format-declared Unicode takes precedence. Unknown code pages return 400 uploads_invalid."
           }
         },
         "required": [
@@ -49760,6 +50351,34 @@
           },
           "previous_text": {
             "type": "string"
+          }
+        }
+      },
+      "TaskHistoryCleanupResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "eligible",
+          "deleted",
+          "skipped",
+          "failed"
+        ],
+        "properties": {
+          "eligible": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deleted": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skipped": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failed": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       }

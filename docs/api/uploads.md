@@ -13,7 +13,8 @@
 | DELETE `/uploads` | query `path`，递归删除上传区所选项目；不能删除根，成功204。 |
 | GET `/uploads/destinations` | `source_id`、`path`、分页；列本地来源现有子目录，返回 path,parent,items,total。 |
 | POST `/uploads/import` | `{paths,source_id,destination}`；返回 moved,failures，可附 scan_job_id 或 scan_error。 |
-| POST `/uploads/extractions` | `{paths,destination,create_directory,delete_original,max_depth,passwords}`，202解压任务。max_depth为1..5。 |
+| POST `/uploads/extractions` | `{paths,destination,create_directory,delete_original,max_depth,passwords,filename_encoding}`，202解压任务。max_depth为1..5。 |
+| GET `/uploads/filename-encodings` | 返回 `{items:[{code_page,name}]}`，列出当前服务器支持的文件名代码页。`code_page` 使用 7-Zip 相同的十进制代码页编号字符串；名称为字符集标准名。 |
 | GET `/uploads/extraction` | `{task:Task|null}`；服务仅保留最后一个任务。 |
 | POST `/uploads/extraction/password` | `{task_id,waiting_id,password,skip}`；提交密码或 skip=true，返回 `{task:Task}`。 |
 | POST `/uploads/extraction/cancel` | `{task_id}`；返回 `{task:Task}`，以服务最终状态确认取消。 |
@@ -35,3 +36,11 @@ Task 字段为 id,state,current_path,depth,deepest_depth,max_depth,processed,iss
 导入仅移动：同一文件系统改名移动，跨文件系统复制完整成功后删除源项目。复制失败保留源，清理本次未完成目标；已成功的其他项目不回滚。开始前检查顶层同名冲突，不合并目录。移动成功后启动来源扫描，沿用来源后续处理策略；移动与扫描结果分别表达。scan_error 表示文件已经移入，用户应在来源中刷新，不能重发移动请求来更新索引。
 
 错误码包括 uploads_busy、uploads_conflict、uploads_invalid、uploads_not_found、uploads_permission、uploads_size、uploads_source、uploads_destination、uploads_failed、uploads_unavailable。上传和解压过程不访问外部解压服务，导入后的资料获取沿用来源既有策略。
+
+### 压缩包文件名编码
+
+`filename_encoding` 为可选字符串，省略、空字符串或 `auto` 使用自动读取；其他值必须来自 `/uploads/filename-encodings` 的 `code_page`，未知值在创建任务前返回 400 `uploads_invalid`。手动选择作用于同一任务的所有层级，不改变文件内容、上传文件名或已有输出。
+
+ZIP 优先 UTF-8 标志，其次使用版本、原始名称 CRC32 和 UTF-8 内容校验有效的 Info-ZIP Unicode Path（0x7075）；这些明确的 Unicode 名称不受手动代码页影响。无声明的 ZIP 名称按所选代码页读取；自动时保留有效 UTF-8，否则回退 CP437。RAR4 仅转换没有 Unicode 标记的原始名称，先解码再处理路径分隔符；RAR5 与 7z 的 Unicode 名称保持原样。TAR 的 PAX Unicode path 优先，旧 TAR 名称自动按 UTF-8，必要时由管理员选择代码页；gzip 内置文件名恢复原始字节后按所选代码页读取，自动时优先有效 UTF-8，再按 ISO-8859-1。其他单文件压缩流使用上传文件名，不转换服务器文件系统路径。
+
+非法序列拒绝解压，不使用替换字符。全部输出继续校验有效 UTF-8、相对路径、重复项目和禁止覆盖；失败的包保留，临时结果不发布。此功能不修改媒体内容，不发往外部解压服务。

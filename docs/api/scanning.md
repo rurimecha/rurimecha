@@ -238,7 +238,7 @@ mark_missing=true 只核对被扫描子树的缺失，兄弟节点不改变 pres
 
 ## 真实删除与任务记录
 
-管理员 `DELETE /nodes/{node}/media` 同步删除实际文件或递归目录，并移除该子树索引；目录实际未入库内容也删除。客户端须再次确认。兼容来源只删本地下载和索引，不删上游，不移除来源；作品删除仍为排除。部分删除失败返回错误并保留索引供重试。成功返回 {"deleted":true}。`DELETE /remote-download-jobs/{job}` 仅删已停止任务和输入记录，不删除文件；运行任务先取消。 Android 本机文档删除缺少文件夹读写授权时返回 403 `folder_permission`，重新选择该文件夹并授予读写权限后可重试；失败不移除索引。
+管理员 `DELETE /nodes/{node}/media` 同步删除实际文件或递归目录，并移除该子树索引；目录实际未入库内容也删除。客户端须再次确认。兼容来源只删本地文件并撤销本地观察，远端仍存在时保留节点并恢复远端读取；不删上游，不移除来源；作品删除仍为排除。部分删除失败返回错误并保留索引供重试。成功返回 {"deleted":true}。`DELETE /remote-download-jobs/{job}` 仅删已停止任务和输入记录，不删除文件；运行任务先取消。 Android 本机文档删除缺少文件夹读写授权时返回 403 `folder_permission`，重新选择该文件夹并授予读写权限后可重试；失败不移除索引。
 
 `GET /remote-download-jobs?limit=50&offset=0` 返回 `{items:[RemoteDownloadJob],total}`，包括作品、目录和单文件保存任务，不限某个来源。按 created_at 降序、相同时 id 降序排列，limit 为 1..500（默认50），offset 非负（默认0）；计数与当前页取自同一只读快照。items 与单任务 GET 使用同一 DTO；其中 items[].items[].name 是原文件的完整来源相对路径。服务器仅管理员可查询及管理这些任务，Android 本机库管理本机任务。删除任务记录的用户入口统一在后台任务页；物理文件和目录删除仍从目录浏览操作。
 
@@ -247,3 +247,16 @@ mark_missing=true 只核对被扫描子树的缺失，兄弟节点不改变 pres
 保存任务返回 `download_bytes_per_second`（近期实际传输字节/秒，停止或无数据时为 0）、`download_route_known`（当前请求已确定路线）及 `download_proxy`（实际代理的 scheme://host:port，隐藏凭据；直连或尚未连接时为空）。这些字段为实时状态，不持久化。`resume` 保留原任务的冲突处理选择和原文件选择，仅重试未完成文件；可选请求体 `{ "conflict_policy": "skip" }` 或 `overwrite` 处理新出现的同路径冲突。成功返回 202 和新任务，旧记录保留。
 
 保存任务的 `items` 含每个文件的 `state`（pending/running/succeeded/failed/interrupted/skipped）、`bytes_done`，以及可选 `started_at`、`finished_at`、`duration_ms`、`phase`、`phase_started_at` 和 `phases_ms`。阶段依次为 preparing、connecting、transferring、saving；阶段耗时是本次尝试的毫秒数，运行阶段包含读取时已耗时，结束后随该任务保存。未采集的旧记录省略阶段及时间字段。续传创建的新任务记录本次尝试，不累加旧尝试耗时。`bytes_total` 为 null 或有文件大小未知时，客户端不得将已知部分作为整批下载总量计算百分比。
+
+
+## Compatible-source local refresh
+
+`POST /sources/{source}/local-refresh` is an administrator-only operation without a request body. It returns `202` with a `LibraryJob` and its normal `Location`; existing `/library-jobs/{job}` and `/cancel` routes provide progress and cancellation. `sources.local_refresh` advertises the operation. Missing server download configuration returns `409 download_folder_required`.
+
+The operation enumerates the configured download directories of already imported works and combines their local observations with saved remote observations, using one stable source-relative node identity. Same-path local files take precedence; same-path directories merge. A local file shadows a remote directory and its subtree. Complete local enumeration can withdraw only local observations; upstream refresh withdraws only remote observations. Partial enumeration, cancellation and permission errors do not prove missing files. Local refresh does not contact the remote site.
+
+Real local subtitle and attachment files appear in work resources and read-only DAV. Application-only subtitle tracks are not DAV files. Temporary internal files and symlinks are excluded. File access and visibility follow the source's existing account rules. Only administrators can refresh. Local media extraction reuses available local observations; unavailable tools or individual file failures do not fail an otherwise successful refresh. Task details retain extraction results.
+
+Android uses its selected download destination or app download directory without registering a new local source. Existing independently registered download sources remain untouched. Changing destinations withdraws the previous local projection without deleting files.
+
+If Android folder access has been revoked, the scan fails without withdrawing prior observations. The workflow's scan stage reports `folder_permission`; clients can offer download-location settings and retry after the user grants access again.

@@ -3,7 +3,7 @@
   "info": {
     "title": "Ruri Cloud Authorization Center",
     "version": "1.0.0",
-    "description": "Single-tier product licensing, test applications, and email-verified authorization lookup and device release. Administrative API requests require an independent bearer credential. License-key-only /v1/self and /v1/release remain unavailable."
+    "description": "Single-tier product licensing, test applications, and email-verified authorization lookup and device release. Administrative API requests require an independent bearer credential. License-key-only /v1/self and /v1/release remain unavailable. Official private feedback supports anonymous, rate-limited software and website submission without a human-verification challenge."
   },
   "servers": [
     {
@@ -2170,6 +2170,382 @@
           }
         }
       ]
+    },
+    "/public/feedback": {
+      "servers": [
+        {
+          "url": "https://rurimecha.top",
+          "description": "Official website feedback service."
+        }
+      ],
+      "post": {
+        "operationId": "createFeedback",
+        "tags": [
+          "Feedback"
+        ],
+        "security": [],
+        "summary": "Create private feedback",
+        "description": "Create private feedback. Returns a secret link credential once. Creation is limited to 10 attempts per IP per hour and 100 valid new-feedback submission attempts across the service per UTC day, in addition to ingress throttling. Failed storage attempts may consume the daily budget; replies do not. JSON uploads are limited to 9 MiB. The software appends selected shareable logs to content within its total 5000 UTF-16 unit limit. No notification email is sent. A lost response does not guarantee recovery of the feedback link; clients must preserve the draft and avoid claiming success without a response. Public feedback POST endpoints support credential-free CORS (Content-Type only); no account, product license or Turnstile token is required. CORS does not grant administrative access. Do not send Core session cookies or bearer credentials.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved or returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackCreated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or unknown fields, invalid content, locale or image.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid or deleted feedback access credential.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: wait before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "feedback_create_limit: daily new-submission attempts exhausted; Retry-After gives seconds until the next UTC day. Other temporary errors include attachment storage limits and service unavailability.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the daily creation budget resets, when feedback_create_limit is returned.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 86400
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/feedback/open": {
+      "servers": [
+        {
+          "url": "https://rurimecha.top",
+          "description": "Official website feedback service."
+        }
+      ],
+      "post": {
+        "operationId": "openFeedback",
+        "tags": [
+          "Feedback"
+        ],
+        "security": [],
+        "summary": "Read a private feedback thread",
+        "description": "Read a private feedback thread. Only the holder of its secret credential can access it. Internal administrative notes and credential hashes are omitted. Responses are not cached. No notification email is sent; users open their private website link to read replies. Public feedback POST endpoints support credential-free CORS (Content-Type only); no account, product license or Turnstile token is required. CORS does not grant administrative access. Do not send Core session cookies or bearer credentials.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackAccess"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved or returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackThread"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or unknown fields, invalid content, locale or image.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid or deleted feedback access credential.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: wait before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "feedback_create_limit: daily new-submission attempts exhausted; Retry-After gives seconds until the next UTC day. Other temporary errors include attachment storage limits and service unavailability.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the daily creation budget resets, when feedback_create_limit is returned.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 86400
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/feedback/reply": {
+      "servers": [
+        {
+          "url": "https://rurimecha.top",
+          "description": "Official website feedback service."
+        }
+      ],
+      "post": {
+        "operationId": "replyToFeedback",
+        "tags": [
+          "Feedback"
+        ],
+        "security": [],
+        "summary": "Append a user message to a feedback thread",
+        "description": "Append a user message to a feedback thread. Up to 10 reply attempts per thread per hour and 100 messages including administrator replies per thread; feedback_full (409) means create a new thread. A user reply marks the thread pending again. JSON uploads are limited to 9 MiB. Public feedback POST endpoints support credential-free CORS (Content-Type only); no account, product license or Turnstile token is required. CORS does not grant administrative access. Do not send Core session cookies or bearer credentials.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackReply"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved or returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackSaved"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or unknown fields, invalid content, locale or image.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid or deleted feedback access credential.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: wait before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "feedback_create_limit: daily new-submission attempts exhausted; Retry-After gives seconds until the next UTC day. Other temporary errors include attachment storage limits and service unavailability.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the daily creation budget resets, when feedback_create_limit is returned.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 86400
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "feedback_full: thread message limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/feedback/attachment": {
+      "servers": [
+        {
+          "url": "https://rurimecha.top",
+          "description": "Official website feedback service."
+        }
+      ],
+      "post": {
+        "operationId": "readFeedbackAttachment",
+        "tags": [
+          "Feedback"
+        ],
+        "security": [],
+        "summary": "Read an image belonging to the authorized feedback thread",
+        "description": "Read an image belonging to the authorized feedback thread. Attachment IDs from another feedback thread are rejected with not_found (404). Website image limits and storage budgets remain in force. Public feedback POST endpoints support credential-free CORS (Content-Type only); no account, product license or Turnstile token is required. CORS does not grant administrative access. Do not send Core session cookies or bearer credentials.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackAttachmentAccess"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved or returned successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackImage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or unknown fields, invalid content, locale or image.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid or deleted feedback access credential.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited: wait before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "feedback_create_limit: daily new-submission attempts exhausted; Retry-After gives seconds until the next UTC day. Other temporary errors include attachment storage limits and service unavailability.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the daily creation budget resets, when feedback_create_limit is returned.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 86400
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: attachment does not belong to the thread or no longer exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2605,6 +2981,295 @@
             ]
           }
         }
+      },
+      "FeedbackImage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mime": {
+            "type": "string",
+            "enum": [
+              "image/png",
+              "image/jpeg",
+              "image/webp"
+            ]
+          },
+          "data": {
+            "type": "string",
+            "format": "byte",
+            "maxLength": 2796204,
+            "description": "Base64 image data; decoded size must be at most 2 MiB and match the file signature."
+          }
+        },
+        "required": [
+          "mime",
+          "data"
+        ]
+      },
+      "FeedbackCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "problem",
+              "suggestion",
+              "other"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 5000,
+            "description": "Nonblank plain text, trimmed and limited to 5000 UTF-16 code units including any client-appended diagnostic logs. Truncate only optional logs to fit; do not silently truncate the user description."
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "zh-Hans",
+              "zh-Hant",
+              "ja",
+              "en"
+            ],
+            "default": "zh-Hans"
+          },
+          "attachments": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "$ref": "#/components/schemas/FeedbackImage"
+            },
+            "description": "Optional website screenshots. Software feedback clients submit text only and do not upload files."
+          }
+        },
+        "required": [
+          "category",
+          "content"
+        ]
+      },
+      "FeedbackCreated": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "Secret feedback access credential. Send only in JSON bodies or the private website link fragment; never in a query string or request log."
+          }
+        },
+        "required": [
+          "id",
+          "token"
+        ]
+      },
+      "FeedbackAccess": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "Secret feedback access credential. Send only in JSON bodies or the private website link fragment; never in a query string or request log."
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "FeedbackReply": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "Secret feedback access credential. Send only in JSON bodies or the private website link fragment; never in a query string or request log."
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 5000,
+            "description": "Nonblank plain text, trimmed and limited to 5000 UTF-16 code units including any client-appended diagnostic logs. Truncate only optional logs to fit; do not silently truncate the user description."
+          },
+          "attachments": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "$ref": "#/components/schemas/FeedbackImage"
+            },
+            "description": "Optional website screenshots. Software feedback clients submit text only and do not upload files."
+          }
+        },
+        "required": [
+          "token",
+          "content"
+        ]
+      },
+      "FeedbackSaved": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "FeedbackAttachmentAccess": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "Secret feedback access credential. Send only in JSON bodies or the private website link fragment; never in a query string or request log."
+          },
+          "attachment": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "token",
+          "attachment"
+        ]
+      },
+      "FeedbackAttachment": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "message_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mime": {
+            "type": "string",
+            "enum": [
+              "image/png",
+              "image/jpeg",
+              "image/webp"
+            ]
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2097152
+          }
+        },
+        "required": [
+          "id",
+          "message_id",
+          "mime",
+          "bytes"
+        ]
+      },
+      "FeedbackMessage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "author": {
+            "type": "string",
+            "enum": [
+              "user",
+              "admin"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 5000,
+            "description": "Nonblank plain text, trimmed and limited to 5000 UTF-16 code units including any client-appended diagnostic logs. Truncate only optional logs to fit; do not silently truncate the user description."
+          },
+          "created_at": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unix time in seconds."
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeedbackAttachment"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "content",
+          "created_at",
+          "attachments"
+        ]
+      },
+      "FeedbackThread": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "problem",
+              "suggestion",
+              "other"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "description": "Optional contact address, or the empty string. It does not subscribe the user to notification emails."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "handled"
+            ]
+          },
+          "created_at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "updated_at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "messages": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/FeedbackMessage"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "email",
+          "status",
+          "created_at",
+          "updated_at",
+          "messages"
+        ]
       }
     },
     "responses": {

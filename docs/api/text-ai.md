@@ -58,12 +58,13 @@ Ruri 自动选择外部网关支持的连接方式。兼容 HTTP 的文字网关
 
 | 模型 | 固定 ID | CPU 推荐可用内存 | GPU 推荐可用显存 | 模型文件字节数 |
 | --- | --- | --- | --- | --- |
+| Hy-MT2 1.8B 1.25Bit（仅 Android ARM64） | 本地-hy-mt2-1.8b-1.25bit | 2 GiB | 不支持 | 461,860,800 |
 | Hy-MT3 1.8B Q4_K_M | 本地-hy-mt3-1.8b-q4 | 4 GiB | 4 GiB | 1,348,432,160 |
 | Hy-MT3 1.8B Q8_0 | 本地-hy-mt3-1.8b-q8 | 6 GiB | 6 GiB | 1,908,528,448 |
 | Hy-MT3 7B Q4_K_M | 本地-hy-mt3-7b-q4 | 10 GiB | 8 GiB | 5,145,531,232 |
 | Hy-MT3 7B Q8_0 | 本地-hy-mt3-7b-q8 | 16 GiB | 12 GiB | 8,725,748,608 |
 
-表中下载大小只计模型文件；`total_bytes` 还包含当前平台所需的运行组件，安装前以返回值为准。Android 本机桥 `ai.gateway.local-models` 返回相同资源建议字段。
+表中下载大小只计模型文件；桌面平台的 `total_bytes` 还包含所需运行组件，安装前以返回值为准。Android ARM64 的 Hy-MT2 运行程序随 APK 携带，`total_bytes` 仅包含权重。Android 本机桥 `ai.gateway.local-models` 返回相同资源建议字段。Hy-MT2 1.25Bit 不出现在其他平台的目录中；Android ARMv7、x86-64 不支持该模型。
 
 目录以 `kind` 区分 `text`、`asr`、`vad`，客户端分别提供文字翻译、语音识别和语音检测页面。安装前显示 `total_bytes`；下载时使用 `downloaded_bytes` / `total_bytes` 显示字节与百分比，`download_bytes_per_second` 为每秒下载字节数（无下载时为 0）。每任务在来源支持字节范围时使用 4 连接，否则使用 1 连接，实际值由 `download_threads` 返回。`download_proxy` 是当前下载实际使用的脱敏代理地址（`scheme://host:port`，不含账号、密码、路径或查询）；空字符串表示直连。`has_download_cache` 表示所选模型存在未完成下载缓存；只在未安装、停止后提供清理操作。
 
@@ -73,7 +74,7 @@ Ruri 自动选择外部网关支持的连接方式。兼容 HTTP 的文字网关
 ```
 
 
-Linux、Windows 的 amd64/arm64 支持自动安装，Android 不运行受管 GGUF 模型。`state`、`stage`、已下载/总字节数、`supported` 和错误码描述安装结果；只有已安装且可用的模型进入可选目录。
+Linux、Windows 的 amd64/arm64 支持自动安装 Hy-MT3；Android ARM64 支持 Hy-MT2 1.25Bit，且仅在随包程序可用时返回 `supported:true`。`state`、`stage`、已下载/总字节数、`supported` 和错误码描述安装结果；只有已安装且可用的模型进入可选目录。
 
 - `POST /ai-gateway/local-models/{model}/install` 开始或继续下载和安装；`repair` 为「继续下载和安装」，复用已有有效下载、重新检查文件，并在运行组件失败时重新准备组件；`cancel` 停止当前操作。操作异步执行并返回 `202`，随后轮询目录。
 - `POST /ai-gateway/local-models/{model}/clear-cache` 同步清理所选未完成安装的下载缓存，返回 `200` 和更新后的模型状态。与其他管理接口一样，要求管理员及有效 AI 授权。已安装模型、任何排队或运行中的安装操作均返回 `409 model_busy`；客户端对未完成安装提示先停止，再重试清理，对已安装模型不提供清理操作。保留其他模型和已安装共享依赖，清理后重新安装需重新下载已清除的内容。
@@ -89,7 +90,7 @@ Linux、Windows 的 amd64/arm64 支持自动安装，Android 不运行受管 GGU
 - `POST /ai-gateway/local-models/inference/stop` 必须提交 `{"force":false}`。加载中或处理中返回 `409 local_inference_busy`，客户端可再次明确确认后提交 `force:true`；当前本地请求变为 interrupted，等待请求保留并持久暂停。停止真正完成前为 stopping，重复停止或恢复返回 `409 local_inference_stopping`。不会中断在线队列。
 - `POST /ai-gateway/local-models/inference/resume` 无正文，恢复本地等待请求；已 interrupted 的请求不会自动重付费，需调用者主动重试。暂停状态跨网关重启保留。
 - `POST /ai-gateway/tasks/clear` 提交 `{"include_unacknowledged":false}`，默认只删已确认记录。只有在用户另行确认丢弃未取回结果后才可传 true，删除所有已结束记录；等待、运行和仍在物理退出的请求保留。响应 `{"removed":整数}`，不删除模型、媒体或累计用量。已清理 ID 再查询为 not_found，去重保证也到此结束。
-- 模型文件和固定运行组件发行包使用清单中的 HTTPS 地址、大小和 SHA-256 校验。运行组件固定为 llama.cpp `b12751`，不会解析最新版；网关会直接安装当前平台的官方发行包，无需编译工具。
+- 模型文件和桌面运行组件发行包使用清单中的 HTTPS 地址、大小和 SHA-256 校验。桌面运行组件固定为 llama.cpp `b12751`，不会解析最新版。Android ARM64 的 Hy-MT2 使用随 APK 携带的固定 STQ1_0 程序；模型安装、修复与卸载仅处理权重，不下载、编译或删除 APK 内的程序。所有平台使用时均无需编译工具。
 
 - 供应商用唯一 `id` 标识，填写 `kind` 与 `enabled`，可指定 `base_url`。`openai_compatible` 必须填写服务地址。远端使用 HTTPS，本机回环地址可使用 HTTP。`key_env` 表示启动时配置的环境变量引用，管理页可以沿用该引用。若需要换用新的环境变量，请在服务器启动配置处理。
 - 返回的 `has_key` 表示已配置可用密钥，缺省为 `false`。密钥用只写字段 `key` 提交。同一供应商类型和服务地址下，省略 `key` 保留密钥，空字符串清除密钥及其环境变量引用。更换带有密钥的供应商类型或服务地址时，需明确设置新密钥或清除旧密钥。
@@ -127,7 +128,7 @@ Linux、Windows 的 amd64/arm64 支持自动安装，Android 不运行受管 GGU
 
 `POST /agent/jobs/preview` 接受与创建相同的输入；台本预览为 `POST /transcript-drafts/{draft}/translations/preview` 并带草稿 If-Match；名称使用已有 `/agent/node-name-jobs/preview`。返回 `preview_revision`、`glossary_revision`、`batches`，名称另有范围计数及默认 prompt。每批含 id/work_id/source_locale/target_locale/segments 与命中 glossary；术语含 id/source/target/context/enabled/selected/sent，未发送原因为 glossary_off/not_selected/limit。预览不提交推理、不向供应商发原文；客户端仅在展开预览时加载，可不展开直接翻译。执行与预览使用相同切批和筛选。可随创建提交 preview_revision；源、选择、模型设置或术语修订变化时412，重新预览后确认。台本 request_key 只表示重试身份，不参与内容预览修订。各批独立附带本次提示词及命中勾选术语。
 
-名称、作品资料和台本的翻译由所选网关按模型适配。内置 Hy-MT3 自动使用其官方翻译格式。使用远程 Hy-MT3 时，可用 `text_translation.translation_formats` 按模型别名指定兼容值 `hy_mt_structured`。新翻译需要支持标准翻译请求的网关，外部网关不支持时返回 `gateway_upgrade_required`。译文按 ID 对应到原文，忽略额外 ID 与完全一致的重复译文；缺失、冲突、空译文、超限或占位符变化仅影响对应段落。名称中的曲目编号前缀和文件扩展名由 Ruri 保留。
+名称、作品资料和台本的翻译由所选网关按模型适配。内置 Hy-MT2、Hy-MT3 自动使用其官方翻译格式。使用远程 Hy-MT3 时，可用 `text_translation.translation_formats` 按模型别名指定兼容值 `hy_mt_structured`。新翻译需要支持标准翻译请求的网关，外部网关不支持时返回 `gateway_upgrade_required`。译文按 ID 对应到原文，忽略额外 ID 与完全一致的重复译文；缺失、冲突、空译文、超限或占位符变化仅影响对应段落。名称中的曲目编号前缀和文件扩展名由 Ruri 保留。
 
 ## 作品资料翻译
 
@@ -197,3 +198,12 @@ Linux、Windows 的 amd64/arm64 支持自动安装，Android 不运行受管 GGU
 预览保留已保存的归属和决定。非空候选附带 ETag。用户确认后，向 `POST /sources/{source}/archive-suggestions/apply` 提交原目录与完整 `edits` 数组，以及该预览的 `If-Match`。Core 重新检查范围、基准和实际影响，在同一事务中保存决定并更新归属。返回 `edit_count` 与 `summary`。过期返回 `412`，来源不完整、锁定或范围外影响返回 `409`。
 
 字幕翻译方案可包含按 unit ID 索引的 `issues` 和失败 `call_ids`。`partial` 保留可用结果；继续任务仅重试未完成单元。可采用完整字幕条目，有缺失单元的条目保留现有内容。失败、中断或取消的翻译已有结果时也可采用完整条目，最终仍校验草稿修订。名称翻译按 ID 对应并保留扩展名，未获得译文的名称计为失败，不影响其他名称。
+
+
+## 已有任务的管理与清理
+
+管理员可在没有有效 AI 授权时查询已有资料翻译、名称翻译和本人字幕生成任务，并取消、放弃或清理记录；新建、重试推理及其他需要授权的 AI 操作仍保留原授权检查，账户角色和任务所属范围不放宽。任务清理契约见 [任务记录清理](task-history.md)。
+
+`DELETE /agent/jobs/{job}` 与 `DELETE /agent/node-name-jobs/{job}` 仅删除已结束记录，成功返回 204。运行中的任务返回 409。尚待确认的结果默认拒绝删除；显式传 `?discard=true` 才会在同一事务中放弃尚未采用的结果并删除记录。若结果已被采用，带 discard=true 的请求返回冲突，不撤销已保存资料。删除普通历史不删除独立保存的资料或候选项。
+
+`DELETE /subtitle-generation/jobs/{job}` 仅删除当前登录账户的已结束任务；排队、执行中及等待开始识别的任务返回 409，其他账户的任务返回 404。已生成草稿、保存的字幕和原媒体保留。字幕生成记录提供可选 `finished_at`，与其他已结束记录一样保留 48 小时；早期没有结束时间的历史在首次纳入清理时保留完整的 48 小时。待确认译文和字幕草稿不会因记录过期而被清理。
