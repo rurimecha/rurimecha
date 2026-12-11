@@ -157,7 +157,7 @@ GET `/works/{work}/scraped-metadata` 的 via/cache_url 记录当时实际获取�
 
 ## 统一元数据编辑
 
-`GET /works/{work}/metadata-editor` 返回作品 ETag 和 `{revision,available_locales,values,automatic_values,scraped_values,locked_fields,can_assign_unknown_language}`。三个值映射都以无 `manual:` 前缀的字段路径为键，例如 `texts/ja/title`、`localized/zh-Hans/credits`、`localized/zh-Hans/product_info/series_name`；商品编号和原始资料语言仍使用共用路径 `identifiers`、`original_locale`。values 是当前最终资料；automatic_values 是当前本地基线叠加有效商品缓存、不叠加人工或候选锁定的预览资料；scraped_values 只包含有效商品号已有成功缓存中的标准化资料，无缓存为空对象；文本中未取得的空标题、空简介或空详细介绍不提供恢复选项。仅返回保存内容，不联网，不按显示语言回退。locked_fields 包含人工覆盖与候选锁定对应字段；署名作为一组，全部语言资料字段按语言分别保护；`localized/<locale>/` 后可使用 `release_date`、`release_date_precision`、`languages`、`credits`、`tags`、`cover_ref` 或 `product_info/<key>`。source/sections/via/cache_url 是只读获取记录，不作为人工字段返回。
+`GET /works/{work}/metadata-editor` 返回作品 ETag 和 `{revision,available_locales,values,automatic_values,scraped_values,locked_fields,can_assign_unknown_language}`。三个值映射都以无 `manual:` 前缀的字段路径为键，例如 `texts/ja/title`、`localized/zh-Hans/credits`、`localized/zh-Hans/product_info/series_name`；商品编号和原始资料语言仍使用共用路径 `identifiers`、`original_locale`。values 是当前最终资料；automatic_values 是当前本地基线叠加有效商品缓存、不叠加人工或候选锁定的预览资料；scraped_values 只包含有效商品号已有成功缓存中的标准化资料，无缓存为空对象；文本中未取得的空标题、空简介或空详细介绍不提供恢复选项。仅返回保存内容，不联网，不按显示语言回退。locked_fields 包含人工覆盖与候选锁定对应字段；原始共用字段的语言别名在 values 中返回同一路径的有效值，受保护的空值明确返回 null，以便显示和解除保护；署名作为一组，全部语言资料字段按语言分别保护；`localized/<locale>/` 后可使用 `release_date`、`release_date_precision`、`languages`、`credits`、`tags`、`cover_ref` 或 `product_info/<key>`。source/sections/via/cache_url 是只读获取记录，不作为人工字段返回。
 
 `PATCH /works/{work}/metadata-editor` 使用作品 If-Match，正文 `{"values":{"texts/ja/title":"手动标题"},"unlock":["product_info/series_name"]}`。总计 1..512 个字段操作；同字段不能同时写入和解除保护，unlock 不得重复。values 明确保存并保护每个指定值，即使与当前值相同。unlock 清除对应人工覆盖及匹配候选锁定，然后使用现有基线/商品缓存重新计算资料；空 unlock 不清除全部。简介候选锁同时保护详细介绍，解除二者之一会解除这份候选锁；发行日期与精度同理，其余人工字段保护保留。失败整批回滚，成功返回更新的 Work 和 ETag。过期 412、缺条件 428、非法字段/值/重复 400；不修改目录边界、文件归属或默认播放组。
 
@@ -165,7 +165,7 @@ GET `/works/{work}/scraped-metadata` 的 via/cache_url 记录当时实际获取�
 
 界面在当前语言有已下载资料时提供“恢复为刮削版本”，明确选择字段后使用 unlock；没有对应语言缓存时不伪造刮削值。确认翻译使用 values 写入所选目标语言字段（以及存在标记），结果立即成为人工保护。纯文本简介替换目标语言的详细介绍时同时明确清空并保护 description_parts，其他语言不受影响。
 
-`POST /works/{work}/metadata-language` 携带该作品的 `If-Match`，请求例如 `{"locale":"zh-Hant","mode":"merge"}`。目标允许 `zh-Hans`、`zh-Hant`、`ja`、`en`。仅适用于可归类的未知来源资料，`can_assign_unknown_language` 用于显示操作。标题、整份介绍及商品资料采用同一归属。 `merge` 只填目标缺少的字段，已有列表也视为一个字段。 `overwrite` 以未知资料替换目标语言的整份资料。操作对这部作品及其当前商品编号持续生效，采用刮削资料的保存与恢复方式。来源有保护字段、或覆盖会替换受保护的目标字段时返回 `409 locked`。成功返回作品与新 ETag，过期返回 `412`。
+`POST /works/{work}/metadata-language` 携带该作品的 `If-Match`，请求例如 `{"locale":"zh-Hant","mode":"merge"}`。目标允许 `zh-Hans`、`zh-Hant`、`ja`、`en`。仅适用于可归类的未知来源资料，`can_assign_unknown_language` 用于显示操作。标题、整份介绍及商品资料采用同一归属。 `merge` 只填目标缺少的字段，已有列表也视为一个字段。 `overwrite` 以未知资料替换目标语言的整份资料。操作对这部作品及其当前商品编号持续生效，采用刮削资料的保存与恢复方式。默认来源有保护字段、覆盖会替换受保护的目标字段、或归类将恢复已被明确删除的目标语言时返回 `409 locked`；用户再次确认后可使用同一正文和 `If-Match`，通过 `?force=true` 继续。强制归类不解除目标有效保护：未知资料的人工值及保护移到目标语言实际可编辑的路径，原始共用字段的未知语言别名也一同归类；合并保留目标已有的受保护值（包括人工清空），覆盖按所选规则替换目标值并保护归类后的值。相关候选记录、值和证据保留，其旧位置的保护转为目标字段的人工保护；其他语言和共享商品缓存不变。已删除目标语言的存在标记按归类后的实际资料恢复，保护保留；只在明确 force 且存在需确认的保护时迁移保护，无相关保护时不改写其记录。整个操作在单次事务中提交、只推进一次作品修订，失败全部回滚。force 不绕过管理员权限、可归类资格或修订校验。成功返回作品与新 ETag，过期返回 `412`、缺少 `If-Match` 返回 `428`；客户端须重新读取资料，不自动强制覆盖新修订。
 
 ## 提供者字段与补全规则
 
@@ -216,3 +216,5 @@ Flutter 作品详情的“分项刷新”分别提交：缓存优先商品资料
 普通 `values` 翻译确认可同时传 `copy_from_locale`（已存在的来源语言），`values` 必须只涉及一个不同的目标语言。后端在同一事务中复制目标缺少的评分、分级、价格、销量、发行日期、语言、封面等非翻译资料；保留已有目标值、零值及受保护的空值。来源不会被修改，名称和其他未选中文本不会复制。管理的 `translation_job` 确认自动从任务取来源，不允许同时指定 `copy_from_locale`。复制只使用已保存资料，不增加外部请求。
 
 评分分布 `rate_count_detail` 支持以 1..5 为键、非负整数人数为值的对象，以及 `review_point`（星级）/`count`（人数）记录数组。编辑界面按实际星级显示，补录后保存为星级键对象；留空与 0 人分开，平均评分、总人数和分布分别保存。
+
+任务重试与单项控制见 [任务控制](task-history.md#继续任务与子项控制)。`retry-failed` 现保留原任务 ID 及成功明细；逐项重试只选择指定作品，不重做其他成功作品。

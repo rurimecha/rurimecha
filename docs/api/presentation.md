@@ -35,23 +35,23 @@ GET 读取到不符合当前格式的已保存偏好时，返回 HTTP 409、erro
 
 ## 归档与自定义收藏集
 
-收藏集保存整部作品引用和单独收录的音视频引用，用于资料浏览，不保存曲目编排。`GET /collections` 返回 `items`；每项包含 id、revision（字符串）、name、alias、origin、items、truncated、updated_at。`origin=archive` 为智能发现，带 source_id、node_id、source_name、path，alias 为目录显示别名；`origin=custom` 为账号私有收藏集。名称可相同，身份不由名称决定。
+收藏集保存整部作品引用和单独收录的音视频引用，用于资料浏览，不保存曲目编排。`GET /collections` 返回 `items`；每项包含 id、revision（字符串）、name、alias、origin、items、truncated、updated_at。`origin=archive` 为智能发现，带 source_id、node_id、source_name、path，alias 为目录显示别名；`origin=custom` 为账号私有收藏集。名称可相同，身份不由名称决定。自定义集在列表与详情中仅返回元信息、`work_count`、`node_count`、`blacklist_count`、`rule`、`rule_state`，`items` 为空；通过 `GET /collections/{collection}/entries?kind=work&limit=50&offset=0` 分页读取成员，省略 kind 可同时读取作品和文件。响应为 `{items,total,limit,offset,collection}`，ETag 使用收藏集当前修订。
 
 已保存多语展示名的归档目录和直接收录的文件条目可返回 `localized_aliases`，使用[节点显示名规则](scanning.md)。
 
-`POST /collections` 接收 `{name,items:[...]}`。成员为 `{id?,kind:"work",work_id}` 或 `{id?,kind:"node",node_id}`，作品和直接资源分别按身份去重。所有直接资源在客户端的内置「单曲」虚拟目录中浏览；不创建索引目录或作品，也不改写原作品归属。作品成员是完整真实作品引用，资料和内容跟随当前作品。存储接口拒绝 node_ids、group_id、format、queue_group；这些仍可用于独立的播放选择器 entries。每集最多 5000 个成员。
+`POST /collections` 接收 `{name,items:[...],rule?}`，初始成员最多 200 条。成员为 `{id?,kind:"work",work_id}` 或 `{id?,kind:"node",node_id}`，作品和直接资源分别按身份去重。所有直接资源在客户端的内置「单曲」虚拟目录中浏览；不创建索引目录或作品，也不改写原作品归属。作品成员是完整真实作品引用，资料和内容跟随当前作品。存储接口拒绝 node_ids、group_id、format、queue_group；这些仍可用于独立的播放选择器 entries。自定义集不设已保存成员总量上限；规则、按条移除及黑名单操作见[自动收藏集与分页成员](playback.md#自动收藏集与分页成员)。
 
-`GET /collections/{collection}` 返回 ETag，成员增加 name、alias、available 及可选 work_revision、cover_ref。已知作品附加 `work`，结构与作品库的 WorkDisplay 相同，使用相同账号资料语言策略。详情不展开作品曲目。客户端按作品库的卡片/列表展示作品，「单曲」使用目录式文件列表或网格，并复用搜索、筛选、排序、多选和文件菜单。`PUT` 完整替换名称和成员；`POST /collections/{collection}/items` 原子追加；`DELETE` 删除账号自己的收藏集。写入要求 If-Match，过期为 412。新引用须有效，已保存失效引用允许保留或移除。成员数组的顺序只用于稳定展示，不承担播放顺序承诺。
+自定义集的 `/entries` 分页结果和归档集的 `GET /collections/{collection}` 详情中，成员增加 name、alias、available 及可选 work_revision、cover_ref。已知作品附加 `work`，结构与作品库的 WorkDisplay 相同，使用相同账号资料语言策略。详情不展开作品曲目。客户端按作品库的卡片/列表展示作品，「单曲」使用目录式文件列表或网格，并复用搜索、筛选、排序、多选和文件菜单。`PATCH /collections/{collection}` 仅重命名；`PUT` 显式完整替换名称和成员；`POST /collections/{collection}/items` 每次原子追加最多 200 条；`DELETE` 删除账号自己的收藏集。写入要求 If-Match，过期为 412。新引用须有效，已保存失效引用允许保留或移除。成员数组的顺序只用于稳定展示，不承担播放顺序承诺。
 
 `GET /collections/{collection}/files` 仅查询直接 `kind=node` 成员，不展开作品、不投影目录或加入未收录资源。支持节点查询的文件和所属作品条件，但拒绝 `parent_id`、`recursive`、`matching_directories`、`kind`；省略可用性时默认 `availability=all`。`q` 搜索收录资源的名称、别名、相对路径和当前标题。普通文件使用当前文件属性；片段使用自己的名称、时长和账户收听状态，其大小为 null，有大小上下限时不匹配片段。其他属性及所属作品条件依据来源文件，修改时间也使用来源文件。排序 `name/modified/size/duration` 和 `sort_order` 默认规则同节点查询，未知值在两个方向均后置。全部筛选和排序先于分页，`limit` 默认 50、范围 1..500，`offset` 默认 0。
 
-响应为 `{items,total,limit,offset,playable_node_ids}`，ETag 使用收藏集当前修订。items 使用节点属性并增加 `collection_entry_id`、`node_id`、`available`，片段附加 `resource_kind=clip`、已知时的 `source_node_id`；`id` 和 `node_id` 都是资源身份，`collection_entry_id` 仅用于移出收藏。不可用引用仍可返回，未知来源字段为空，不能从中绕过片段所属账户或专属权益。`playable_node_ids` 是同一读取快照的完整匹配可播放顺序，包含其他页，可作为现有显式 node_ids 选择器的输入，最多沿用 5000 成员上限；不包含不可用或不可播放的收录。读取不改写成员顺序。自定义收藏集仍按账户隔离，越权返回 404；智能发现只读。移出使用已有完整替换及 If-Match，412 后刷新并核对，不覆盖并发新成员。
+响应为 `{items,total,limit,offset,playable_node_ids}`，ETag 使用收藏集当前修订。items 使用节点属性并增加 `collection_entry_id`、`node_id`、`available`，片段附加 `resource_kind=clip`、已知时的 `source_node_id`；`id` 和 `node_id` 都是资源身份，`collection_entry_id` 仅用于移出收藏。不可用引用仍可返回，未知来源字段为空，不能从中绕过片段所属账户或专属权益。`playable_node_ids` 是同一读取快照的完整匹配可播放顺序，包含其他页，可作为现有显式 node_ids 选择器的输入，读取不受自定义集成员总量限制；用于单次播放或播放列表选择时仍须遵守最多 5000 首曲目的独立限制；不包含不可用或不可播放的收录。读取不改写成员顺序。自定义收藏集仍按账户隔离，越权返回 404；智能发现只读。移出使用 `POST /collections/{collection}/items/remove` 提交最多 200 个 entry_ids，要求 If-Match；412 后刷新并核对，不覆盖并发新成员。
 
 `POST /collections/{collection}/copy` 接收 `{name}`，要求源收藏集当前 If-Match，原子另存为当前账号的自定义收藏集；返回 201、新身份和 ETag。保存当时的成员范围，保留不可用引用及 truncated 提示，后续智能发现更新不改变副本。引用作品的资料和内容仍跟随原作品。归档收藏集禁止直接修改/删除，可以使用此接口另存。其他账号的自定义收藏集不可读取、复制或修改。
 
 目录 `collection=true` 在完整归档发布时更新对应智能发现合集：后代作品作为真实作品引用，其余音视频作为「单曲」文件；排除/忽略子树不纳入。不完整输入保留上一份发现结果，完整结果撤回失效合集。最多收录 5000 项，截取时 truncated=true，另存也只保存这些已列出的成员。移除来源会删除其智能发现合集，并只清理自定义收藏集中属于该来源的引用。
 
-显式 `POST /playback/resolve` 的 collection_id 选择器仍能将当前成员展开为临时播放结果（最多 5000 首，超限失败），但收藏集不保存该结果。用户界面通过作品或「单曲」文件发起播放，队列编排使用播放列表。智能过滤收藏集正文、filter/work_ids 正文及 works 的 collection 查询参数继续拒绝。
+显式 `POST /playback/resolve` 的 collection_id 选择器仍能将当前成员展开为临时播放结果（最多 5000 首，超限失败），但收藏集不保存该结果。用户界面通过作品或「单曲」文件发起播放，队列编排使用播放列表。自动收录使用独立的 rule 字段；旧 filter/work_ids 正文及 works 的 collection 查询参数继续拒绝。
 
 作品资料语言选择和标签/人物目录在写入侧维护。人工修改资料或账户偏好成功后，相关浏览结果立即生效；后台处理任务发布结果时也同步更新。
 

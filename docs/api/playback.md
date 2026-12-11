@@ -200,3 +200,17 @@ Playlist/PlaylistDetail 返回只读 `migration_notes: string[]`，普通列表�
 ### ASMR Online 音质选择
 
 队列项 `audio_quality_selectable` 为 true 时，客户端可为原始播放请求附加 `audio_quality=smooth|quality`。省略时保持原音频；官方客户端的常规播放沿用本地输出设置，仅手机直连保留此来源音质选择。smooth 使用该曲目当前的 `streamLowQualityUrl`，未提供时使用原音频；已完整下载到服务器时始终使用本地原文件。不同音质的字节长度、Content-Type 和 ETag 可不同，Range 相对于所选音频；切换时重新打开流并恢复秒数，不复用旧文件的字节偏移。源站请求失败正常报告，不静默切换为更大的文件。此选项不启用服务器转码，也不改变保存到服务器的文件。网页与 Desktop 仅在当前曲目完整缓冲后预加载下一首；浏览器没有完整缓冲时不提前抢占下载带宽。
+
+## 自动收藏集与分页成员
+
+自定义收藏集不设作品总量上限。`GET /collections` 和自定义集的 `GET /collections/{collection}` 返回元信息、`work_count`、`node_count`、`blacklist_count`、`rule`、`rule_state`，`items` 为空。通过 `GET /collections/{collection}/entries?kind=work&limit=50&offset=0` 分页读取成员，省略 kind 可读取作品和文件；响应含 items/total/limit/offset/collection。归档集继续由整理结果管理。
+
+规则为 `{enabled, include, exclude}`，include/exclude 都是作品筛选参数名到字符串值的对象。包含条件全部满足；每项排除条件命中即排除。数值上下界、发布日期起止、制作人员和职责、关键词和范围分别作为完整条件。排除标签中任一标签命中即排除；可以仅设置排除条件。规则不接受排序、分页、work_ids、group_by、node_id。标题/标签/商品字段按当前账户所选资料匹配，时长使用秒。`POST /collections/rule-count` 接收规则，返回 matched_count；计数包含已经收录和被黑名单排除的作品，不表示本次新增数。
+
+创建时可附 rule；`PUT /collections/{collection}/rule` 保存启用规则后开始分批检查现有作品，停用保留现有成员。新增作品和相关资料变化会触发后台增量检查，只添加、不反向删除。rule_state 为 idle/checking/failed；失败停止该规则，用户重新保存规则可重新检查，未完成不伪装为成功。修改规则或黑名单与自动追加互不覆盖；后台追加不推进用户编辑 revision。
+
+`PATCH /collections/{collection}` 仅重命名。`POST /collections/{collection}/items` 每次追加最多 200 条；`POST /collections/{collection}/items/remove` 接收 entry_ids，最多 200 条。作品移除同时保存本集黑名单，商品号使用平台及标准化编号，无商品号使用作品 ID；同商品号其他本地副本也从本集移除。文件成员只移除引用，不加入作品黑名单。批次事务失败整批回滚，客户端停止后续批次，保留之前已完成批次并报告剩余数量。
+
+`GET /collections/{collection}/blacklist` 分页返回 key/work_id/name/available/work，已不存在的作品保留身份及名称且仍可解除。`POST .../blacklist/remove` 接收 keys（最多 200）；`POST .../blacklist/clear` 接收空对象，每次由服务端选择至多 200 条。解除直接把当前可用的同号作品加回，不要求命中规则；作品不存在则只解除。响应为 removed_count/restored_work_count/unavailable_count/collection。清空操作使用返回的 ETag 继续调用，直到 blacklist_count 为零；遇错停止，不下载全量 ID。所有修改沿用 If-Match，412 不自动覆盖。
+
+复制同时复制成员、规则、启用状态和黑名单，副本独立。个人成员、规则、黑名单按账户隔离，其他账户访问返回 404。现有整份 PUT 为显式替换接口；新版客户端使用分页和按条增删，不以整份 PUT 更新局部成员。收藏集容量与单次播放队列 5000 首曲目限制互相独立。

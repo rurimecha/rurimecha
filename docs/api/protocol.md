@@ -8,7 +8,7 @@
 Authorization: Bearer <access-token>
 ```
 
-令牌是 `POST /auth/login` 返回的不透明会话凭据，不是 JWT，有效期 30 天。支持管理员和普通成员；管理操作要求管理员角色，普通成员可浏览播放并维护自己的个人资料，详见[账号权限](accounts.md#权限)。游客权限单独受限。登出或撤销后立即失效；修改密码撤销该账号的全部会话。不要放入 URL、日志或客户端报错内容。首次登录及管理接口见 [账户与会话](accounts.md)。前端通过独立能力判断使用功能：
+令牌是 `POST /auth/login` 返回的不透明会话凭据，不是 JWT；Android 会话无固定到期时间，其他会话有效期 30 天。支持管理员和普通成员；管理操作要求管理员角色，普通成员可浏览播放并维护自己的个人资料，详见[账号权限](accounts.md#权限)。游客权限单独受限。登出或撤销后立即失效；修改密码撤销该账号的全部会话。不要放入 URL、日志或客户端报错内容。首次登录及管理接口见 [账户与会话](accounts.md)。前端通过独立能力判断使用功能，管理员响应示例：
 
 ```json
 {
@@ -21,11 +21,11 @@ Authorization: Bearer <access-token>
 }
 ```
 
-示例只列部分能力；实际以 `/info` 返回的完整列表为准。正式包可返回整数 `build_number`。可选 `deployment_type` 取值为 `linux-systemd`、`linux-manual`、`windows` 或 `container`；未知时省略，客户端可提供官方发行说明。
+示例只列部分能力；实际以 `/info` 返回的完整列表为准。`version` 和正式包可返回的整数 `build_number` 仅管理员或本机媒体库所有者可读取；普通成员和游客响应省略这两个字段，仍返回 `api_version`、`capabilities`、`os` 和 `arch` 以供客户端核对兼容性。可选 `deployment_type` 取值为 `linux-systemd`、`linux-manual`、`windows` 或 `container`；未知时省略，客户端可提供官方发行说明。
 
 `GET /health` 正常返回 `200 {"status":"ok"}`；必要子系统不可用返回 503。`GET /info` 需要认证。
 
-`GET /updates/latest` 供管理员和已登录成员主动检查服务器更新，无查询或请求体。服务端从官方 GitHub 最新正式发行检查同一发布的版本、构建号、平台附件及校验清单。返回 `{"status":"current"}`、`{"status":"no_asset","version":"…"}`，或 `{"status":"available","version":"…","build_number":52,"asset_name":"…"}`。读取或校验失败返回 502 `update_check_failed`。该接口不下载或运行安装程序。
+`GET /updates/latest` 仅供管理员主动检查服务器更新，无查询或请求体；普通成员和游客返回 403 `forbidden`，不会向外请求发行信息。服务端从官方 GitHub 最新正式发行检查同一发布的版本、构建号、平台附件及校验清单。返回 `{"status":"current"}`、`{"status":"no_asset","version":"…"}`，或 `{"status":"available","version":"…","build_number":52,"asset_name":"…"}`。读取或校验失败返回 502 `update_check_failed`。该接口不下载或运行安装程序。
 
 第三方网页跨域调用时，部署者须明确允许该页面 Origin。跨域 API 使用 Bearer，不开放 Cookie credentials；同源网页的全部 API、图片和媒体使用登录设置的 HttpOnly 会话 Cookie，写请求必须校验同源 Origin/Referer（详见 accounts.md）；允许 Authorization、Content-Type、If-Match，请读取服务暴露的 ETag、X-Request-ID、Location。未知 Origin 返回 403；浏览器预检无需令牌。原生客户端无须人为添加 Origin。反向代理需保留认证和来源信息。HTTPS 入口连接 HTTP 上游时，须在网络设置中配置可信代理，并由代理传递外部协议、主机和客户端 IP；配置要求见[反代教程](../USAGE.md#通过-nginx-访问-ruri)。
 
