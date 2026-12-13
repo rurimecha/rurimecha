@@ -25,7 +25,7 @@ Authorization: Bearer <access-token>
 
 `GET /health` 正常返回 `200 {"status":"ok"}`；必要子系统不可用返回 503。`GET /info` 需要认证。
 
-`GET /updates/latest` 仅供管理员主动检查服务器更新，无查询或请求体；普通成员和游客返回 403 `forbidden`，不会向外请求发行信息。服务端从官方 GitHub 最新正式发行检查同一发布的版本、构建号、平台附件及校验清单。返回 `{"status":"current"}`、`{"status":"no_asset","version":"…"}`，或 `{"status":"available","version":"…","build_number":52,"asset_name":"…"}`。读取或校验失败返回 502 `update_check_failed`。该接口不下载或运行安装程序。
+`GET /updates/latest` 仅供管理员检查服务器更新，无查询或请求体；普通成员和游客返回 403 `forbidden`，不会向外请求发行信息。服务端从官方 GitHub 最新正式发行检查同一发布的版本、构建号、平台附件及校验清单。返回 `{"status":"current"}`、`{"status":"no_asset","version":"…"}`，或 `{"status":"available","version":"…","build_number":52,"asset_name":"…"}`。读取或校验失败返回 502 `update_check_failed`。该接口不下载或运行安装程序。正式版允许自动检查时，管理员的 `GET /info` 在 `capabilities` 中返回 `updates.startup`。桌面和网页客户端可在启动并确认管理员身份后调用一次，失败时保持静默。关闭自动检查不影响手动检查。Linux 按 amd64 或 arm64 选择对应附件。
 
 第三方网页跨域调用时，部署者须明确允许该页面 Origin。跨域 API 使用 Bearer，不开放 Cookie credentials；同源网页的全部 API、图片和媒体使用登录设置的 HttpOnly 会话 Cookie，写请求必须校验同源 Origin/Referer（详见 accounts.md）；允许 Authorization、Content-Type、If-Match，请读取服务暴露的 ETag、X-Request-ID、Location。未知 Origin 返回 403；浏览器预检无需令牌。原生客户端无须人为添加 Origin。反向代理需保留认证和来源信息。HTTPS 入口连接 HTTP 上游时，须在网络设置中配置可信代理，并由代理传递外部协议、主机和客户端 IP；配置要求见[反代教程](../USAGE.md#通过-nginx-访问-ruri)。
 

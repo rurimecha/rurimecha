@@ -2,7 +2,7 @@
 
 这些接口需要当前账户会话；Web 使用同源 Cookie，Android/外部客户端使用 Bearer。身份由认证确定，不接受请求体指定账户。进度、收藏集和播放列表独立。
 
-- `GET /listening/recent?limit=50&offset=0`：当前账户最近进度，按更新时间倒序、节点 ID 排序，返回 `items/total/limit/offset`；条目含原始 name 与当前显示 alias（无别名为空）。
+- `GET /listening/recent?limit=50&offset=0`：当前账户最近进度，按更新时间倒序、节点 ID 排序，返回 `items/total/limit/offset`；条目含原始 name 与当前显示 alias（无别名为空）。可选的 `work_title` 为当前有效归属作品的标题，优先原始语言。珍藏片段按原文件查找作品，仍用片段 ID 和片段内进度。没有作品或可用标题时省略该字段。
 - `GET /listening/progress/{node}`：返回 node_id、name、alias、position_seconds、completed、revision、updated_at；没有记录的已索引普通文件返回位置 0、完成 false、修订从返回值读取，删除后不会重置为 1。单项响应 name/alias 可为空，列表包含索引名称。
 
 最近收听条目和已索引普通文件的单项进度可附带 `localized_aliases`，使用[节点显示名规则](scanning.md)。

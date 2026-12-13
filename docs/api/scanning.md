@@ -55,7 +55,7 @@ kikoeru 兼容来源使用 `{"name":"远端音声","kind":"kikoeru_compatible","
 
 单文件与作品任务共用最多两个同时保存名额，选中文件有重叠或名额已满时返回 409 `download_busy`；没有配置目录返回 `download_folder_required`，已有文件均仍须确认覆盖或跳过。任务由服务端执行，关闭窗口不会取消；原取消接口也可停止作品任务。停止或服务重启后标为 interrupted，再次提交原选择时重新确认冲突，未完成文件可尝试续传。任务详情与选择记录保留 48 小时，文件不随记录清理。作品树与批量开始均要求管理员，匿名返回 401，普通成员和游客返回 403。
 
-配置下载目录后，可对已入库文件启动服务器保存。下载使用来源支持的 Range 续传；未完成文件不进入播放和本地扫描。Number178 来源若只返回播放列表而没有原文件，该作品入库返回 422，不把播放列表当作音频保存。按实际新目录路径找到的文件默认优先用于播放和 WebDAV；不同或未知版本保留本地优先并向客户端提供状态，可单次指定服务器版本；找不到本地文件才从来源读取。来源移除不删除下载目录中的文件。若另把下载目录加入本地来源，它按独立本地来源扫描，可使用普通本地媒体探测；kikoeru 来源的持久媒体资料仍来自 API；播放时为视频画质协商做临时探测，不写回媒体资料，详见 playback.md。
+配置下载目录后，可对已入库文件启动服务器保存。下载使用来源支持的 Range 续传；未完成文件不进入播放和本地扫描。Number178 来源若只返回播放列表而没有原文件，该作品入库返回 422，不把播放列表当作音频保存。按实际新目录路径找到的文件默认优先用于播放和 WebDAV；不同或未知版本保留本地优先并向客户端提供状态，可单次指定服务器版本；找不到本地文件才从来源读取。来源移除不删除下载目录中的文件。完整本地文件的持久媒体信息通过本地探测取得，未下载文件使用来源 API 提供的信息；播放时的临时探测不写回媒体资料，详见 playback.md。
 
 `GET /nodes/{node}/remote-download` 返回与作品相同的树结构；目录含完整实际子树，不按作品归属过滤。树节点还提供 source_id、relative_path、version_status(same/different/unknown)。saved 按真实目录文件检查，独立于任务历史；手动放入的文件仍优先本地，但无版本标记时为 unknown。普通节点与播放项提供 instance_id/source_id/relative_path/version/saved/version_status；读取 stream/image/preview/字幕可传 version=server，仅当前读取跳过本地副本。
 
@@ -238,7 +238,7 @@ mark_missing=true 只核对被扫描子树的缺失，兄弟节点不改变 pres
 
 ## 真实删除与任务记录
 
-管理员 `DELETE /nodes/{node}/media` 同步删除实际文件或递归目录，并移除该子树索引；目录实际未入库内容也删除。客户端须再次确认。兼容来源只删本地文件并撤销本地观察，远端仍存在时保留节点并恢复远端读取；不删上游，不移除来源；作品删除仍为排除。部分删除失败返回错误并保留索引供重试。成功返回 {"deleted":true}。`DELETE /remote-download-jobs/{job}` 仅删已停止任务和输入记录，不删除文件；运行任务先取消。 Android 本机文档删除缺少文件夹读写授权时返回 403 `folder_permission`，重新选择该文件夹并授予读写权限后可重试；失败不移除索引。
+管理员 `DELETE /nodes/{node}/media` 同步删除实际文件或递归目录，并移除该子树索引；目录实际未入库内容也删除。客户端须再次确认。兼容来源与本地目录一致：删除对应本地文件及整个索引子树（包括远程/本地观察和文件读取地址），不保留远端读取入口；作品根目录被删除时一并移除对应作品和入库快照。不向上游发送删除，不移除来源，也不新增排除；显式重新入库可以重新获取上游仍存在的文件。作品删除接口仍为排除。部分删除失败返回错误并保留索引供重试。成功返回 {"deleted":true}。`DELETE /remote-download-jobs/{job}` 仅删已停止任务和输入记录，不删除文件；运行任务先取消。 Android 本机文档删除缺少文件夹读写授权时返回 403 `folder_permission`，重新选择该文件夹并授予读写权限后可重试；失败不移除索引。
 
 `GET /remote-download-jobs?limit=50&offset=0` 返回 `{items:[RemoteDownloadJob],total}`，包括作品、目录和单文件保存任务，不限某个来源。按 created_at 降序、相同时 id 降序排列，limit 为 1..500（默认50），offset 非负（默认0）；计数与当前页取自同一只读快照。items 与单任务 GET 使用同一 DTO；其中 items[].items[].name 是原文件的完整来源相对路径。服务器仅管理员可查询及管理这些任务，Android 本机库管理本机任务。删除任务记录的用户入口统一在后台任务页；物理文件和目录删除仍从目录浏览操作。
 
@@ -256,6 +256,8 @@ mark_missing=true 只核对被扫描子树的缺失，兄弟节点不改变 pres
 The operation enumerates the configured download directories of already imported works and combines their local observations with saved remote observations, using one stable source-relative node identity. Same-path local files take precedence; same-path directories merge. A local file shadows a remote directory and its subtree. Complete local enumeration can withdraw only local observations; upstream refresh withdraws only remote observations. Partial enumeration, cancellation and permission errors do not prove missing files. Local refresh does not contact the remote site.
 
 Real local subtitle and attachment files appear in work resources and read-only DAV. Application-only subtitle tracks are not DAV files. Temporary internal files and symlinks are excluded. File access and visibility follow the source's existing account rules. Only administrators can refresh. Local media extraction reuses available local observations; unavailable tools or individual file failures do not fail an otherwise successful refresh. Task details retain extraction results.
+
+Finishing a compatible-source download starts the same local-refresh workflow with media extraction enabled, independently of scheduled source automation. This background workflow does not mark other local files missing or fetch upstream metadata. Download success means the selected files have been saved; local duration becomes available after extraction finishes. Media extraction failures do not reverse successful file saves. Clients can follow the source's workflow in `/library-jobs` and resolve playback items again after completion. Existing downloads with stale media information can use `POST /sources/{source}/local-refresh` without downloading again.
 
 Android uses its selected download destination or app download directory without registering a new local source. Existing independently registered download sources remain untouched. Changing destinations withdraws the previous local projection without deleting files.
 

@@ -156,9 +156,9 @@ Linux、Windows 的 amd64/arm64 支持自动安装 Hy-MT3；Android ARM64 支持
 
 `POST /nodes/{node}/transcript-drafts` 接受现有轨道 `track` 和读取编辑器时取得的 `revision`，返回独立草稿、`201`、`Location` 和草稿 ETag。保留原文与现有时间，轨道修订变化返回 `412`。已有草稿可直接翻译。
 
-`POST /transcript-drafts/{draft}/translations` 使用草稿 `If-Match` 和目标语言 `target_language`，可选 `cue_ids`、`replace`、`request_key`、`model`、`use_glossary`、`glossary_selection` 和 `preview_revision`。默认处理未锁定、尚无目标译文的内容。响应 `202`、提案和 `Location`。通过 `GET /transcript-drafts/{draft}/proposals` 查询历史，使用 `GET /transcript-proposals/{proposal}` 轮询提案。可发出 `POST .../cancel` 请求停止，或 `POST .../resume` 在草稿和原模型设置仍匹配时继续剩余批次；不会改用新默认模型。需要其他模型时，创建新翻译提案。
+`POST /transcript-drafts/{draft}/translations` 使用草稿 `If-Match` 和目标语言 `target_language`，可选 `cue_ids`、`replace`、`request_key`、`model`、`use_glossary`、`glossary_selection` 和 `preview_revision`。预览和创建均拒绝与原文相同的目标语言。默认处理未锁定、尚无目标译文或目标译文待复核的内容。指定的条目必须存在且未锁定，最多 5000 个不同 ID。每批至多 24 个翻译单元、8192 字节原文。仅将本次处理范围内的前一单元作为下一批背景，按字幕语境翻译并核对占位符。响应 `202`、提案和 `Location`。通过 `GET /transcript-drafts/{draft}/proposals` 查询历史，使用 `GET /transcript-proposals/{proposal}` 轮询提案。可发出 `POST .../cancel` 请求停止，或 `POST .../resume` 在草稿和原模型设置仍匹配时继续剩余批次；不会改用新默认模型。需要其他模型时，创建新翻译提案。
 
-用户核对后调用 `POST /transcript-proposals/{proposal}/apply`，提交目标草稿 `If-Match`。原文、时间和其他语言保留。采用后的稿件可按 [台本编辑和保存](subtitle-editing.md) 导出或另存译文、双语版本。
+用户核对后调用 `POST /transcript-proposals/{proposal}/apply`，提交目标草稿 `If-Match`。原文、时间和其他语言保留。若一个条目拆成多个单元，仅全部单元都有结果时可采用该条。模型结果无效或被截断时，提案的 `error` 分别为 `invalid_model_output` 或 `model_output_truncated`。例如一条字幕有两个单元而只返回第一个时，可先继续翻译，不能把这半条写入草稿。采用后的稿件可按 [台本编辑和保存](subtitle-editing.md) 导出或另存译文、双语版本。
 
 ## 目录和作品名称批量翻译
 
@@ -175,15 +175,15 @@ Linux、Windows 的 amd64/arm64 支持自动安装 Hy-MT3；Android ARM64 支持
 
 ## 从音频或视频生成字幕草稿
 
-字幕草稿生成需要管理员会话及有效 AI 授权，并要求 `GET /info` 返回 `agent.subtitle_generation`。本地识别模型需先安装并通过加载检查；线上识别模型须在供应商模型中配置并启用。目录为空时引导管理员安装或配置模型。仅处理 Ruri 可在本地读取的音频或含音频的视频，在线视频等媒体需先下载。选择外部 AI 网关时，选中的媒体音频会发送到该网关；选择线上 ASR 时，所需片段还会发送给所选供应商，包括使用内置网关的情况。提交前显示媒体、网关和线上供应商；在任务内开始识别、重试和换模型时也保留发送说明。仅分割不向 ASR 供应商发送音频。
+字幕草稿生成需要管理员会话及有效 AI 授权，并要求 `GET /info` 返回 `agent.subtitle_generation`。本地识别模型需先安装并通过加载检查；线上识别模型须在供应商模型中配置并启用。目录为空时引导管理员安装或配置模型。可处理本地音视频和已索引的兼容来源音视频，需有可读取的音轨。选择外部 AI 网关时，选中的媒体音频会发送到该网关；选择线上 ASR 时，所需片段还会发送给所选供应商，包括使用内置网关的情况。提交前显示媒体、网关和线上供应商；在任务内开始识别、重试和换模型时也保留发送说明。仅分割不向 ASR 供应商发送音频。
 
 - `GET /subtitle-generation/options` 返回当前网关的 `asr_models`、`vad_models` 及 `default_asr`、`default_vad`。模型项含 `id`、`label` 和可选 `description`，说明适用音频和草稿语言。另返回 `gateway_mode`（`local` / `remote`）和 `gateway_label`（外部网关的主机与端口，本机为空），供提交前显示处理位置。返回的字符串 `settings_revision` 应随创建请求回传；设置变化返回 `audio_configuration_changed`，重新读取选项并确认处理位置后再提交，原请求不会发送音频。
-- `POST /subtitle-generation/preview` 接受一组 `node_ids`，或一个 `work_id` 及可选的 `group_id`、`format`。作品默认按当前账号的播放选择挑选一组与一种格式。返回 `items`，各项含 `node_id`、`label`、`kind` 及已知的 `duration`（秒）。 包含已索引的本地音视频与兼容来源媒体；远程媒体优先使用完整下载副本，否则通过来源受控读取在线音频，无需额外本地来源。预览只核对节点，不保证后续上游读取成功；来源不可用时该项失败，可手动重试。`job` 返回当前账户与预览文件重叠的最新 queued/running 任务或 null，客户端再次进入时直接打开已有任务；其他账户的任务不可见。
-- `POST /subtitle-generation/jobs` 接受最多 200 个 `node_ids`，可选 `asr_model` 和 `use_vad`。启用 VAD 时可传 `vad_model` 和 `skip_no_speech`。未指定模型时使用已就绪的网关默认值，无需指定音频语言。海南鸡 v2 生成的中文正文直接进入 `zh` 草稿。关闭 VAD 保留全部音频；开启 VAD 且不跳过时优先在停顿切分并保留全部音频；开启跳过时只识别语音区间，字幕时间仍对应原媒体。响应为 `202`，包含任务数据和 `Location`。同一账号、同一 `request_key` 与相同输入返回原任务，使用相同键提交不同输入返回 `409`。
+- `POST /subtitle-generation/preview` 接受一组 `node_ids`，或一个 `work_id` 及可选的 `group_id`、`format`。作品默认按当前账号的播放选择挑选一组与一种格式。返回 `items`，各项含 `node_id`、`label`、`kind` 及已知的 `duration`（秒）。 包含已索引的本地音视频与兼容来源媒体；远程媒体优先使用完整下载副本，否则通过来源受控读取在线音频，无需额外本地来源。预览只核对节点，不保证后续上游读取成功；来源不可用时该项失败，可手动重试。`job` 返回当前账户与预览文件重叠的最新 queued、running、segmented、interrupted、partial 或 failed 任务或 null。客户端直接打开仍在处理或等待确认的任务，失败、中断或部分完成时可选择继续原任务或重新配置；其他账户的任务不可见。
+- `POST /subtitle-generation/jobs` 接受最多 200 个 `node_ids`，可选 `asr_model` 和 `use_vad`。启用 VAD 时可传 `vad_model` 和 `skip_no_speech`。未指定模型时使用已就绪的网关默认值，无需指定音频语言。海南鸡 v2 生成的中文正文直接进入 `zh` 草稿。关闭 VAD 保留全部音频；开启 VAD 且不跳过时优先在停顿切分并保留全部音频；开启跳过时只识别检测出的语音区间。相邻区间的拼接静音不超过原间隔和 650 毫秒，字幕按原媒体时间排序。线上模型只返回逐词时间时，按句末、停顿和长度组合字幕，使用首尾词原始时间。响应为 `202`，包含任务数据和 `Location`。同一账号、同一 `request_key` 与相同输入返回原任务，使用相同键提交不同输入返回 `409`。
 - `GET /subtitle-generation/jobs` 按创建时间倒序返回当前账号的 `items`、`total`、`limit`、`offset`，默认 `limit=50`，上限 500。`GET /subtitle-generation/jobs/{job}` 查询具体任务。其他账号的任务返回 `404`。
-- 任务含 `id`、`state`、`created_at` 和子项 `items`。子项状态为 `queued`、`running`、`succeeded`、`no_speech`、`failed`、`interrupted` 或 `canceled`，并可含 `draft_id` 或 `error_code`。运行项的 `segments_done` / `segments_total` 在总量已知时报告识别进度，只读已有快照，不发起网关请求。任务另有 `partial`，表示同一批次既有已完成项又有失败项。单个文件识别全部成功且有字幕条目后才生成草稿，成功项可独立打开草稿。所有文件都无字幕条目时任务为 `no_speech`。
+- 任务含 `id`、`state`、`created_at` 和子项 `items`。子项状态为 `queued`、`running`、`segmented`、`succeeded`、`no_speech`、`failed`、`partial`、`interrupted` 或 `canceled`，并可含 `draft_id` 或 `error_code`。运行项的 `segments_done` / `segments_total` 在总量已知时报告识别进度，只读已有快照，不发起网关请求。任务另有 `partial`，表示同一批次既有已完成项又有失败项。单个文件识别全部成功且有字幕条目后才生成草稿，成功项可独立打开草稿。所有文件都无字幕条目时任务为 `no_speech`。
 - `POST /subtitle-generation/jobs/{job}/retry` 重新处理失败与中断项，返回 `202`，保留已完成项的草稿。媒体或网关设置变化时按错误提示重新发起任务。`POST /subtitle-generation/jobs/{job}/cancel` 返回 `200`，停止未完成项并保留已有草稿。
-- 生成后仍用现有台本草稿入口检查、编辑、发起翻译和保存字幕。未确定片段不覆盖其他片段一致的已知语言；已知语言冲突或全部未确定时，保留 `language=und` 的完整草稿，需在客户端选择原文语言后保存、翻译或导出。识别有正文但起止时间相等的条目归入相邻有效条目，保留文字顺序及有效时间；没有任何有效时间的结果仍拒绝，不伪报无语音。见[台本编辑](subtitle-editing.md)。
+- 生成后仍用现有台本草稿入口检查、编辑、发起翻译和保存字幕。未确定片段不覆盖其他片段一致的已知语言；已知语言冲突或全部未确定时，保留 `language=und` 的完整草稿，需在客户端选择原文语言后保存、翻译或导出。本地识别有正文但起止时间相等的条目归入相邻有效条目，保留文字顺序及有效时间；没有任何有效时间的结果仍拒绝，不伪报无语音。见[台本编辑](subtitle-editing.md)。
 
 ## 保留资料与旧音频能力
 

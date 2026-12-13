@@ -126,7 +126,7 @@
           "system"
         ],
         "summary": "Check the latest official server release",
-        "description": "Checks the production GitHub release for the running server platform and architecture. Requires an administrator session. Members and guests receive 403 without making an external release request. Performs no installation. Build numbers and platform assets are verified against metadata from the same release.",
+        "description": "Checks the production GitHub release for the running server platform and architecture, including Linux amd64 and arm64. Desktop and web clients may check automatically once at startup if /info advertises updates.startup. Requires an administrator session. Members and guests receive 403 without making an external release request. Performs no installation. Build numbers and platform assets are verified against metadata from the same release.",
         "responses": {
           "200": {
             "description": "Check completed",
@@ -28140,7 +28140,7 @@
       "delete": {
         "operationId": "deleteMedia",
         "summary": "Delete real file or complete directory subtree",
-        "description": "Administrator only on server. Requires a separate client confirmation. Deletes actual bytes including unindexed descendants and removes indexed subtree. Compatible sources remove local downloads/index only; upstream services are never changed. Work deletion remains exclusion. Partial filesystem failure is reported and index retained for retry.",
+        "description": "Administrator only on server. Requires a separate client confirmation. Deletes actual bytes including unindexed descendants and removes the indexed subtree. Compatible sources delete saved local files and the entire indexed subtree, including remote observations and read addresses, just like local directories; deleting a work root also removes its work and imported snapshot. Upstream services and the source itself are never changed. No exclusion is created; an explicit re-import can restore files still on the upstream. Work deletion remains exclusion. Partial filesystem failure is reported and index retained for retry.",
         "parameters": [
           {
             "name": "node",
@@ -44167,6 +44167,10 @@
           "node_id": {
             "type": "string"
           },
+          "work_title": {
+            "type": "string",
+            "description": "Current work title for recent listening entries, resolved through the source file for clips. Omitted when unavailable."
+          },
           "position_seconds": {
             "type": "number",
             "minimum": 0,
@@ -46342,7 +46346,7 @@
                 "$ref": "#/components/schemas/SubtitleGenerationJob"
               }
             ],
-            "description": "Newest queued/running job owned by the current account overlapping previewed media, or null. Reopen this job instead of creating a duplicate."
+            "description": "Newest overlapping job for this account in queued, running, segmented, interrupted, partial or failed state, or null. Reopen an active job. For a failed or interrupted job, offer resume or a separate new job."
           }
         }
       },
@@ -46404,7 +46408,7 @@
           "skip_no_speech": {
             "type": "boolean",
             "default": false,
-            "description": "Only applies when use_vad is true."
+            "description": "Requires use_vad. Process only detected ranges. The draft uses original media times, including after a manual insertion."
           },
           "request_key": {
             "type": "string",
@@ -46507,7 +46511,8 @@
               "no_speech",
               "canceled",
               "interrupted",
-              "segmented"
+              "segmented",
+              "partial"
             ]
           },
           "draft_id": {
@@ -46515,15 +46520,7 @@
           },
           "error_code": {
             "type": "string",
-            "enum": [
-              "source_changed",
-              "media_unavailable",
-              "recognition_failed",
-              "invalid_recognition",
-              "draft_failed",
-              "configuration_changed",
-              "interrupted"
-            ]
+            "description": "Stable failure code for media, splitting, recognition or saving. May carry the first failed segment code, such as upstream_rate_limited or invalid_recognition."
           },
           "segments_done": {
             "type": "integer",
@@ -46531,7 +46528,7 @@
           },
           "segments_total": {
             "type": "integer",
-            "description": "Known total recognition segments in the current file. Omitted until segmentation completes."
+            "description": "Number of currently known segments. Can grow until segmentation_complete is true."
           },
           "duration": {
             "type": "number",
@@ -50093,10 +50090,15 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "maxItems": 5000,
+            "uniqueItems": true,
+            "description": "Select existing unlocked cues. An empty or omitted list covers the full draft. The target must differ from the confirmed source language."
           },
           "replace": {
-            "type": "boolean"
+            "type": "boolean",
+            "default": false,
+            "description": "By default, translate missing entries and those marked for review. True also includes existing translations. Locked cues are protected."
           },
           "model": {
             "type": "string",
@@ -50238,7 +50240,8 @@
             "type": "integer"
           },
           "error": {
-            "type": "string"
+            "type": "string",
+            "description": "Translation output failures include invalid_model_output and model_output_truncated. Keep completed entries when retrying."
           },
           "created_at": {
             "type": "string",
