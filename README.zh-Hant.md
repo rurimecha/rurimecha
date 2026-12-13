@@ -1,3 +1,5 @@
+**[▶ 嗶哩嗶哩｜專為 ASMR 和同人音聲打造！Ruri 音聲管理與播放工具介紹](https://www.bilibili.com/video/BV1xSC2zqEv4/)**
+
 # Rurimecha · 你的私人 ASMR 與同人音聲作品庫
 
 [简体中文](README.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [English](README.en.md)
@@ -8,11 +10,13 @@
 
 [線上示範](https://asmr.rurimecha.top/) · [下載正式版](https://github.com/rurimecha/rurimecha/releases/latest) · [官網與使用指南](https://rurimecha.top/zh-hant/) · [安裝與使用手冊](docs/i18n/zh-Hant/USAGE.md) · [功能一覽](docs/i18n/zh-Hant/FEATURES.md)
 
-> **目前正式版：** `v0.3.4`（`0.3.4+65`）。本頁截圖擷取自與本版本功能一致的開發執行環境，使用架空模擬作品資料。使用 Android 連線伺服器時，請將手機應用程式與伺服器同步更新至相同版本。
+> **目前正式版** [v0.3.6](https://github.com/rurimecha/rurimecha/releases/tag/v0.3.6) · `0.3.6+68`
+>
+> 使用 Android 連線至伺服器時，請將手機應用程式和伺服器更新至相同版本。
 
 想先體驗介面與播放，可開啟[線上示範站](https://asmr.rurimecha.top/)並在登入頁選擇「訪客體驗」（訪客不會儲存收藏與收聽進度）。Ruri 不提供音聲作品，請加入自己擁有的媒體檔案。
 
-![Ruri 作品庫（同功能快照開發執行與架空模擬作品截圖），顯示封面、聲優、標籤與底部播放列](docs/screenshots/library.webp)
+![Ruri 作品庫範例，顯示封面、聲優、標籤與底部播放列](docs/screenshots/library.webp)
 
 **快速入口：** [Windows 安裝](docs/i18n/zh-Hant/USAGE.md) · [Linux / Docker 安裝](docs/i18n/zh-Hant/USAGE.md) · [Android 收聽](docs/i18n/zh-Hant/USAGE.md)
 
@@ -52,7 +56,7 @@ Ruri 僅供個人非商業使用，基礎整理與日常收聽無需產品授權
 | --- | --- | --- |
 | **Windows x64 電腦** | 下載 `.msi` 安裝檔連按兩下安裝（無需命令列），從開始功能表開啟 **Rurimecha** | [使用手冊](docs/i18n/zh-Hant/USAGE.md) |
 | **Linux x86-64 / ARM64 電腦或 NAS** | x86-64 選 `amd64`，ARM64 選 `arm64`，解壓後執行 `sudo ./install.sh`（需 systemd 與 glibc 2.35+） | [使用手冊](docs/i18n/zh-Hant/USAGE.md) |
-| **Docker（x86-64 / ARM64 NAS 或主機）** | 下載 `compose.yaml`，於 `.env` 填寫映像版本與媒體路徑後執行 `docker compose up -d` | [使用手冊](docs/i18n/zh-Hant/USAGE.md) |
+| **Docker（x86-64 / ARM64 NAS 或主機）** | 下載 [`compose.yaml`](https://raw.githubusercontent.com/rurimecha/rurimecha/main/packaging/docker/compose.yaml)，於 `.env` 填寫映像版本與媒體路徑後執行 `docker compose up -d` | [使用手冊](docs/i18n/zh-Hant/USAGE.md) |
 | **Android 手機** | 安裝對應架構 `.apk`（主流手機選 `arm64-v8a`），可直接使用「本機媒體庫」或「連線伺服器」 | [使用手冊](docs/i18n/zh-Hant/USAGE.md) |
 
 ### 2. 首次設定管理員密碼（僅伺服器）
@@ -70,13 +74,15 @@ Ruri 僅供個人非商業使用，基礎整理與日常收聽無需產品授權
 - Ruri 會在背景掃描並整理目錄，可在「背景工作」查看進度與結果；若出現異常，檢查目錄路徑或讀取權限後可再次執行。
 - 完成後，從「目錄」或「作品庫」開啟任一作品即可播放。
 
-> **區域網路存取與更新：** Docker 範例預設僅限主機本機存取；讓手機或其他電腦連線需同時設定連接埠對應與 Ruri 的「區域網路範圍」（手機上的 `127.0.0.1` 指手機自身）。日常在「我的 > 帳戶與登入裝置 > 版本與更新」檢查更新，Windows 與 Android 支援應用程式內下載安裝。
+**區域網路存取**  Docker 範例預設僅允許主機本機存取。若要從手機或其他電腦連線，請同時設定連接埠對應和 Ruri 的「區域網路範圍」。手機上的 `127.0.0.1` 指手機本身。
+
+**檢查更新**  Android 啟動時會檢查應用程式更新。Windows 和網頁版會在管理員登入或恢復登入後檢查更新。發現新版時，按「查看更新」選擇安裝方式，安裝套件不會自動下載。若使用舊版或已關閉自動檢查，可在「我的 → 版本與更新」中按「檢查更新」。
 
 ---
 
 ## 介面預覽
 
-以下截圖擷取自與目前正式版功能一致的開發執行環境，其中的作品、封面、靜音音訊與台本皆為架空示範資料。
+以下截圖使用虛構作品、自製封面、靜音音訊和範例台本。
 
 ### 目錄瀏覽：保留音效版、無音效版與特典原有層級
 

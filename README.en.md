@@ -1,3 +1,5 @@
+**[▶ Watch on Bilibili · How to organize and play ASMR and doujin audio with Ruri (in Chinese)](https://www.bilibili.com/video/BV1xSC2zqEv4/)**
+
 # Rurimecha · Your Private ASMR & Doujin Audio Library
 
 [简体中文](README.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [English](README.en.md)
@@ -8,11 +10,13 @@
 
 [Live Demo](https://asmr.rurimecha.top/) · [Download Stable](https://github.com/rurimecha/rurimecha/releases/latest) · [Website & Guide](https://rurimecha.top/en/) · [Installation & Usage](docs/i18n/en/USAGE.md) · [Full Feature List](docs/i18n/en/FEATURES.md)
 
-> **Current stable release:** `v0.3.4` (`0.3.4+65`). Screenshots on this page are captured from a development run matching this release's feature snapshot, using fictional sample works. When using Android with a server, update both the app and server to the same version.
+> **Current stable release** [v0.3.6](https://github.com/rurimecha/rurimecha/releases/tag/v0.3.6) · `0.3.6+68`
+>
+> If you connect to a server from Android, update the app and server to the same version.
 
 Want to explore first? Open the [live demo](https://asmr.rurimecha.top/) and choose **Guest access** on the sign-in screen (guest favorites and progress are not saved). Ruri does not provide audio works—add media you own.
 
-![Ruri work library screenshot from a development run matching this release snapshot with fictional sample works, showing covers, voice actors, tags, and the bottom playback bar](docs/screenshots/library.webp)
+![Ruri library showing sample covers, voice actors, tags, and the playback bar](docs/screenshots/library.webp)
 
 **Quick links:** [Windows Setup](docs/i18n/en/USAGE.md) · [Linux / Docker Setup](docs/i18n/en/USAGE.md) · [Android Listening](docs/i18n/en/USAGE.md)
 
@@ -52,7 +56,7 @@ Ruri is for personal, non-commercial use. Everyday organization and playback wor
 | --- | --- | --- |
 | **Windows x64 PC** | Double-click the `.msi` installer (no command line needed), then open **Rurimecha** from Start | [User Guide](docs/i18n/en/USAGE.md) |
 | **Linux x86-64 / ARM64 PC or NAS** | Extract `amd64` or `arm64` and run `sudo ./install.sh` (requires systemd & glibc 2.35+) | [User Guide](docs/i18n/en/USAGE.md) |
-| **Docker (x86-64 / ARM64 NAS or host)** | Download `compose.yaml`, set image version and media path in `.env`, then run `docker compose up -d` | [User Guide](docs/i18n/en/USAGE.md) |
+| **Docker (x86-64 / ARM64 NAS or host)** | Download [`compose.yaml`](https://raw.githubusercontent.com/rurimecha/rurimecha/main/packaging/docker/compose.yaml), set image version and media path in `.env`, then run `docker compose up -d` | [User Guide](docs/i18n/en/USAGE.md) |
 | **Android phone** | Install the matching `.apk` (most phones use `arm64-v8a`), then open **Local library** or **Connect to server** | [User Guide](docs/i18n/en/USAGE.md) |
 
 ### 2. Set Your Administrator Password (Server Only)
@@ -70,13 +74,15 @@ Ruri is for personal, non-commercial use. Everyday organization and playback wor
 - Ruri scans and organizes your folder in the background. Open **Background tasks** to check status and results; if anything fails, check the folder path or permissions and run it again.
 - Once ready, open **Folders** or **Library** and press play.
 
-> **LAN access & updates:** The Docker example listens locally by default; to connect from a phone or another PC, configure both port mapping and Ruri's **LAN range** (`127.0.0.1` on a phone refers to the phone itself). Check updates under **My library > Account and signed-in devices > Version and updates**; Windows and Android support in-app updates.
+**LAN access**  The Docker example allows connections only from the host by default. To connect from a phone or another computer, configure both port mapping and Ruri’s **LAN range**. On a phone, `127.0.0.1` refers to the phone itself.
+
+**Updates**  Ruri checks for updates when you start the Android app or when an administrator signs in or resumes a session on Windows or the web. Select **View update** to review installation options. Installers never download automatically. If you use an older version or disabled automatic checks, open **My library → Version and updates** and select **Check for updates**.
 
 ---
 
 ## Interface Preview
 
-The screenshots below are captured from a development run matching the current stable release's feature snapshot, using fictional sample works, covers, silent audio, and synthetic transcripts.
+The screenshots below use fictional works, sample covers, silent audio files, and sample transcripts.
 
 ### Folder Browsing: Keep SE, No-SE, and Bonus Hierarchy Intact
 

@@ -1,3 +1,5 @@
+**[▶ Bilibili で見る｜Ruri の ASMR・同人音声の管理と再生機能（中国語）](https://www.bilibili.com/video/BV1xSC2zqEv4/)**
+
 # Rurimecha · 自分の ASMR・同人音声のためのプライベートライブラリ
 
 [简体中文](README.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [English](README.en.md)
@@ -8,11 +10,13 @@
 
 [オンラインデモ](https://asmr.rurimecha.top/) · [正式版をダウンロード](https://github.com/rurimecha/rurimecha/releases/latest) · [公式サイト・ガイド](https://rurimecha.top/ja/) · [インストールと使い方](docs/i18n/ja/USAGE.md) · [機能一覧](docs/i18n/ja/FEATURES.md)
 
-> **現在の正式版：** `v0.3.4`（`0.3.4+65`）。このページのスクリーンショットは本バージョンと同じ機能構成の開発環境で架空のサンプル作品を用いて撮影したものです。Android からサーバーへ接続する場合は、アプリとサーバーを同じバージョンへ更新してください。
+> **現在の正式版** [v0.3.6](https://github.com/rurimecha/rurimecha/releases/tag/v0.3.6) · `0.3.6+68`
+>
+> Android からサーバーに接続する場合は、アプリとサーバーを同じバージョンに更新してください。
 
 まずは試してみたい方は、[オンラインデモ](https://asmr.rurimecha.top/) のログイン画面で「ゲスト体験」を選ぶとデモ作品を閲覧・再生できます（ゲストの保存と再生位置は記録されません）。Ruri は音声作品を提供しません。ご自身で用意したメディアを追加してください。
 
-![Ruri の作品ライブラリ（同機能スナップショットの開発環境・架空サンプル作品のスクリーンショット）。カバー、声優、タグ、下部再生バーを表示](docs/screenshots/library.webp)
+![架空の作品のカバー、声優、タグと下部の再生バーを表示した Ruri の作品ライブラリ](docs/screenshots/library.webp)
 
 **クイックリンク：** [Windows 導入](docs/i18n/ja/USAGE.md) · [Linux / Docker 導入](docs/i18n/ja/USAGE.md) · [Android で聴く](docs/i18n/ja/USAGE.md)
 
@@ -52,7 +56,7 @@ Ruri は個人の非商用利用向けです。日々の整理と再生はライ
 | --- | --- | --- |
 | **Windows x64 PC** | `.msi` をダブルクリックして導入（コマンド不要）。スタートメニューから **Rurimecha** を起動 | [使い方ガイド](docs/i18n/ja/USAGE.md) |
 | **Linux x86-64 / ARM64 PC・NAS** | x86-64 は `amd64`、ARM64 は `arm64` を展開し、`sudo ./install.sh` を実行（systemd・glibc 2.35+ 必要） | [使い方ガイド](docs/i18n/ja/USAGE.md) |
-| **Docker（x86-64 / ARM64 NAS・PC）** | `compose.yaml` を取得し、`.env` にイメージ版とメディアパスを設定して `docker compose up -d` | [使い方ガイド](docs/i18n/ja/USAGE.md) |
+| **Docker（x86-64 / ARM64 NAS・PC）** | [`compose.yaml`](https://raw.githubusercontent.com/rurimecha/rurimecha/main/packaging/docker/compose.yaml) を取得し、`.env` にイメージ版とメディアパスを設定して `docker compose up -d` | [使い方ガイド](docs/i18n/ja/USAGE.md) |
 | **Android スマートフォン** | 対応 `.apk`（主流は `arm64-v8a`）をインストールし、「ローカルライブラリ」または「サーバーに接続」を選択 | [使い方ガイド](docs/i18n/ja/USAGE.md) |
 
 ### 2. 初回の管理者パスワード設定（サーバーのみ）
@@ -70,13 +74,15 @@ Ruri は個人の非商用利用向けです。日々の整理と再生はライ
 - 追加後はバックグラウンドでスキャンと整理が進み、「バックグラウンドタスク」で状態や結果を確認できます。問題があればパスや読み取り権限を確認して再実行できます。
 - 完了したら「フォルダー」または「作品ライブラリ」から作品を開いて再生しましょう。
 
-> **LAN アクセスと更新：** Docker の例は初期状態ではホスト端末のみアクセス可能です。スマホや別 PC からつなぐにはポート公開と Ruri の「LAN 範囲」の両方を設定してください（スマホの `127.0.0.1` はスマホ自身を指します）。更新は「マイライブラリ > アカウントとログイン端末 > バージョンと更新」から確認でき、Windows と Android はアプリ内で更新できます。
+**LAN アクセス**  Docker の設定例では、初期状態でホスト端末からのみ接続できます。スマートフォンや別の PC から接続するには、ポートの公開と Ruri の「LAN 範囲」の両方を設定してください。スマートフォンで `127.0.0.1` を指定すると、その端末自体に接続します。
+
+**更新の確認**  Android ではアプリの起動時、Windows と Web では管理者のログイン時またはセッションの復元時に更新を確認します。通知の「更新を確認する」からインストール方法を選べます。インストーラーは自動でダウンロードされません。旧版をお使いの場合や自動確認をオフにしている場合は、「マイライブラリ → バージョンと更新」で「更新を確認」を選んでください。
 
 ---
 
 ## 画面プレビュー
 
-以下のスクリーンショットは現在の正式版と同じ機能構成の開発環境で撮影したものです。作品・カバー・無音オーディオ・台本はすべて架空のサンプルデータです。
+以下の画面では架空の作品、サンプルのカバー画像、無音の音声ファイル、台本を使用しています。
 
 ### フォルダー閲覧：効果音あり／なし・特典の階層をそのまま維持
 
