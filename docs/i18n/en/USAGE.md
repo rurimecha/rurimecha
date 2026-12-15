@@ -158,17 +158,25 @@ Administrators can open **Scan settings** or **Organization settings** in **Sett
 
 Change each operation independently in Folder actions → Automatic processing. Manual scanning remains available when automatic scanning is off; other enabled operations can use existing scan results. Archiving needs a complete scan; reading duration only needs discovered files. Removing a source clears its library details, manual organization, and related collection/playlist entries while keeping original files. Media can be on mounted or network drives; keep application data on a local disk.
 
-The directory page includes an ASMR.one source: browse and select works to add without entering a website address. Administrators can edit its name, proxy and download folder. This built-in source cannot be removed. User-added sources with the same address remain separate; the voice actor page always opens the built-in ASMR.one source. Adding a work does not download its files; select and save files when needed.
+When only audio or video files change, Ruri updates media information if enabled. Automatic details fetching looks up newly numbered works and works whose product codes changed. To refresh existing details manually, use the refresh options in the work or folder menu.
+
+**Folders** includes built-in source cards for ASMR.one and DLsite. **Browse files** lists only files already added to your library. You can view this list without signing in to either site. If the list is empty, choose **Browse source works** to explore public works on ASMR.one. Server administrators and Android local library owners can open **My purchases** on DLsite, sign in with the account used for the purchase and add tracks. Administrators can rename these sources and set their proxies and server download folders. Neither built-in source can be removed. ASMR.one sources you add separately remain independent. The voice actor page always opens the built-in source.
+
+Server administrators and Android local library owners can open **Download tasks** next to **Browse files** on either source card. Each card shows only that source’s tasks. You can check progress without signing in to the site. **Clear record** keeps files that have already been saved.
 
 Online sources in Ruri for Windows and in the Android local library can use the device’s system proxy. To choose a proxy for one source, enter it in that source’s settings. After changing the system proxy, refresh the directory or retry. Playback or downloads already underway keep their current connection.
 
-In Directories, open the source menu and select Set server download folder. Use the folder button to browse, or enter a server path. Select Test write access to check the folder. Saving checks again. A missing folder will be created. If the check fails, choose another folder or grant the Ruri service account write access and save again. Clear the path and save to turn off server downloads for this source.
+In **Folders**, open the source menu and choose **Set server download folder**. Use the folder button to browse, or enter a server path. Choose **Test write access** to check the folder. Saving checks again and creates the folder if needed. If the check fails, choose another folder or grant the Ruri service account write access. Clearing the path and saving restores the default folder for DLsite and turns off server downloads for other online sources. Changing the destination leaves existing files in place.
 
 For a kikoeru-compatible library, select that source type and enter its address. Browse and select works to add; optionally choose a server download folder to save files. Search at the top right finds works (expand search on a phone, then submit). Circle, tag, and voice actor tabs have their own name filters; open an entry to see works and return to the same list.
 
-From an online work, folder or file menu, choose Save and expand the tree to select folders or individual files. Work selection includes all files, editions and formats owned by that work; folder selection includes the selected folder and all its subfolders. Web and Windows save to the Ruri server. Android local libraries save to the phone. Original names and full paths are preserved under a source folder. Review every existing-path conflict and choose Overwrite or Skip, even for identical content. A failed replacement keeps the old file. Individual file errors do not stop the remaining selection. Open **Background tasks > Download tasks** to check progress, stop a download or delete a task record. After an interruption, continue the download here or select files again from the original work, folder or file.
+After adding a work from ASMR.one or another compatible source, server administrators can choose **Save work to server** on the work page. Alternatively, open **Browse files** and choose **Server save status** from a file or folder menu. In an Android local library the corresponding options are **Download to this device** and **Download status**.
 
-The download dialog and Background tasks → Downloads show transfer speed and the current direct connection or proxy, without credentials. Stop keeps downloaded content. Continue download continues the original task for its unfinished files and leaves completed files intact. Partial data is reused when the source supports resuming.
+Expand the tree to select folders or individual files. Selecting a work includes all its files, editions and formats. Selecting a folder includes its subfolders. You can include text and images. Check the file count and size, then choose **Start saving**. Web and Windows save to the Ruri server. Android local libraries save to the phone.
+
+Original names and full paths are preserved under a source folder. Review every existing-path conflict and choose Overwrite or Skip, even for identical content. A failed replacement keeps the old file. Individual file errors do not stop the remaining selection. Open **Background tasks → Download tasks** to check progress, stop a download or delete a task record. After an interruption, continue the download here or select files again from the original work, folder or file.
+
+The download dialog and **Background tasks → Download tasks** show transfer speed and the current direct connection or proxy, without credentials. **Stop saving** keeps downloaded content. **Resume download** continues the original task and skips completed files. Partial data is reused when the source supports resuming.
 
 From the work menu, open **Edit work details → Cover**, choose a work image or a downloaded image as the default cover, and save. Every details language without its own cover uses this image. To choose a different image for one language, select **Language-specific cover**, then pick the language and image. Select **Use the default cover** and save to restore the shared cover.
 
@@ -180,17 +188,82 @@ Administrators can choose **Refresh local files** on an online source in **Direc
 
 After a download, Ruri reads duration and other information from the saved media in the background. Follow progress in **Background tasks**. If an existing download still has an unknown duration, an administrator can choose **Refresh local files** on its original online source, then start playback again from the work or file list when it finishes. No extra source or repeat download is needed.
 
-Set the source’s server download folder first. The Android local library uses the current download location; select the folder again if access has expired, then retry. Online-source downloads on Android no longer create extra local sources automatically; existing sources remain. WebDAV can read the actual subtitle files found by refresh. Subtitles saved only in Ruri are not offered as files.
+For ASMR.one and compatible sources you added, set the server download folder first. The Android local library uses your current download location for those sources. If access expires, select the folder again and retry. DLsite packages use app storage on Android. Online downloads keep existing sources and do not create extra local sources. WebDAV can read subtitle files found during a refresh. Subtitles saved only in Ruri are unavailable as files.
 
 In the directory list, open the sort menu and choose **Modified**, **File size** or **Media duration**. Use the adjacent arrow to reverse the order. Folders use their files, including subfolders: the latest modification time, total known sizes or total known durations. Only available files count by default; changing **File availability** changes this scope. Folders stay before files, and folders without the selected information appear after other folders. Ask an administrator to rescan after file changes. Administrators can add durations by choosing **Refresh selected fields → Fetch missing media information** in the folder menu.
 
 ### Find a work on ASMR.one
 
-Open the ASMR.one source in Directories, then open Filters. Select or exclude voice actors, circles, tags and edition languages. You can also choose an age rating, site-reported subtitles, a minimum rating, price or sales count, and a duration range. Choose Show results to send your choices to ASMR.one. Remove a condition or retry with the same selection. Administrators can import from the results. Open an imported work to see subtitles identified in your library.
+In **Folders**, choose **Browse source works** on the ASMR.one card. Server administrators and Android local library owners can switch between **Works** and **Download tasks**. Under **Works**, choose **All works** for the public catalog, open **My favorites** or **Playlists**, or browse by circle, tag or voice actor.
+
+In **All works**, choose **Filters**. Select or exclude voice actors, circles, tags and edition languages. You can also choose an age rating, site-reported subtitles, a minimum rating, price or sales count, and a duration range. Choose Show results to send your choices to ASMR.one. Remove a condition or retry with the same selection. Administrators can import from the results. Open an imported work to see subtitles identified in your library.
+
+When viewing a work on ASMR.one or another compatible source, server administrators and Android local library owners can select folders or individual files. To select by extension, choose **Clear selection** and then select extensions such as mp3 and vtt. All files are checked the first time. When you reopen a work, the online files already in your library are checked. Adding files preserves the folder structure without downloading them. Others with access to the shared library can see the work details and file names.
+
+- **To add files without playing them**, select at least one file and choose **Add to media library**. You can add just subtitles or images and select audio later.
+- **To listen right away**, select 1 to 5,000 audio tracks and choose **Add and play**. Ruri adds the checked files, including attachments, and plays only the selected audio in folder order. Previously added files stay in your library.
+- **To play just one track**, select its play icon and confirm **Add and play this track**. This adds only that track and any matching VTT subtitles in the same folder, regardless of other checkboxes. Previously added files stay in your library.
+- **To change which online files are in your library**, adjust the selection and choose **Refresh this work**. Ruri keeps only the checked online files. Local files remain unchanged.
+
+If the file list changes, reopen the work and review your selection. If playback fails after import, open the work in your library and try again.
 
 After adding a work from ASMR.one, basic details such as the title, age rating, and edition are locked automatically so future refreshes will not overwrite them. Price, rating, and sales still update on refresh unless you edit and lock them.
 
-Administrators can choose **Delete files** from a file or folder menu, or **Select items** to delete several. Deleting a folder removes all its contents. For ASMR.one and other online sources, this deletes saved local files and removes the selected items from Ruri. Files on the website remain. Importing or updating the work from that online source again can restore files still on the website. Retry any items that could not be deleted.
+Administrators can choose **Delete files** from a file or folder menu, or **Select items** to delete several. Files from local sources are permanently deleted, including everything in selected folders.
+
+For ASMR.one and other online sources, confirming removes the selected entries from the library and leaves the originals on the website. Matching local files and folders are kept by default. To permanently delete them too, check **Also delete local files** before confirming. This includes files in selected download folders even if they were never added to the library. In a mixed selection, the checkbox applies only to downloads from online sources.
+
+You can select online files again when importing the work. If the work is still in your library, refreshing local files can bring back files you kept. If checking or deleting fails, check the download folder and access permissions, then try again.
+
+## Connecting ASMR.one and DLsite
+
+With metadata fetching enabled, Ruri fills in work details and artwork after you add a work from either built-in source or save a package to the built-in DLsite source. As needed, Ruri sends the product code and language to enabled metadata providers and requests images from image hosts. It sends no media files or site passwords to those providers. Library permissions apply to the results. Your files stay in the library if this fails. Check progress or retry in **Background tasks**.
+
+Find the source card in **Folders**. Administrators, members and Android local library owners can choose **My favorites** on the ASMR.one card or open **ASMR.one · My favorites** from **My collections**. Public ASMR.one works are available without signing in to the site. Only server administrators and Android local library owners can choose **My purchases** on the DLsite card and connect a DLsite account. Guests cannot connect either account.
+
+- **Before signing in**, make sure you trust the Ruri server. Use HTTPS for remote access or open Ruri on the server via localhost. Enter your ASMR.one username or your DLsite viviON ID (email or login ID) and the corresponding password. When you sign in, the current server forwards these credentials to the selected official site. An Android local library sends them directly from your phone. Ruri does not save site passwords.
+- **After reopening the app or restarting the server**, you can keep using the site if both your Ruri and site sign-ins are still valid. When you connect from the web, Windows or Android, the server saves the site connection for your current Ruri session. An Android local library saves it only on that phone. Sign in separately on other devices or browsers. Migration packages exclude site connections. Ruri fetches the list again when you open **My purchases**.
+- **If you can’t sign in to DLsite**, choose **Test connection** on the DLsite source card or sign-in screen. Ruri checks only the public DLsite sign-in page. It sends no account details or password and leaves your sign-in status unchanged. A successful test confirms access to the page. DLsite still checks your purchase when you access a work. If access is denied, check the source proxy or try opening the sign-in page on the official site.
+- **If DLsite asks you to verify you’re human**, continue on its official website in a browser. Ruri can’t complete that step or use your browser’s sign-in session.
+- **Opening or refreshing a list** requests lists, work details and covers from the site. Sign-in, browsing, playlist changes, streaming, subtitles and downloads all use your **Smart routing** setting.
+- **To configure a proxy**, open the source card’s menu and choose **Set proxy for this source**. ASMR.one uses the built-in source’s proxy. DLsite uses the proxy you set on its card. Leave it blank to use the proxy for fetching work details. Disconnect and sign in again after changing the proxy.
+- **Disconnect** clears the saved connection to that site for this Ruri session. Streaming and downloads may stop. Site favorites and imported files are kept. If you sign out of Ruri or your session expires or is revoked, the server clears all site connections for that session. If the site signs you out, sign in again. If it requires extra verification, complete it on the official site and retry in Ruri.
+
+### Viewing ASMR.one favorites and managing playlists
+
+**My favorites** shows works that the connected account has marked as favorites on the ASMR.one website. This view is read-only and does not automatically add works to your library. Add or remove favorites on ASMR.one, then refresh in Ruri. If a work is missing, check that you are using the same account in both places.
+
+1. Open **Playlists** and choose **Liked**, **Marked** or a custom playlist. Create new playlists on ASMR.one, then refresh in Ruri.
+2. Select the list button beside a work or choose **Manage ASMR.one playlists** in its details. Check a playlist to add the work or uncheck it to remove the work. You can edit only your own playlists.
+3. Check who can see the playlist before confirming. The options are **Only you**, **Anyone with the link** and **Public**. When you confirm, Ruri sends the work ID, playlist ID and requested change to ASMR.one. Only the selected playlist changes. Your website favorites, Ruri collections, ratings and listening history stay unchanged. Editing is unavailable if visibility is unknown. If visibility changes or the outcome is unclear, refresh and check before trying again.
+
+### Streaming DLsite Play purchases
+
+**My purchases** and your site connection are private to your current session. Search by title, circle or work ID. A text search may request details for additional work IDs from DLsite. The list only includes works returned by DLsite Play and may omit some orders.
+
+1. Select a work to view its tracks. When you open the details or confirm a selection, Ruri sends the work ID to DLsite to verify your purchase and get the list of available files. To see an existing copy, choose **Open library work** and select a copy if several match. On the library page for a work from the built-in DLsite source, choose **DLsite · My purchases** to search by its ID.
+2. All files are selected the first time. Choose tracks and any VTT subtitles by folder, extension or individual file. Choose **Add to media library** to add them without downloading the package. You can add more files later. Clearing a checkbox leaves previously added files in place. If the files have changed, refresh and review your choices.
+3. Select 1 to 5,000 audio tracks and choose **Add and play** to play just those tracks in folder order. To play a single track, choose its play icon and confirm **Add and play this track**. This adds only the track and any matching VTT subtitles in the same folder. If playback fails after import, open the work in your library and try again.
+
+**Who can see and play these files**
+
+Anyone with access to the server library can see the selected folders, file names and work details. To stream or read online subtitles, Ruri checks the work ID and your purchase with DLsite and requests the playback-optimized file or subtitles as needed. Each listener must connect their own DLsite account that owns the work. Members and guests cannot use an administrator’s connection. Ask an administrator to download the package for local playback.
+
+### Downloading DLsite Play purchases
+
+1. In **My purchases**, choose **Download package** or the download icon beside a work. You can also choose **Download package** in the work details. The package includes the original files supplied by DLsite regardless of which tracks you selected for streaming. You can try downloading even if no tracks are available to stream. If a supported package is unavailable, check the official site.
+2. The built-in DLsite source is the default destination. The Android local library uses app storage on your phone. Server administrators can also use **Choose another local source**, select an existing folder in an enabled local source, then choose **Download and import**. Earlier tasks keep their original local destinations. Existing files stay where they are.
+3. When you confirm, Ruri checks your purchase with DLsite and requests the original package for the selected work ID. Ruri extracts and imports the files without overwriting existing files. Check progress in **Download tasks** on the DLsite card or under **Background tasks → DLsite downloads**. When finished, choose **Open work** or check the destination folder if no button appears.
+
+**Who can see your downloads**
+
+All server administrators can manage the selected downloads, destinations and retained packages. Check library access before downloading. Imported local files follow existing permissions, including guest access and WebDAV where enabled. The DLsite source plays a local file first when its path matches. Downloaded files remain playable after you disconnect from DLsite.
+
+**Resuming and clearing tasks**
+
+Pause or cancel a download in progress. After an interruption or restart, choose **Continue** or **Retry**. If prompted, sign in with the account you used to buy the work. Ruri resumes a partial transfer only when it can verify the same version and downloaded portion within the same connection. After the server or local library restarts, incomplete packages download from the beginning. If organizing fails after the files have moved, retrying only updates the library. If the upload area is busy, wait and retry. For a password-protected package on the server, use **Upload and import** to extract it manually. For an Android local library, download and extract the package on a computer, then add the files to your phone.
+
+Once the task stops, choose **Clear record** to remove its record and temporary files. On a server, this clears the record for all administrators. Complete packages in the server upload area and imported files are kept. An Android local library automatically removes the temporary package after moving the files.
 
 ## Finding works and choosing versions
 
@@ -220,13 +293,23 @@ Open the library filters to choose an age rating or a range of public ratings, c
 
 ### Fetching from DLsite
 
-After activating the license for the library, server administrators and Android local library owners can open **My library > Settings and management > Smart routing**. One switch controls both DLsite and ASMR Online. Availability depends on the server or phone network and region. Turning it off keeps previously saved information.
+With an active license for the library, server administrators and Android local library owners can open **My library > Settings and management > Smart routing**. Check whether the page applies to the connected server or the library on this device. One switch controls both DLsite and ASMR Online. Changes apply to subsequent requests. Access depends on the server or phone’s network and region.
 
-The page shows the most recent domain, selected IP, result, and time. An unknown IP is shown as unavailable. Use **Refresh status** to read existing results, or **Check connection** for a single check while enabled. If a check fails, try again later. Only the latest three changes are shown. Restarting the local library or server clears them; refreshing the page does not.
+When enabled, Ruri periodically sends the public domain names of preset sites to external DNS services to look up available addresses. Other people may be able to see the domains and results of public measurements. These lookups never include account details, work information or signed links.
+
+- **Check connection** contacts only the main DLsite website and the public ASMR.one catalog. To test the DLsite sign-in page separately, go to **Folders → DLsite** and choose **Test connection**. Neither check signs you in. Sign-in and playback can use different domains and may fail even when the main site is reachable.
+- **Refresh status** reads the existing records without contacting either site. Under **Recent access results**, find the domain and check the time, connection method (**Direct** or **Via proxy**) and result of the last attempt. The IP address and any error status code from the website appear when available.
+- If route updates fail for some domains, Ruri can still try existing addresses. **Site rejected request** means the site declined that attempt. Check your network and the source proxy, then retry manually. If Ruri shows a time for the next check, wait until then before choosing **Check connection** again.
+
+Turning off Smart routing keeps saved information and earlier access records. **Recent changes** shows up to three entries. They remain when you refresh the page and clear when the server or local library restarts.
 
 Use websites and proxies reachable over IPv4 when fetching work information.
 
 Enable Fetch work details in work details fetching settings and test the DLsite connection. RJ-numbered audio works can receive titles, covers, and descriptions.
+
+For a single work, open its menu and select **Choose fields to refresh → Update work details** to fill in missing details and cover art. The open work page refreshes when the task finishes. Choose **Fetch missing images** for images alone. If no image addresses are available, Ruri can use the product code to request them from enabled providers. When refreshing a folder, fetch images separately.
+
+Refresh the details of a work to fill in voice actors, scriptwriters and tags. Some details may also be available for upcoming works and those no longer on sale. If a role is missing from the result, Ruri keeps its existing credits. An announcement date is never used as the release date.
 
 ### Refreshing a directory
 
@@ -270,13 +353,17 @@ In **AI configuration → Translation glossary**, enter terms in at least two la
 
 When you start, the selected source text, enabled instructions for this run and selected matching terms are sent to the chosen AI service and stored while waiting. For an online model, the AI service sends them to the provider when processing begins, which may incur charges. Only the calling application can retrieve its own results. The AI service administrator can manage requests and inspect failure details retained by its settings. Previewing does not start model translation.
 
-Choose **Translate work details** from a work's actions or **Edit work details**. The current details language is the source. Choose a target and the fields to translate, or use an individual field's translation button. Existing target translations are skipped by default; disable skipping to translate them again. **Add instructions for this translation** is off by default. Enable it to edit or restore the default instructions for this run. Ruri divides the selected text into batches while keeping whole texts together where possible. Expand the preview to inspect them.
+As an administrator, open **Translate work** from the work menu, choose the target language and start. Ruri fills missing titles, descriptions, tags and series names. Credits and existing translations are preserved. Select file and folder display names to translate both in one go. You can also translate individual fields or the whole record from **Edit work details**.
+
+Use **More options** to choose fields, a model, glossary terms, instructions or **Review before saving**. Replacing existing translations requires review. Automatic additions are unlocked. To undo, open **Translate work**, select the same language and choose **View or undo recent translations**, or open the task in background tasks. Undo preserves later edits and is available until the record expires or is deleted.
 
 After starting, choose **Run in background**. Reopen translation from the work or **Background tasks** to see progress, waiting or pause reasons, and child requests. Closing the dialog does not cancel work. **Prioritize remaining translation** moves the unfinished part ahead after the current request finishes. When several tasks are prioritized, the last selected task goes first. Canceling stops the remaining work; saved results are kept.
 
+Cancel a work or name translation in **Background tasks** to stop Ruri from submitting more text. If the AI service does not confirm cancellation, it may still process text already sent. Check progress before retrying to avoid duplicate submissions.
+
 Waiting requests return to the queue after an AI service restart. Requests that were processing may be interrupted and need a manual retry. Return later after a temporary network failure. If a request is missing, its result was cleared, or processing was interrupted, review any existing results before starting again. Ruri does not automatically create another paid attempt. Each work can retain one running or unreviewed details translation.
 
-In **Confirm translation**, compare and edit each result, select the parts to keep, then **Confirm save and protect**. Expand existing target text for comparison. Usable parts can be saved despite other failures. Problem parts start unselected; edit and select them if appropriate. Unselected parts keep the existing translation or the source when none exists. Choose **Review later**, or discard the result before starting over. **Model call details** beside a failure can help you decide whether to change the model or instructions.
+When reviewing, in **Confirm translation**, compare and edit each result, select the parts to keep, then **Confirm save and protect**. Expand existing target text for comparison. Usable parts can be saved despite other failures. Problem parts start unselected; edit and select them if appropriate. Unselected parts keep the existing translation or the source when none exists. Choose **Review later**, or discard the result before starting over. **Model call details** beside a failure can help you decide whether to change the model or instructions.
 
 Administrators can also choose Translate script from work details, select an audio or video file, then choose existing subtitles or a draft in Edit subtitles. Create or import manual content there, then choose translation in the editor and review its target language and sending notice.
 
@@ -284,7 +371,13 @@ In the subtitle editor, select the lines you want and choose **Translate / view 
 
 **Results** opens after submission. Check the target language and text, then choose **Accept these translations**. The original text and timing stay intact. If progress stops updating, choose **Reload**. You can resume an unfinished translation or accept only complete entries. After accepting, use **New translation** for the rest. Results from older draft revisions are read-only. You can export translated or bilingual subtitles.
 
-Administrators can open **Generate subtitles** from an audio or video file, a selection of files, or a work. Ruri starts with the work’s current playback group and format. Install a local recognition model or configure an online recognition model on the AI service you use, and install a speech detection model if needed. Check the file list and choose a model; its description explains the supported audio and draft language. You do not need to enter the audio language. **ChickenRice v2** creates a Chinese draft directly from Japanese audio. If no speech is found, Ruri reports that result without creating an empty draft.
+Administrators can choose **Generate subtitles** from a file menu, selected files or a work. Works use the current playback group and format. Choose the subtitle language and optionally include the original. The first run defaults to original text. Later runs reuse the last output choice still in your task history. Speech detection prefers Japanese if there is insufficient language information. You can specify Japanese, Chinese or English before starting.
+
+Check the file list and processing destination, then choose **Start generation**. Ruri skips matching subtitles and can translate existing timed text or a complete recognition draft without uploading audio for recognition. Other files need recognition. Configure a default translation model before requesting translation. External AI services receive the necessary audio or subtitle text and context. Online providers also receive the relevant audio segments or text and may charge for processing. Sent data cannot be recalled.
+
+With multiple files, Ruri may transcribe several tracks before translating. Check each file’s progress in Background tasks. The selected AI service temporarily stores audio for previews and retries. It normally clears the audio 10 minutes after splitting or transcribing each track, or sooner if you stop the track. Keep the original files available so Ruri can read them again.
+
+Ruri saves new SRT subtitles for everyone who can play the file. Review existing targets and possible conversion losses before confirming. **More settings** lets you disable automatic saving or reuse, change models or split and preview first. Close the window and follow progress in Background tasks. If translation or saving fails, retry that step without repeating recognition.
 
 Choose Generate subtitles from the original file or work menu for audio and video from ASMR.one and compatible sources. You do not need to download the media first or add another local source. Ruri uses a complete download when available. If online reading fails, retry from Background tasks.
 
@@ -296,11 +389,11 @@ Choose **Split & preview only** to inspect the audio before recognizing it; this
 
 Save the available results as an independent incomplete draft before the task finishes. You can edit it immediately; later recognition and retries do not overwrite that copy. Completion creates a separate complete draft. Stopping the task keeps its segments and completed results, and you can continue the unfinished work.
 
-Open the draft and check its text and timing. If the original language shows **Choose a language**, select the language used in the audio before saving, translating, or exporting. The recognized text is kept.
+For an older draft without a known language, select the language of the text before saving or translating.
 
 Open finished drafts in **Background tasks**, or select several drafts to request translation. You can retry unfinished files and keep working on the drafts that are ready. Review the original or translated text before saving it as a subtitle. Ruri first tries to save beside the media. If the folder cannot be written to, Ruri stores the subtitle in the library so you can select it during playback of that file. If a folder selected through Android’s folder picker already has a subtitle with that name, Ruri keeps the original file and saves your new subtitle in the library. With an external AI service, Ruri sends the audio to that AI service when generation starts and sends the text when you request translation.
 
-Choose **Translate names in bulk** from a folder or work, then select a target language and whether to skip existing translations. Folders include indexed descendants; works include their assigned files and folders. Compare generated names with their originals, edit if needed, select the names to use, then choose **Apply selected names**. Display names change only after confirmation. Unchanged results are marked and not selected by default. Close the window and continue from the task list, or discard the results. Results generated before a failure or stop remain available for review. Manual changes made in the meantime are protected. Single-name translation also creates an editing draft and changes the display name only after saving. Physical file names and paths stay unchanged.
+Choose **Translate names in bulk** in the folder menu. Check the language and scope and start. Folders include indexed descendants. A work includes only its own files and folders. Ruri skips numbers, common format labels, existing translations and unchanged results. Only display names change. Undo additions in the results or background tasks. If you chose to review, edit the results and apply selected names. Single names still require saving.
 
 Use the original/translated names button to change display mode. Missing translations fall back to original names. Use **Edit translated name** to edit or clear a name. Physical file names and paths stay unchanged.
 
@@ -308,7 +401,9 @@ For online recognition, open AI service management in **AI settings**, add an Op
 
 As an administrator, open **Manage AI service** (**Manage built-in AI service** on the web) in **AI settings**, then **Local models**. Open the separate text translation, speech recognition or voice detection page, then choose a model. Linux and Windows offer Hy-MT3 1.8B and 7B in Q4_K_M or Q8_0. Android ARM64 offers Hy-MT2 1.8B 1.25Bit (at least 2 GiB of available memory recommended) for offline translation without sending your text outside the device. Other Android architectures do not support this model; audio model descriptions explain suitable audio and draft languages. Before installing, check download size and recommended memory for CPU or GPU inference. Automatic installation supports Linux and Windows x86-64/ARM64. Android offers only models marked as supported on the current device. After installation, select it as the default or an alternative model in Text translation. Online providers or external AI services remain available.
 
-Windows x64, Linux x64/ARM64 and Android ARM64 offer Whisper base Q5, Kotoba Q5, Whisper Turbo Q5, Silero VAD and ASMR VAD. Choose based on available memory and the processing time you can accept; larger models may take longer. The two subtitle models requiring an NVIDIA GPU are currently available only on Windows x64. With local models, audio recognition and voice detection run on the device hosting the AI service; audio is not sent to model download sites.
+Windows x64, Linux x64/ARM64 and Android ARM64 support Whisper base Q5, Whisper Turbo Q5, Kotoba Q5, Silero VAD and ASMR VAD. Try ASMR VAD for quiet Japanese speech and whispers. Silero VAD works well for ordinary dialogue and devices with limited memory. Local recognition and speech detection run on the device hosting the models. Audio is never sent to the model download site.
+
+For Chinese subtitles from Japanese audio, choose ChickenRice v2 Q4. It works without a dedicated GPU or a text translation model. For Japanese or bilingual subtitles, we recommend Whisper Turbo Q5. Android ARM64 also offers Whisper JA 760M Q4. Existing installations of the older Kotoba Q5 still work. Windows x64 with an NVIDIA GPU also supports GPU versions of ChickenRice v2 and Whisper Turbo. To refine the timing of original-language subtitles using the spoken audio, choose Whisper Turbo + Qwen3 ForcedAligner. Allow extra time for download and processing.
 
 During downloads, check downloaded/total bytes, percentage, speed per second and the actual proxy address. Direct connections are labeled, and proxy credentials are hidden. Choose **Stop**, then **Continue download and installation** later to reuse downloaded data. If a download fails, check the network or proxy as prompted and continue. After stopping an incomplete installation, choose **Clear download cache** to free space. Starting again will download cleared content again; other models and installed shared components are preserved. Installed models can be uninstalled.
 
@@ -316,7 +411,9 @@ In **Local models**, open **Model download proxy**, choose the system proxy, a d
 
 View or select the device on each local model’s page. Models supporting only one device show that device directly. Text models on Windows x64 can use CPU or NVIDIA GPU; a successful test saves the choice for that model, and a failed test keeps the previous choice. NVIDIA GPU requires a compatible driver and graphics card. Local models on Linux and Docker currently use CPU.
 
-Under **Local model status**, administrators can view CPU and GPU models, activity, resource use and waiting counts separately. **Pause** holds later work on that device. **Stop and release** interrupts its current work and pauses waiting items; **Continue processing** resumes waiting items. Stopping CPU also stops speech detection. The other device and online requests continue. Restart interrupted segments or translations explicitly.
+In the Android device library, open **AI configuration → Built-in AI service → Manage local AI service**. **Local model status** shows the current model, memory use, speech detection and waiting tasks. When the model is idle, choose **Stop and release** to free memory without uninstalling it. If a model is loading or processing a request, confirm the interruption first. Stopping also stops speech detection and pauses the local queue. Choose **Resume processing** to continue waiting tasks. Restart interrupted tasks separately. Online requests continue.
+
+When connected to a server, administrators can open **Manage built-in AI service** to check its CPU and GPU queues. **Pause queue** holds later tasks. **Stop current task** interrupts processing and releases the model. **Resume processing** continues waiting tasks. Stopping CPU processing also stops speech detection. The other device and online requests continue.
 
 **Release after 10 minutes idle** is on by default and applies only when no local requests are waiting or processing. The next translation loads the model again. For a slow model, increase **Request timeout (seconds)** in AI service management and retry. Waiting in a queue does not consume the processing timeout.
 
@@ -380,11 +477,15 @@ On Android, open a timed transcript and choose Floating subtitles. On first use,
 
 Full-screen video supports Space to pause/resume, arrow keys to seek, and Esc to leave on the web. On Android, tap for controls and double-tap either side to seek 10 seconds. Open Sleep Mode in the player before sleep.
 
-Open Edit subtitles from an audio/video file menu in directories or work files, or from the player subtitle menu. Use the same entry to create subtitles, import text, edit an existing playback subtitle, or continue a saved draft. Existing subtitles are copied into an independent draft. Save draft keeps editing progress for later without changing playback subtitles. When ready, choose Preview and save, review the content, format and overwrite notice, then confirm. Ruri explains when an unwritable folder makes it save subtitles within the application. Original media is kept.
+Administrators can open **Edit subtitles** from a file or the player. Open existing subtitles, resume edits, create subtitles or import text. Valid edits are saved in the background. Choose **Save subtitles** for playback. Review overwrites or conversion losses before confirming. Ruri can store subtitles internally if the folder is unwritable. Original media is preserved.
+
+Open **Timeline** on a cue to listen without selecting a recognition model. Short adjacent lines play together without changing the cues. Tap the waveform to seek. Pinch or scroll to zoom. Drag a block or its edges to move or trim a cue. Loop, adjust playback speed, fine-tune by 0.1 seconds or snap to nearby pauses. Shift all cues, checked cues or cues from this point on. To correct drift, set independent start and end offsets. Locked cues stay in place. Choose **Finish timing** to return.
+
+To recognize one cue again, check its range and destination first. Each request covers up to 30 seconds. Compare the texts and choose **Apply** to replace the cue. Timing changes alone do not trigger translation.
 
 Every draft requires a language (Japanese by default; drafts that already have a language keep it, and you can change it at any time). Creating, importing, editing, and saving subtitles manually does not require an AI license. Speech-recognition drafts open in the same editor, while AI translation still requires a license and confirmation before sending text.
 
-Choose original, translation, or bilingual display when editing a draft. Drafts with translations open in bilingual view; select a translation language to read Chinese or another translation without changing the original language. Preview up to 30 seconds of any cue. Save draft keeps your progress. Save subtitles lets you choose a format and original, translated, or bilingual content before reviewing and confirming. For remote media with a writable download location, Ruri saves the subtitle in the matching work folder without downloading the audio first. Otherwise it stores the subtitle in Ruri and links it to the media. The result explains where it was saved.
+Switch between original, translated and bilingual views. Use draft actions to preview, choose another format or export. Remote subtitles can be saved in the work download folder without downloading the audio first.
 
 ### Preparing media tools
 
@@ -438,7 +539,7 @@ Download the APK for your device from the [official release page](https://github
 
 From the Android home page, choose **Library on this device** or **Connect to a server**. To organize files on your phone, add a folder in the local library and grant access in the system picker. After scanning, browse by folder or work and play your files. Adding or removing a folder keeps its original files. If access is lost, select the folder again to grant access.
 
-Open **Background tasks** in the local library to track scanning, organizing, and reading media information. If the app closes during a scan, reopen the local library to continue. To refresh one work or folder, choose **Refresh options** from its menu. In **Folders**, you can browse ASMR.one or add a Kikoeru-compatible source, then choose files from an online work to download to your phone.
+Open **Background tasks** in the local library to track scanning, organizing, and reading media information. If the app closes during a scan, reopen the local library to continue. To refresh one work or folder, choose **Refresh options** from its menu. In **Folders**, you can browse ASMR.one or add a Kikoeru-compatible source, then choose files from an online work to download to your phone. In **Folders → DLsite → My purchases**, select tracks to stream or download the package to app storage.
 
 In local playback settings, open **Output format** to choose Original, Opus, or MP3 for audio. Use **Video quality** to choose Original or an available compatible quality for video. Changing format or turning on **Loudness normalization** resumes from the current position after buffering. **Play a compatible copy** prepares a copy on your phone before playback. You can switch back to the original format at any time. To save an embedded subtitle, choose **Extract embedded subtitles**, select a text track, then save the WebVTT file in the system picker.
 
@@ -641,7 +742,7 @@ Follow system uses a supported device language, choosing Traditional Chinese for
 
 Voice actors starts with people credited in your library. Open an entry to browse library works. More voice actors lets you search other people, then select View profile to see information, tags and credits. Library credit pages also offer View profile. Profiles use the current interface language when available; Profile language switches to other original text. Empty language sections are omitted. Open library works directly, choose a copy when several exist, or find missing works on ASMR.one. Browse works from ASMR.one opens that source filtered by the voice actor. Viewing information never adds or downloads works automatically.
 
-Circles and Illustrators retain library browsing and discovery through DLsite floors or compatible sources. DLsite results open product information and do not offer downloads.
+Circles and Illustrators retain library browsing and discovery through DLsite floors or compatible sources. DLsite search results here open product information. To stream or download purchases, go to **Folders → DLsite → My purchases**.
 
 ## Automatic checks without changes
 
@@ -665,7 +766,7 @@ Logs show operation results, relevant counts, and elapsed time first. Open View 
 
 On failure, follow the brief error notice to retry or choose View details to open the matching operation or task logs. Administrators can see global logs; members can see only their own operations and tasks. Unowned historical and system records are administrator only. Failures are recorded without enabling diagnostics. Task details contain progress, unfinished items and retry options.
 
-Finished tasks and runtime logs are kept for up to 48 hours. Work translations and translated names awaiting confirmation are kept until you save or discard them. Open a task to retry unfinished items. After the record expires, start again from the work or source.
+Regular background task records and runtime logs are kept for up to 48 hours. Clear DLsite download records manually in **DLsite downloads**. Work translations and translated names awaiting confirmation are kept until you save or discard them. Open a task to retry unfinished items. After the record expires, start again from the work or source.
 
 To investigate a problem, open Detailed diagnostics in Management, enable and save it, reproduce the problem, then disable and save it. The setting applies to the whole server and survives restarts. Disabling stops new diagnostic records; existing records remain within the storage limit. Choose Diagnostics in the log filter to view them. Leave it off for everyday use.
 
@@ -676,6 +777,10 @@ Open Listening & recommendations from the sidebar or My library. Listening stati
 In work details, select My rating and choose one to five stars. Open it again to change or remove your rating. Your account rates the whole archived work across its formats and playback groups. Cards show your rating separately from the public rating.
 
 For you offers You might like, Try something different and Listen again. Open a work or play it directly, and use Refresh picks to change the selection. Deleting a resume record keeps your statistics and ratings.
+
+### Playing audio from a server
+
+Open **Player settings → Output format**. To keep the original audio quality when playing a full file, choose **Original format** and turn off **Volume normalization**. Try **Compatibility mode** if the file will not play, or **Save data** on a mobile connection. Playing a saved clip, normalizing volume or converting audio may take a moment to buffer. The original file stays unchanged. If playback stops, check your connection and select **Retry** to resume from your last position.
 
 ### Video quality and transcoding limits
 
@@ -748,7 +853,11 @@ Collections have no 5,000-work limit and are browsed in pages. Select a page or 
 
 External AI model choices use the last successfully fetched list. Default models and splitting preferences are saved in Ruri without changing the external service’s defaults. Use **Refresh model list** to fetch a new list. Saved choices are kept. If the service removes a model or changes access, the next use reports a failure; check the service or choose another model.
 
-If unsure, choose **Split & preview only**. For whispers, choose **Split by speech (VAD)** and leave **Skip parts without speech** unchecked. Ruri keeps the entire recording and tries to split at pauses. Skipping processes only detected speech and can miss quiet voices. **Split every 30 seconds** works without a detection model but may cut a sentence in two. Check the splitting method and model, then choose **Split and preview**. To create drafts immediately, choose **Generate subtitles**.
+Administrators can choose **Generate subtitles** in the player’s transcript area or the **Select transcript** menu. When you generate subtitles directly for one full track of known duration using a local model on the built-in service, recognition starts near your playback position and then covers the rest of the track. You can pause and resume playback on the task page. The current line appears as soon as it has been recognized. Seeking later does not change the processing order.
+
+Choose **Review** to find long or repeated lines and lines that span a gap in the recording. Use **Preview recognition segment** to listen first. You can keep genuine repetitions or select **Re-recognize** under **Segment actions** to redo just that segment. Review hints leave the text unchanged.
+
+If unsure, choose **Split & preview only**. For whispers, choose **Split by speech (VAD)** and leave **Skip parts without speech** unchecked. Ruri keeps the entire recording and tries to split at pauses. With skipping enabled, Ruri keeps short pauses and the audio around speech. It shortens longer pauses or splits the audio there. Quiet voices may be missed. If you use online recognition, the selected provider also receives the retained audio. **Split every 30 seconds** works without a detection model but may cut a sentence in two. Check the splitting method and model, then choose **Split and preview**. To generate subtitles right away, choose **Start generation**.
 
 After a failed or interrupted run, choose **Open previous job** to keep your progress, or start a separate job with different settings. Retrying a mixed selection processes only the failed or interrupted segments.
 

@@ -18,8 +18,10 @@
 | 你要做什么 | 文档 |
 | --- | --- |
 | 登录、用户和会话 | [账号与会话](accounts.md) |
+| 连接 ASMR.one 收藏、查看 DLsite Play 已购及下载入库 | [站点账号与已购下载](sites.md) |
 | 向官方提交问题、意见和查看私密回复 | [官方反馈接口（Feedback）](license-service.openapi.json)；独立于用户的 Core 服务，无需登录或产品授权 |
 | 查询和编辑作品、搜索与语言 | [作品资料](catalog.md)、[人物/社团/标签](metadata-entities.md) |
+| 浏览在线声优、画师、作品、社团与标签 | [在线资料库](online-catalog.md)、[声优资料](voice-catalog.md) |
 | 添加媒体来源、浏览兼容来源、扫描文件 | [来源与扫描](scanning.md) |
 | 上传作品包、后台解压并移入本地来源 | [上传与导入](uploads.md) |
 | 调整作品根和文件归属 | [归档](organization.md)、[节点属性与规则](node-attributes.md)、[批量调整与差异](curation.md) |

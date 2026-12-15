@@ -56,6 +56,8 @@ Ruri 自动选择外部网关支持的连接方式。兼容 HTTP 的文字网关
 
 `GET /ai-gateway/local-models` 返回固定文字翻译、语音识别和语音检测模型及安装状态。每项必有只读整数 `recommended_memory_bytes`（CPU 推理推荐的可用系统内存）和 `recommended_gpu_memory_bytes`（GPU 推理推荐的可用显存），单位为字节，1 GiB = 1,073,741,824 字节。客户端用这两项显示模型资源建议，文字模型的 `description` 字段保留为空；音频模型用它说明适用音频和草稿语言。建议值用于选择模型，不作为启动检查门槛；安装状态载入时更新建议值，无需重新下载模型。
 
+语音模型以实际返回的支持状态和已安装目录为准。`本地-chickenrice-v2-q4` 固定输入日语、直接输出中文。`本地-whisper-ja-760m-q4` 在 Android ARM64 上输出日语原文。`本地-whisper-turbo-aligned` 在 Windows x64 的 NVIDIA 设备上按原语言转录，附加时间校准。未保存默认值时，已安装的 Whisper Turbo Q5 排在旧版 Kotoba Q5 之前，ASMR VAD 排在 Silero VAD 之前。显式保存的选择优先，旧模型 ID 可继续使用。
+
 | 模型 | 固定 ID | CPU 推荐可用内存 | GPU 推荐可用显存 | 模型文件字节数 |
 | --- | --- | --- | --- | --- |
 | Hy-MT2 1.8B 1.25Bit（仅 Android ARM64） | 本地-hy-mt2-1.8b-1.25bit | 2 GiB | 不支持 | 461,860,800 |
@@ -140,15 +142,23 @@ Linux、Windows 的 amd64/arm64 支持自动安装 Hy-MT3；Android ARM64 支持
 
 读取候选和最新的 [元数据编辑快照](metadata-scraping.md)，核对项目 `work_revision`。用户确认后，在同一次 `PATCH /works/{work}/metadata-editor` 用快照的 `If-Match` 提交选中的目标语言字段，可分别选择标题、简介和详细介绍。变更后的作品需重新核对，过期的确认返回 `412`。
 
+`GET /info` 公布 `agent.quick_translation` 后，管理员可以显式使用自动补译。旧客户端省略 `auto_apply` 时沿用原确认流程。自动补译要求 `skip_existing` 为真或省略，已有译文的替换必须交给校对。登录、管理员、任务归属和模型授权要求同原任务。
+
+- 资料示例为 `POST /agent/jobs`，正文 `{"work_ids":["work1"],"expected_revisions":{"work1":"7"},"source_locale":"ja","target_locale":"zh-Hans","editor_fields":["texts/ja/title"],"review_required":true,"auto_apply":true,"use_glossary":true}`。适用于单部作品。仅标题、简介、详情正文、署名、标签、系列名和附注可选。默认客户端不选 `credits`，新资料缺少署名时沿用原名。时长、单位等事实不发给模型。自动保存前复核作品修订，不替换锁定或已有字段。新译文不会产生人工锁，后续来源资料优先。`applied` 为自动新增译文字段数，不含复制的事实，未返回时为零。无异常时 `review_state=applied`，有问题的整个字段留在 `pending` 供校对，部分失败可重试。取消后不应用未完成的资料。
+- 名称示例为 `POST /agent/node-name-jobs`，正文 `{"work_id":"work1","target_locale":"zh-Hans","auto_apply":true,"smart_names":true}`。不能同时指定 `draft_only`。`smart_names` 在预览和提交时排除纯编号和格式名，自动应用时隐含开启。逐批按范围、原名和修订复核。结果与原名相同计入 `skipped`。已应用的名称在失败和取消时保留。`results` 中的 `revision` 为应用后的修订。组合入口分别创建两个独立任务。
+- 任务历史保留期间，管理员可调用 `POST /agent/jobs/{job}/undo` 或 `POST /agent/node-name-jobs/{job}/undo`，无需请求体或再次调用模型。返回更新的任务，`undone=true`。仅移除仍归本任务的自动填充值，保留后续编辑。名称的 `reverted` 为实际移除数，省略时为零。撤销资料时同时关闭未采用草稿。未结束、无新增和重复撤销返回 409，任务不存在返回 404。已撤销的任务不可重试。删除任务记录不撤销已应用内容。
+
 从元数据编辑器发起翻译时，`GET /works/{work}/metadata-editor` 的 `translation_fields` 列出含文字的可选字段。创建任务传入其中属于 `source_locale` 的 `editor_fields`，与旧的 `fields` 互斥。提供方的年龄分类和原始介绍数据不在可选范围，详细介绍使用 `texts/{locale}/description_parts`。`skip_existing` 默认为 true，会跳过目标语言已有文字的整个字段。设置为 false 可重新生成。
 
 对应任务项的 `editor_values` 按目标语言字段返回 `value` 和可核对的文本位置 `paths`，可选 `issues` 用零起始位置索引标明问题。可用结果保留，项状态为 `partial`，`issues` 报告问题，`ignored` 统计额外/相同重复段落，`call_ids` 关联失败详情。全部段落不可用时为 `failed`，不会进入确认。确认时提交 `PATCH /works/{work}/metadata-editor`，传 `translation_job` 与 `translated_fields`，后者按目标字段列出与 `paths` 顺序一致的核对文字。沿用 `If-Match`，与手动 `values`、`unlock` 互斥。可传 `selected_translation_paths` 按字段列出要写入的零起始位置索引，必须与 `translated_fields` 中的键一致，每组非空、不可重复。未选段落保留当前目标文字，没有时使用原文；省略索引则跳过问题段落。确认会保存并保护所选目标字段，文本以外的数据按草稿保留。
 
-`POST /agent/jobs` 可为一个作品的 `editor_fields` 任务传 `review_required: true`。同一作品已有此类进行中或待确认的翻译时，创建请求返回 `409 translation_review_pending`。此时调用 `GET /works/{work}/translation-job` 继续查看，响应为 `{"job":{…}}`，无此类任务时为 `{"job":null}`。此查询和任务列表沿用 AI 任务的授权规则。
+`POST /agent/jobs` 可为一个作品的 `editor_fields` 任务传 `review_required: true`。同一作品已有此类进行中或待确认的翻译时，创建请求返回 `409 translation_review_pending`。此时调用 `GET /works/{work}/translation-job` 继续查看，响应为 `{"job":{…}}`，无此类任务时 `job` 为 null。可选 `recent` 按目标语言返回最近可撤销的自动资料和名称任务 ID，例如 `{"job":null,"recent":{"zh-Hans":{"details":"a1","names":"b2"}}}`。此查询和任务列表沿用 AI 任务的授权规则。
 
-此类任务在运行时的 `review_state` 为 `waiting`，已生成的结果为 `pending`。待确认结果保留至确认、放弃或作品被移除。确认沿用元数据编辑接口，在同一事务中写入选中的目标字段并把结果标记为 `applied`。`POST /agent/jobs/{job}/discard` 可将待确认结果标记为 `discarded`，该操作不改动作品。以已处理结果再次确认会收到 `409 translation_review_closed`。任务中断或失败时没有待确认结果，可重新创建任务。
+省略 `auto_apply` 时，此类任务在运行时的 `review_state` 为 `waiting`，已生成的结果为 `pending`。待确认结果保留至确认、放弃或作品被移除。确认沿用元数据编辑接口，在同一事务中写入选中的目标字段并把结果标记为 `applied`。`POST /agent/jobs/{job}/discard` 可将待确认结果标记为 `discarded`，该操作不改动作品。以已处理结果再次确认会收到 `409 translation_review_closed`。任务中断或失败时没有待确认结果，可重新创建任务。
 
 作品元数据每批最多12段、2400 UTF-8源字节。完整文本放不下时移到下一批，只有单段自身超限才沿自然边界拆分；不同字段和用途类型可在同批。名称沿用24名/2048源字节，台本沿用24单元/8192源字节，不机械统一三者上限。
+
+`POST /agent/jobs/{job}/cancel` 和 `POST /agent/node-name-jobs/{job}/cancel` 先请求本地停止，再通知 AI 服务。服务不可用时可返回 `502 ai_provider_unavailable`，客户端应继续查询原任务。已取消表示 Ruri 已停止本地任务，远端仍可能处理已收到的内容。重复取消已结束任务直接返回现有状态。
 
 作品 Job.items[].tasks、名称 Job.tasks 和台本 Proposal.tasks 返回 TranslationTask 概要：id、group_id、state、queue_reason、model、segment_count、source_bytes、可选 error/call_id，以及可选 created_at、started_at、finished_at（RFC3339 时间）。created_at 为网关提交时间；网关尚未提供时使用 Core 提交时间。未开始或未结束的时间字段省略。等待耗时取 started_at - created_at，执行耗时取 finished_at - started_at；进行中可使用当前时间。运行期间还可能提交后续批次，已返回的批次数不等于最终总量。`POST /agent/jobs/{job}/prioritize`、`POST /agent/node-name-jobs/{job}/prioritize`、`POST /transcript-proposals/{proposal}/prioritize` 无正文，作用于该父任务的当前及后续批次；取消同样覆盖剩余批次。关闭页面不取消任务，最近点击置顶优先，不中断当前请求。父历史仍使用现有查询接口。
 
@@ -157,6 +167,8 @@ Linux、Windows 的 amd64/arm64 支持自动安装 Hy-MT3；Android ARM64 支持
 `POST /nodes/{node}/transcript-drafts` 接受现有轨道 `track` 和读取编辑器时取得的 `revision`，返回独立草稿、`201`、`Location` 和草稿 ETag。保留原文与现有时间，轨道修订变化返回 `412`。已有草稿可直接翻译。
 
 `POST /transcript-drafts/{draft}/translations` 使用草稿 `If-Match` 和目标语言 `target_language`，可选 `cue_ids`、`replace`、`request_key`、`model`、`use_glossary`、`glossary_selection` 和 `preview_revision`。预览和创建均拒绝与原文相同的目标语言。默认处理未锁定、尚无目标译文或目标译文待复核的内容。指定的条目必须存在且未锁定，最多 5000 个不同 ID。每批至多 24 个翻译单元、8192 字节原文。仅将本次处理范围内的前一单元作为下一批背景，按字幕语境翻译并核对占位符。响应 `202`、提案和 `Location`。通过 `GET /transcript-drafts/{draft}/proposals` 查询历史，使用 `GET /transcript-proposals/{proposal}` 轮询提案。可发出 `POST .../cancel` 请求停止，或 `POST .../resume` 在草稿和原模型设置仍匹配时继续剩余批次；不会改用新默认模型。需要其他模型时，创建新翻译提案。
+
+内置服务使用本地 Hy-MT 翻译日文字幕到简体或繁体中文时，未提供附加要求且没有匹配术语的批次会按原文字数和条目数限制输出。上限不超过配置值。达到上限时报告 `model_output_truncated`，不写入截断的译文。已完成批次保留，可校对原文后重试。外部网关和线上模型保持原请求预算。
 
 用户核对后调用 `POST /transcript-proposals/{proposal}/apply`，提交目标草稿 `If-Match`。原文、时间和其他语言保留。若一个条目拆成多个单元，仅全部单元都有结果时可采用该条。模型结果无效或被截断时，提案的 `error` 分别为 `invalid_model_output` 或 `model_output_truncated`。例如一条字幕有两个单元而只返回第一个时，可先继续翻译，不能把这半条写入草稿。采用后的稿件可按 [台本编辑和保存](subtitle-editing.md) 导出或另存译文、双语版本。
 
@@ -167,19 +179,37 @@ Linux、Windows 的 amd64/arm64 支持自动安装 Hy-MT3；Android ARM64 支持
 - `POST /agent/node-name-jobs/preview` 与 `POST /agent/node-name-jobs` 都接受 `{"directory_id":"节点 ID","target_locale":"en","skip_existing":true}`。`directory_id`、`work_id`、`node_id` 三选一。单节点必须附 `draft_only:true` 和当前 `node_revision`；可指定 `source_locale`，省略或 und 由模型判断。支持 `zh-Hans`、`zh-Hant`、`ja` 和 `en`。省略 `skip_existing` 时为 true，仅计算所选语言的已有译名。
 - 目录范围为选中目录和已索引的子树，包括可用文件和目录。媒体来源的显示名称独立于目录节点。作品范围为当前归属该作品的可用文件和目录，分组、类型筛选和分页不影响范围。独立子作品使用自己的范围。预览返回 `total`、`existing`、`eligible`、目标语言默认提示词 prompt，另有与作品预览一致的分批和术语选择，不调用模型。
 - 创建可传 `model` 选择本次模型，也可通过 `prompt` 添加本次翻译要求，最多 4,000 个字符，不得全为空白或包含空字符。省略或传空字符串时，使用所选模型的默认翻译说明。附加要求仅随本次任务使用，不写入 AI 设置或任务历史。创建返回 `202`、任务对象与 `Location`。使用 `GET /agent/node-name-jobs` 读取近期任务，`GET /agent/node-name-jobs/{job}` 读取一项，`POST /agent/node-name-jobs/{job}/cancel` 请求取消。任务包含实际使用的 `model`、`input`、`state`、`total`、`processed`、`translated`、`skipped`、`conflicted`、`failed`，以及时间和可选 `error_code`。同一库已有进行中的任务时返回 `409 agent_busy`。
-- Start时冻结原名、类型、别名修订及选中范围，不在排队期间按新名字重新装箱。每批发送目录名称和文件名主体。结果校验成功后保存到任务的 `results`，不会立即改变显示名；每项包含 `node_id`、`original`、`alias`、字符串 `revision`、`is_file` 和可选的 `unchanged`。新批量任务标记 `review_required:true`，结束后 `review_state:pending`，待确认结果不受 48 小时任务清理影响，并在近期列表中优先返回；`translated` 只计算已生成项。`skip_existing=false` 允许替换任务开始时已有的目标译名。任务进行中的手工修改保留并计入冲突。已生成结果在任务失败、取消或中断后仍可确认。历史未带 `review_required` 的任务已保存旧译名，保持既有语义。任务结束的状态包括 `succeeded`、`partial`、`failed`、`canceled` 和 `interrupted`。
+- Start时冻结原名、类型、别名修订及选中范围，不在排队期间按新名字重新装箱。每批发送目录名称和文件名主体。未开启 `auto_apply` 时，结果校验成功后保存到任务的 `results`，不会立即改变显示名；每项包含 `node_id`、`original`、`alias`、字符串 `revision`、`is_file` 和可选的 `unchanged`。待确认的批量任务标记 `review_required:true`，结束后 `review_state:pending`，待确认结果不受 48 小时任务清理影响，并在近期列表中优先返回；`translated` 只计算已生成项。`skip_existing=false` 允许替换任务开始时已有的目标译名。任务进行中的手工修改保留并计入冲突。已生成结果在任务失败、取消或中断后仍可确认。历史未带 `review_required` 的任务已保存旧译名，保持既有语义。任务结束的状态包括 `succeeded`、`partial`、`failed`、`canceled` 和 `interrupted`。
 
 使用 `POST /agent/node-name-jobs/{job}/apply` 提交 `{"items":[{"node_id":"节点 ID","alias":"确认后的译名"}]}`，只采用所选项；可在采用前修改译名。服务端在同一事务复核范围、原名及修订，期间的手动修改计入冲突而不覆盖，`applied` 返回实际采用数。重复节点、范围外节点或非法译名整体拒绝。`POST .../{job}/discard` 放弃结果，不改变显示名。两者只处理已结束且待确认的任务，并将 `review_state` 设为 `applied` 或 `discarded`；已处理返回 `409 translation_review_closed`。
 
 单节点使用同一个持久名称任务；成功后的 `alias` 是草稿，不自动写显示名。用户核对修改后，仍用原节点的别名 ETag 调用正常别名保存接口；保存前修订变化时重新读取。原 `/nodes/{node}/alias/translation` 和 Android `nodes.translate` 已移除。名称父任务允许游标、批大小等服务端恢复标记，客户端不提交或展示它们；截断后缩小批次仍保留稳定请求身份，避免重启重复调用。
 
-## 从音频或视频生成字幕草稿
+## 生成、复用、翻译和保存字幕
 
-字幕草稿生成需要管理员会话及有效 AI 授权，并要求 `GET /info` 返回 `agent.subtitle_generation`。本地识别模型需先安装并通过加载检查；线上识别模型须在供应商模型中配置并启用。目录为空时引导管理员安装或配置模型。可处理本地音视频和已索引的兼容来源音视频，需有可读取的音轨。选择外部 AI 网关时，选中的媒体音频会发送到该网关；选择线上 ASR 时，所需片段还会发送给所选供应商，包括使用内置网关的情况。提交前显示媒体、网关和线上供应商；在任务内开始识别、重试和换模型时也保留发送说明。仅分割不向 ASR 供应商发送音频。
+`POST /subtitle-generation/preview` 按所选作品播放组与格式或明确节点返回可用文件。每项的 `origin` 优先取当前第一音频流的语言，其次是作品原始语言，缺失时用日语。可复用的带语言字幕和当前账号未改动的完整识别稿列在 `sources`。响应的 `preferences` 为该账号仍在保留期内最近一次自动流程的目标语言和双语选择，可能为空。
+
+`GET /subtitle-generation/options` 返回 `automatic_output` 和默认 `translation_model`。已声明语言的识别模型返回 `language`、`output_language`。新建任务可传 `spoken_language`（ja、en、zh），省略时自动判断。多语言模型使用指定语言，固定输出的模型保持其输出语言。自动流程按有效语音时长和文字量判断主要语言，无法判断时使用 origin。自动选择不能将本地处理改为外发。
+
+例如为一个文件生成简体中文字幕，请将以下值替换为预览和模型选项中的实际值。
+
+```json
+{"node_ids":["audio1"],"mode":"full","settings_revision":"7","asr_model":"speech","spoken_language":"ja","output":{"target":"zh-Hans","model":"translation","save":true},"request_key":"subtitles-1"}
+```
+
+- `output` 仅用于 full 且须携带 settings_revision。省略目标为原文，译文目标支持 ja、en、zh-Hans、zh-Hant，双语设 bilingual 为 true。翻译须提供已配置的文字模型。save 默认 false，true 表示通过自动位置保存新的 SRT。省略整个 output 沿用下方仅建草稿的流程。
+- 对已有内容，将预览返回的单个来源按节点 ID 原样放在 `output.sources`，例如 `{"audio1":{"track":"track1","language":"ja"}}`。指定来源失效时不会改发音频。符合需要的现有轨道会跳过。不同语言只处理文字，原始正文和时间保留。提交前告知处理位置、接收音频或字幕和上下文的服务及可能产生的费用，自动保存的字幕供能播放该文件的用户使用。
+- 任务返回 target、spoken_language、bilingual、automatic（自动保存）和 text_model，按需省略空值。子项 phase 包含 recognizing、preparing、translating、saving、saved、existing、review。翻译按 translation_done / translation_total 计数。成功项可带 saved 或 existing_track。需确认覆盖、损失或选择人工校对时返回 review。translation_failed、publish_failed 可手动重试，保留已完成阶段。输入、草稿修订或配置变化时停止并重新核对。取消保留已完成结果，已外发内容不能撤回。
+- 只复核单句时传 `"range":{"start":3.2,"end":6}`，单位秒，仅单节点 full，长度 0.05 至 30 秒，不能同时传 output。结果使用原媒体时间，供比较后手动采用。仅播放、拖动调时和手动编辑无需提交识别任务。
+
+### 仅生成字幕草稿
+
+字幕草稿生成需要管理员会话及有效 AI 授权，并要求 `GET /info` 返回 `agent.subtitle_generation`。本地识别模型需先安装并通过加载检查；线上识别模型须在供应商模型中配置并启用。目录为空时引导管理员安装或配置模型。可处理本地音视频和已索引的兼容来源音视频，需有可读取的音轨。选择外部 AI 网关时，选中的媒体音频会发送到该网关；选择线上 ASR 时，所需片段还会发送给所选供应商，包括使用内置网关的情况。提交前显示媒体、网关和线上供应商；在任务内开始识别、重试和换模型时也保留发送说明。仅分割不向 ASR 供应商发送音频。支持缓存验证的网关可暂存本次音频供试听和重试，通常在该轨本轮分割或识别结束 10 分钟后清理。整轨停止或缓存空间不足时可提前清理。再次读取仍需原媒体和有效授权。
 
 - `GET /subtitle-generation/options` 返回当前网关的 `asr_models`、`vad_models` 及 `default_asr`、`default_vad`。模型项含 `id`、`label` 和可选 `description`，说明适用音频和草稿语言。另返回 `gateway_mode`（`local` / `remote`）和 `gateway_label`（外部网关的主机与端口，本机为空），供提交前显示处理位置。返回的字符串 `settings_revision` 应随创建请求回传；设置变化返回 `audio_configuration_changed`，重新读取选项并确认处理位置后再提交，原请求不会发送音频。
 - `POST /subtitle-generation/preview` 接受一组 `node_ids`，或一个 `work_id` 及可选的 `group_id`、`format`。作品默认按当前账号的播放选择挑选一组与一种格式。返回 `items`，各项含 `node_id`、`label`、`kind` 及已知的 `duration`（秒）。 包含已索引的本地音视频与兼容来源媒体；远程媒体优先使用完整下载副本，否则通过来源受控读取在线音频，无需额外本地来源。预览只核对节点，不保证后续上游读取成功；来源不可用时该项失败，可手动重试。`job` 返回当前账户与预览文件重叠的最新 queued、running、segmented、interrupted、partial 或 failed 任务或 null。客户端直接打开仍在处理或等待确认的任务，失败、中断或部分完成时可选择继续原任务或重新配置；其他账户的任务不可见。
-- `POST /subtitle-generation/jobs` 接受最多 200 个 `node_ids`，可选 `asr_model` 和 `use_vad`。启用 VAD 时可传 `vad_model` 和 `skip_no_speech`。未指定模型时使用已就绪的网关默认值，无需指定音频语言。海南鸡 v2 生成的中文正文直接进入 `zh` 草稿。关闭 VAD 保留全部音频；开启 VAD 且不跳过时优先在停顿切分并保留全部音频；开启跳过时只识别检测出的语音区间。相邻区间的拼接静音不超过原间隔和 650 毫秒，字幕按原媒体时间排序。线上模型只返回逐词时间时，按句末、停顿和长度组合字幕，使用首尾词原始时间。响应为 `202`，包含任务数据和 `Location`。同一账号、同一 `request_key` 与相同输入返回原任务，使用相同键提交不同输入返回 `409`。
+- 单条音轨完整生成字幕时，可在请求中传入 `priority_seconds`（整数，0–86399），优先识别播放位置附近的内容，再补齐全轨。0 或省略时按原顺序处理。非零值不能与多条音轨、仅分割、指定范围或复用已有文本同时使用。只有内置网关的本机识别模型使用此位置，时长未知或位置超出时按原顺序处理。该值参与请求去重，不传给线上供应商或远程网关。
+- `POST /subtitle-generation/jobs` 接受最多 200 个 `node_ids`，可选 `asr_model` 和 `use_vad`。启用 VAD 时可传 `vad_model` 和 `skip_no_speech`。全部使用已有字幕或识别稿时关闭 `use_vad`，不传检测模型和跳过静音选项。未指定模型时使用已就绪的网关默认值，无需指定音频语言。海南鸡 v2 生成的中文正文直接进入 `zh` 草稿。关闭 VAD 保留全部音频；开启 VAD 且不跳过时优先在停顿切分并保留全部音频；开启跳过时，自动分割保留短停顿与人声边缘原音，较长的无人声区间会缩短或分窗。线上识别收到的片段也包含保留的原音。字幕按原媒体时间排序。线上模型只返回逐词时间时，按句末、停顿和长度组合字幕，使用首尾词原始时间。响应为 `202`，包含任务数据和 `Location`。同一账号、同一 `request_key` 与相同输入返回原任务，使用相同键提交不同输入返回 `409`。
 - `GET /subtitle-generation/jobs` 按创建时间倒序返回当前账号的 `items`、`total`、`limit`、`offset`，默认 `limit=50`，上限 500。`GET /subtitle-generation/jobs/{job}` 查询具体任务。其他账号的任务返回 `404`。
 - 任务含 `id`、`state`、`created_at` 和子项 `items`。子项状态为 `queued`、`running`、`segmented`、`succeeded`、`no_speech`、`failed`、`partial`、`interrupted` 或 `canceled`，并可含 `draft_id` 或 `error_code`。运行项的 `segments_done` / `segments_total` 在总量已知时报告识别进度，只读已有快照，不发起网关请求。任务另有 `partial`，表示同一批次既有已完成项又有失败项。单个文件识别全部成功且有字幕条目后才生成草稿，成功项可独立打开草稿。所有文件都无字幕条目时任务为 `no_speech`。
 - `POST /subtitle-generation/jobs/{job}/retry` 重新处理失败与中断项，返回 `202`，保留已完成项的草稿。媒体或网关设置变化时按错误提示重新发起任务。`POST /subtitle-generation/jobs/{job}/cancel` 返回 `200`，停止未完成项并保留已有草稿。

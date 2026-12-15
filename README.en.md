@@ -10,9 +10,13 @@
 
 [Live Demo](https://asmr.rurimecha.top/) · [Download Stable](https://github.com/rurimecha/rurimecha/releases/latest) · [Website & Guide](https://rurimecha.top/en/) · [Installation & Usage](docs/i18n/en/USAGE.md) · [Full Feature List](docs/i18n/en/FEATURES.md)
 
-> **Current stable release** [v0.3.6](https://github.com/rurimecha/rurimecha/releases/tag/v0.3.6) · `0.3.6+68`
+> **Current stable release** [v0.3.7](https://github.com/rurimecha/rurimecha/releases/tag/v0.3.7) · `0.3.7+69`
 >
-> If you connect to a server from Android, update the app and server to the same version.
+> **Important fix. Please update as soon as possible.** This release fixes an issue on Android where playback in the original audio format sometimes failed to resume automatically after a brief connection drop. If playback still stops, check your connection and retry from where you left off.
+>
+> With “Fetch work details” enabled, Ruri retrieves details and covers in the background for works added from the built-in DLsite and ASMR.one sources. Missing covers now trigger fewer requests and log warnings.
+>
+> If you connect to a server from Android, update the app and server to the same version. Export a backup before upgrading. Install over the existing app on Windows and Android. Keep the same data directory or volume on Linux and Docker. Ruri upgrades the database on first launch. Do not open the upgraded database with an older version.
 
 Want to explore first? Open the [live demo](https://asmr.rurimecha.top/) and choose **Guest access** on the sign-in screen (guest favorites and progress are not saved). Ruri does not provide audio works—add media you own.
 
@@ -27,6 +31,11 @@ Want to explore first? Open the [live demo](https://asmr.rurimecha.top/) and cho
 - **Keep your original folders, browse two ways:** Add folders on your PC, NAS, or phone without moving or renaming original files. Switch freely between your original folder tree and the cover-based work library.
 - **Pick the exact edition and format:** SE, No-SE, bonus tracks, and MP3 / WAV / FLAC stay neatly separated so you can choose before hitting play. Save metadata in multiple languages and read descriptions in your language while hearing the original audio.
 - **Find works by whatever you remember:** Locate works quickly by title, partial RJ code, voice actor, circle, or tag combinations, plus rating and subtitle filters. Fetch DLsite details for RJ works or edit manually, and browse the built-in ASMR.one or Kikoeru-compatible sources.
+- **ASMR.one favorites and playlists.** View your favorites from the site under **Folders → ASMR.one → My favorites**. Add or remove favorites on the ASMR.one website. Under **Playlists**, you can add works to your own lists or remove them. Check visibility before confirming. Changes sync to ASMR.one and leave your Ruri collections unchanged.
+- **Stream DLsite purchases.** Server administrators and Android local library owners can open **Folders → DLsite → My purchases** and sign in with the purchasing account. Select tracks and choose **Add and play** to stream them. To save all original files, choose **Download package** separately. Your track selection does not limit the download.
+- **Sharing.** Your purchase list stays private. Once you add a work to a shared library, people with access can see file names and work details. Streaming requires your own purchasing account. Downloaded files follow library permissions, which may include guest and WebDAV access.
+- **Site sign-in.** Use a trusted server and HTTPS for remote access. At sign-in, the server forwards your credentials to the selected site. Android local libraries send them directly from your phone. Ruri does not store site passwords. After restarting the app or server, you can continue as long as both your Ruri and site sessions are valid.
+- **Check subtitles as you listen.** Administrators can generate subtitles from the player, adjust timing on the waveform, preview several lines together or transcribe one line again. Generating subtitles and transcribing audio require an AI license.
 - **Timed transcripts and effortless resume:** Follow synced transcripts and subtitles as you listen (floating transcript window on web, floating subtitles on Android), with a sleep timer and ±10s skip. Pause anytime and pick up at the exact spot next time.
 - **Desktop, web, and Android—online or offline:** Host on Windows, Linux, or NAS to listen via browser or read-only WebDAV players. On Android, use your phone's local folders standalone or connect to your server to download selected editions, folders, or individual files for offline listening.
 - **Collections, recommendations, and privacy:** Organize works in collections and playlists, view stats and picks in Listening & recommendations, and add private ratings on work details. Turn on Privacy Mode anytime to mask covers and titles, with a quick 3-second peek eye button.
@@ -42,7 +51,7 @@ Ruri is for personal, non-commercial use. Everyday organization and playback wor
 | Scope | Overview |
 | --- | --- |
 | **No license required** | Android local library organization and playback; built-in administrator (`admin`) access on Web, Android, and read-only WebDAV for everyday organizing, search and filters, multi-edition/transcript playback, collections and stats, privacy mode, upload/extraction, offline downloads, and backup/migration. |
-| **Licensed enhancements** | **Multiple user accounts** and **Guest access** (server license), **Saved clips** (save favorite moments to replay; original media must remain available), **AI tools** (translating work details, transcripts, and display names; generating timed subtitle drafts via speech recognition), and **Smart routing** (for DLsite and ASMR Online). |
+| **Licensed enhancements** | **Multiple user accounts** and **Guest access** (server license), **Saved clips** (save favorite moments to replay; original media must remain available), **AI tools** (translating work details, transcripts, and display names; generating timed subtitles via speech recognition), and **Smart routing** (for DLsite and ASMR Online). |
 
 > **Free trial & planned pricing:** During testing, claim a free trial license by email on the [Ruri website](https://rurimecha.top/en/) (activate within 7 days of issue; usable for 31 days after first activation; reapply with the same email after expiry). Each trial includes **2 device slots** (1 for server, 1 for Android local library). Planned pricing is CNY 5/month or CNY 30 lifetime per device; final terms will be announced officially.
 

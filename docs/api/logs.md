@@ -38,9 +38,11 @@ Authorization: Bearer <token>
 
 扫描任务的 request_id 是启动请求 ID，后续 scan.queued、scan.started、scan.progress、scan.cancel_requested、scan.finished 事件使用同一值，并附 job_id。轮询任务详情的 HTTP 请求有各自独立 ID，不覆盖任务的原始 request_id。
 
-http.request 的稳定字段包括 request_id、method、route、status、duration_ms、bytes。route 是路由模板，不是包含实际路径参数或 query 的原始 URL；鉴权前失败可能为 unmatched。5xx 与 panic 合为一条 error，包含 error_code/error/panic 上下文。明确登录失败、权限拒绝、来源不可用和其他非预期 4xx 为 warn；其他失败也至少为 warn，无需开启详细诊断。成功读取和普通写访问为 debug；账号/权限及来源配置写入分别记录 account.changed/source.changed 结果摘要（包含 actor_id），不记录请求正文。
+http.request 的稳定字段包括 request_id、method、route、status、duration_ms、bytes。route 是路由模板，不是包含实际路径参数或 query 的原始 URL；鉴权前失败可能为 unmatched。5xx 与 panic 合为一条 error，包含 error_code/error/panic 上下文。明确登录失败、权限拒绝、来源不可用和其他非预期 4xx 为 warn；已存在作品暂无可用封面时，GET/HEAD /works/{work}/cover 仍返回 404 和 not_found，仅在详细诊断中记录 debug。找不到作品本身、没有权限及服务错误仍正常告警。成功读取和普通写访问为 debug；账号/权限及来源配置写入分别记录 account.changed/source.changed 结果摘要（包含 actor_id），不记录请求正文。
 
-event 是机器可识别事件名；fields 允许随事件扩展，客户端不应要求固定字段集合或将英文日志翻译成协议状态。核心事件包括 core.started、core.stopped、http.listening、http.request、account.changed、source.changed、logging.settings_changed、scan.queued/started/finished/progress/cancel_requested/recovered、organize.progress/finished/applied，以及 media_probe.queued/started/progress/item_failed/cancel_requested/finished。进度、启动和图片处理可为 debug；失败至少为 warn，创建任务及归属关联正常级别保留；人工完成或实际更新保留结果摘要，无变化自动扫描及纯缓存复用默认安静。media_probe.finished 用 failure_codes 汇总失败原因和数量，具体文件保留在任务详情。automation.reload_failed/content_invalidation_failed/watch_degraded 按操作及来源记录首次、最多每五分钟一次累计检查次数和恢复（事件后缀 .recovered）；重启重新计数。旧版 http.error/http.panic 可仍存在于保留记录中，新请求不再另写这两种重复条目。具体可轮询的进度、取消与计数语义见 scanning.md、organization.md 和 media-probe.md。
+`scraper.finished` 在每次执行结束时记录。`images_failed` 只计本轮图片失败，`images_retry_required` 和 `metadata_retry_required` 分别计因已有失败记录跳过的图片和资料查询，`failure_codes` 汇总本轮新问题。自动处理只遇到历史失败时使用 debug 或 info。查询刮削详情不再生成 `task.failed`。任务接口仍返回全部未完成项，重试范围不变。
+
+event 是机器可识别事件名；fields 允许随事件扩展，客户端不应要求固定字段集合或将英文日志翻译成协议状态。核心事件包括 core.started、core.stopped、http.listening、http.request、account.changed、source.changed、logging.settings_changed、scan.queued/started/finished/progress/cancel_requested/recovered、organize.progress/finished/applied，以及 media_probe.queued/started/progress/item_failed/cancel_requested/finished。进度、启动和图片处理可为 debug，实际错误至少为 warn，创建任务及归属关联正常级别保留；人工完成或实际更新保留结果摘要，无变化自动扫描及纯缓存复用默认安静。media_probe.finished 用 failure_codes 汇总失败原因和数量，具体文件保留在任务详情。automation.reload_failed/content_invalidation_failed/watch_degraded 按操作及来源记录首次、最多每五分钟一次累计检查次数和恢复（事件后缀 .recovered）；重启重新计数。旧版 http.error/http.panic 可仍存在于保留记录中，新请求不再另写这两种重复条目。具体可轮询的进度、取消与计数语义见 scanning.md、organization.md 和 media-probe.md。
 
 服务不记录请求正文、认证头或原始查询串。配置的令牌会在持久化前递归脱敏，常见凭据字段也会脱敏，长文本和过大记录会截断。不要让客户端将令牌、用户正文或密码拼入 request_id、q 等诊断信息。
 

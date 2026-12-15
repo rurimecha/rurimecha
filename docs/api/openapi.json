@@ -52,6 +52,10 @@
     {
       "name": "uploads",
       "description": "Server upload area, extraction and moving files into local sources."
+    },
+    {
+      "name": "sites",
+      "description": "ASMR.one favourites and playlists for members and administrators, plus administrator DLsite Play purchases. No guest access. Servers, including those used by Windows desktop clients, save site connections separately for each Ruri account, Ruri session and site. An Android local library stores its connections only on that device. Valid connections survive restarts. Disconnecting, signing out, revocation or expiry clears the affected connections. Migration packages exclude site sessions. Use HTTPS or a direct loopback connection for server access."
     }
   ],
   "paths": {
@@ -167,7 +171,7 @@
           "system"
         ],
         "summary": "getInfo",
-        "description": "Discover the API version and supported capabilities. Release version and build_number are returned only to administrators or the local device owner; member and guest responses omit them while retaining API compatibility fields. The playback.android_account_session capability indicates Android media routes use normal account session authorization for ordinary media. The playback.clip_names capability indicates support for optional custom names on authorized saved clips.",
+        "description": "Discover the API version and supported capabilities. Release version and build_number are returned only to administrators or the local device owner. Member and guest responses omit them while retaining API compatibility fields. The playback.android_account_session capability indicates Android media routes use normal account session authorization for ordinary media. The playback.clip_names capability indicates support for optional custom names on authorized saved clips. When the remote source service is available, server administrators and Android local library owners receive remote.download_jobs_by_source to indicate that GET /remote-download-jobs accepts source_id. The remote.import_audio_nodes capability lets server administrators and local library owners append selected files with keep_existing and obtain the selected audio nodes from remote work imports. Members, administrators and Android local library owners with sites.asmr_favourites can read ASMR.one website favourites independently of playlists. Server administrators and Android local library owners with DLsite support receive sites.dlsite_connection_test for the anonymous login page check.",
         "responses": {
           "200": {
             "description": "Success",
@@ -3642,7 +3646,7 @@
           "scan"
         ],
         "summary": "deleteSource",
-        "description": "Permanently remove this root and all its media metadata after automatically canceling and waiting for related background tasks. Files remain untouched. Other roots/shared references survive. Deleted nodes/works return 404; re-adding starts clean. The built-in ASMR.one source (builtin=true) returns 409 builtin_source before canceling tasks or changing metadata. Its stable ID is builtin-asmr-one.",
+        "description": "Permanently remove this root and all its media metadata after automatically canceling and waiting for related background tasks. Files remain untouched. Other roots/shared references survive. Deleted nodes/works return 404; re-adding starts clean. Each built-in source (builtin=true) returns 409 builtin_source before canceling tasks or changing metadata. Its stable ID is builtin-asmr-one.",
         "responses": {
           "204": {
             "description": "Success",
@@ -3718,7 +3722,7 @@
           "scan"
         ],
         "summary": "listNodes",
-        "description": "Browse indexed nodes with combined directory, file, current-media and owning-work filters. File-specific filters preserve navigation directories in nonrecursive browsing. Counts, directory match counts, ordering and pagination use one read snapshot; browsing never opens media or starts extraction. Supplied empty filter values are invalid; omit a condition to leave it unrestricted. Browsing reads saved directory/family relationships, metadata-language choices and facet entries. Human edits update affected results before returning success; background jobs maintain them when publishing results. Reads never rebuild summaries. Arbitrary filters, ordering, pagination and exact counts remain supported. Edits requiring organization save immediately and coalesce into one global pending organization request; at most one organization job may be queued.",
+        "description": "Browse indexed nodes with combined directory, file, current-media and owning-work filters. File-specific filters preserve navigation directories in nonrecursive browsing. Counts, directory match counts, ordering and pagination use one read snapshot; browsing never opens media or starts extraction. Supplied empty filter values are invalid; omit a condition to leave it unrestricted. Browsing reads saved directory/family relationships, metadata-language choices and facet entries. Human edits update affected results before returning success; background jobs maintain them when publishing results. Reads never rebuild summaries. Arbitrary filters, ordering, pagination and exact counts remain supported. Edits requiring organization save immediately and coalesce into one global pending organization request; at most one organization job may be queued. For an enabled online source, parent_id equal to its root_node_id returns an empty page with zero counts before the first import. Other unknown or cross-source parent directories return 404.",
         "responses": {
           "200": {
             "description": "Success",
@@ -10288,7 +10292,7 @@
       "get": {
         "operationId": "streamMedia",
         "summary": "streamMedia",
-        "description": "Original is the default and uses live byte ranges and conditional requests without FFmpeg/probe dependence. mp3/mp4 and normalized original use start seconds, ignore Range and return 200 with Accept-Ranges:none. HEAD starts no process and checks profile/configuration only. Missing observations only block explicit stream indexes and preserved-encoding normalization. Processing starts with bounded startup and a shared process limit. On failure before bytes: JSON error. Failure after bytes: connection is aborted; retry/resume explicitly. See playback.md. Complete zero-start audio transcodes may be served from a bounded private cache with Range/HEAD/conditional support. Other generated responses use time-based start; first playback remains progressive. Partial/cancelled/failed output is never published. Source writes and changed tool/profile metadata invalidate the key.",
+        "description": "Original is the default and uses live byte ranges and conditional requests without FFmpeg/probe dependence. mp3/mp4 and normalized original use start seconds, ignore Range and return 200 with Accept-Ranges:none. HEAD starts no process and checks profile/configuration only. Missing observations only block explicit stream indexes and preserved-encoding normalization. Processing starts with bounded startup and a shared process limit. On failure before bytes: JSON error. Failure after bytes: connection is aborted; retry/resume explicitly. See playback.md. Complete zero-start audio transcodes may be served from a bounded private cache with Range/HEAD/conditional support. Other generated responses use time-based start; first playback remains progressive. Partial/cancelled/failed output is never published. Source writes and changed tool/profile metadata invalidate the key. For a DLsite online-only selection, original returns the site playback rendition under the current session. A verified local file takes precedence by default.",
         "tags": [
           "playback"
         ],
@@ -10844,13 +10848,19 @@
                 }
               }
             }
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
           }
         }
       },
       "head": {
         "operationId": "headMediaStream",
         "summary": "headMediaStream",
-        "description": "Original is the default and uses live byte ranges and conditional requests without FFmpeg/probe dependence. mp3/mp4 and normalized original use start seconds, ignore Range and return 200 with Accept-Ranges:none. HEAD starts no process and checks profile/configuration only. Missing observations only block explicit stream indexes and preserved-encoding normalization. Processing starts with bounded startup and a shared process limit. On failure before bytes: JSON error. Failure after bytes: connection is aborted; retry/resume explicitly. See playback.md. Complete zero-start audio transcodes may be served from a bounded private cache with Range/HEAD/conditional support. Other generated responses use time-based start; first playback remains progressive. Partial/cancelled/failed output is never published. Source writes and changed tool/profile metadata invalidate the key.",
+        "description": "Original is the default and uses live byte ranges and conditional requests without FFmpeg/probe dependence. mp3/mp4 and normalized original use start seconds, ignore Range and return 200 with Accept-Ranges:none. HEAD starts no process and checks profile/configuration only. Missing observations only block explicit stream indexes and preserved-encoding normalization. Processing starts with bounded startup and a shared process limit. On failure before bytes: JSON error. Failure after bytes: connection is aborted; retry/resume explicitly. See playback.md. Complete zero-start audio transcodes may be served from a bounded private cache with Range/HEAD/conditional support. Other generated responses use time-based start; first playback remains progressive. Partial/cancelled/failed output is never published. Source writes and changed tool/profile metadata invalidate the key. For a DLsite online-only selection, original returns the site playback rendition under the current session. A verified local file takes precedence by default.",
         "tags": [
           "playback"
         ],
@@ -11330,6 +11340,296 @@
                 "description": "2 seconds when process capacity is exhausted."
               }
             }
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/nodes/{node}/hls/{part}": {
+      "get": {
+        "operationId": "getHlsPart",
+        "summary": "Play a generated audio or video selection in segments",
+        "description": "Request index.m3u8, then follow its relative URLs with the same account. The VOD timeline starts at the selected start time. Each init.mp4 or numbered .m4s request rechecks access and the current revision. Plain original media uses the stream endpoint. End times and channel previews use the existing preview or stream endpoints.",
+        "tags": [
+          "playback"
+        ],
+        "parameters": [
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "part",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(index\\.m3u8|init\\.mp4|(0|[1-9][0-9]*)\\.m4s)$"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "original",
+                "mp3",
+                "opus",
+                "mp4"
+              ],
+              "default": "original"
+            },
+            "description": "HLS uses AAC-LC. mp3 and opus select the 192 or 96 kbps audio profile, mp4 selects H.264 and optional AAC audio at 128 kbps. Original is allowed only for clips or normalized output."
+          },
+          {
+            "name": "normalize",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Apply volume normalization to audio before encoding."
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 604800,
+              "default": 0
+            },
+            "description": "Offset in seconds from the start of this file or virtual clip. Seek relative to the resulting playlist."
+          },
+          {
+            "name": "audio_stream",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 65535
+            },
+            "description": "Absolute observed container stream index; requires current information. Not accepted for byte-for-byte original; video_stream not accepted for MP3."
+          },
+          {
+            "name": "video_stream",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 65535
+            },
+            "description": "Absolute observed container stream index; requires current information. Not accepted for byte-for-byte original; video_stream not accepted for MP3."
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional byte range within one initialization or media part only."
+          },
+          {
+            "name": "bitrate_kbps",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 48,
+              "maximum": 320
+            },
+            "description": "Audio bitrate override for an explicit conversion profile."
+          },
+          {
+            "name": "clip_revision",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Version pin for an authorized virtual clip. Ordinary files reject this parameter."
+          },
+          {
+            "name": "video_quality",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only mode=mp4: auto or an id from this node playback.video_qualities. Unknown or no longer permitted ids are rejected. Missing means auto."
+          },
+          {
+            "name": "audio_quality",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "smooth",
+                "quality"
+              ],
+              "default": "quality"
+            },
+            "description": "Accepted for shared playback settings. Encoders read the source version."
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "server"
+              ]
+            },
+            "description": "Read the server/upstream version once; default remains local on the next open."
+          },
+          {
+            "name": "rev",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            },
+            "description": "Required on init and media parts. Omit on the playlist. Use URLs from the playlist without modification."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Complete VOD playlist, initialization section or media fragment.",
+            "content": {
+              "application/vnd.apple.mpegurl": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "audio/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Requested bytes of a fragment or initialization section.",
+            "content": {
+              "audio/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "416": {
+            "description": "Byte range outside this part."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "description": "Direct precondition failed.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestID"
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "bytes for direct; none for processed output."
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Direct partial byte range, or bytes */size for 416."
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Direct byte size/range size; absent for processed output."
+              },
+              "Last-Modified": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Direct live file timestamp."
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Weak metadata validator for direct playback; not a content digest."
+              },
+              "X-Media-Start": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Processed start in original media seconds, six decimal places."
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "2 seconds when process capacity is exhausted."
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }
@@ -11602,6 +11902,1080 @@
             "$ref": "#/components/responses/Error"
           }
         }
+      }
+    },
+    "/sites/{site}/account": {
+      "get": {
+        "operationId": "siteAccount",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Read site connection status",
+        "description": "ASMR.one is available to members and administrators. DLsite requires an administrator. A non-secure request returns only disconnected status with secure=false. Includes connections restored after a restart. Does not contact the site to check whether the connection is still valid.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteConnection"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "site",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asmr",
+                "dlsite"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/sites/{site}/login": {
+      "post": {
+        "operationId": "siteLogin",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Connect a personal site account",
+        "description": "ASMR.one for members and administrators, DLsite for administrators. Submits credentials via this host to the selected official site. Saves the verified site connection for this Ruri session. The upstream password is never saved. A site login error does not log out of Ruri. The initial DLsite page check may fail with site_login_verification_required (403, browser verification required before credentials are sent), site_login_blocked (403), site_login_unsupported (422), site_limited (429), site_login_unavailable (502) or site_login_timeout (504). A later failure to reach Play for verification returns site_play_unavailable (502).",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteConnection"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "site",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asmr",
+                "dlsite"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "writeOnly": true,
+                    "minLength": 1,
+                    "maxLength": 4096
+                  }
+                },
+                "required": [
+                  "username",
+                  "password"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sites/{site}/logout": {
+      "post": {
+        "operationId": "siteLogout",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Disconnect the selected site",
+        "description": "Clear the saved connection to this site for the current Ruri session and cancel dependent network requests without deleting local media, site lists or completed packages.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteConnection"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "site",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asmr",
+                "dlsite"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sites/{site}/works": {
+      "get": {
+        "operationId": "siteWorks",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Browse personal works and exact library matches",
+        "description": "For ASMR.one, choose either collection=favourites or list_id. Members, administrators and Android local library owners can read their own website favourites when GET /info includes sites.asmr_favourites. This read-only collection covers all listening states in descending update order. Results omit personal ratings, comments and listening states. Fetching a page does not add works to the library. DLsite Play accepts q instead and requires an administrator or the local library owner. Paging starts at one.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteWorkPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "site",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asmr",
+                "dlsite"
+              ]
+            }
+          },
+          {
+            "name": "collection",
+            "in": "query",
+            "required": false,
+            "description": "ASMR.one website favourites. Omit list_id and q entirely, even empty values. The request is independent of playlists. An unsupported value, repeated parameter or invalid combination returns 400 site_invalid.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "favourites"
+              ]
+            }
+          },
+          {
+            "name": "list_id",
+            "in": "query",
+            "required": false,
+            "description": "ASMR.one playlist ID from GET /sites/asmr/lists, up to 256 UTF-8 bytes. Omit collection and any search term.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 1024
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
+      }
+    },
+    "/sites/asmr/lists": {
+      "get": {
+        "operationId": "siteLists",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Read ASMR.one playlists or playlist membership",
+        "description": "For members and administrators. Pass the ASMR.one numeric work ID as a string to check membership in personal playlists. The liked, marked and custom playlists are separate from website favourites.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SiteList"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "work_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ]
+      }
+    },
+    "/sites/asmr/membership": {
+      "put": {
+        "operationId": "siteMembership",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Set ASMR.one playlist membership",
+        "description": "Only for owned playlists with a confirmed visibility. This does not change website favourites, reviews or listening progress. Changing visibility requires refresh and confirmation. The server checks membership and verifies the change after submission. An unconfirmed response requires an explicit refresh.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "contains": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "contains"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "list_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "work_id": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{0,18}$"
+                  },
+                  "desired": {
+                    "type": "boolean"
+                  },
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "private",
+                      "unlisted",
+                      "public"
+                    ]
+                  }
+                },
+                "required": [
+                  "list_id",
+                  "work_id",
+                  "desired",
+                  "visibility"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sites/dlsite/test-connection": {
+      "post": {
+        "operationId": "testDLsiteConnection",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Check access to the public DLsite login form",
+        "description": "Requires sites.dlsite_connection_test. Server administrators and Android local library owners can manually check the public login page through the configured DLsite route. Send an empty JSON object without query parameters. This check uses a fresh session and sends no site credentials. It does not change the current login, validate credentials or check purchases, playback or downloads. The page may return site_login_verification_required (403, browser verification required before credentials are sent), site_login_blocked (403), site_login_unsupported (422), site_limited (429), site_login_unavailable (502) or site_login_timeout (504).",
+        "responses": {
+          "200": {
+            "description": "The supported public login form is reachable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "connected": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "connected"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "504": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sites/dlsite/cover/{code}": {
+      "get": {
+        "operationId": "siteDLSiteCover",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Read a DLsite purchase cover",
+        "description": "Administrator only. The purchase and cover must be known to this DLsite session. The purchase list is cached only in memory. Read it again after a restart before requesting covers. No arbitrary image URL is accepted.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/gif": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(RJ|BJ|VJ)([0-9]{6}|[0-9]{8})$"
+            }
+          }
+        ]
+      }
+    },
+    "/sites/dlsite/downloads": {
+      "get": {
+        "operationId": "siteDownloads",
+        "tags": [
+          "sites"
+        ],
+        "summary": "List DLsite package import tasks",
+        "description": "Administrators share these local task records. No upstream query or login is required. Sorted by last update descending.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SiteDownload"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "siteStartDownload",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Start or resume a DLsite package import",
+        "description": "Administrator only. Send source_id=builtin-dlsite with an empty destination to keep the package in the online source. Explicit local destinations on servers and previous device tasks remain supported. Retry with the original target. Administrators share selected downloads and their published media follow library permissions.",
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteDownload"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^(RJ|BJ|VJ)([0-9]{6}|[0-9]{8})$"
+                  },
+                  "source_id": {
+                    "type": "string"
+                  },
+                  "destination": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "source_id",
+                  "destination"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sites/dlsite/downloads/{id}/pause": {
+      "post": {
+        "operationId": "sitePauseDownload",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Pause a DLsite import",
+        "description": "Administrator only. Returns the actual task state. Does not remove completed media or archives.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteDownload"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sites/dlsite/downloads/{id}/cancel": {
+      "post": {
+        "operationId": "siteCancelDownload",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Cancel a DLsite import",
+        "description": "Administrator only. Returns the actual task state. Does not remove completed media or archives.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteDownload"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sites/dlsite/downloads/{id}": {
+      "delete": {
+        "operationId": "siteDeleteDownload",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Remove a stopped DLsite download record",
+        "description": "Administrator only. Pause or cancel an active transfer first. Removes its record and remaining temporary transfer data. Does not remove published media or an archive retained in the shared upload area.",
+        "responses": {
+          "204": {
+            "description": "Record removed"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/auth/login": {
@@ -17970,6 +19344,10 @@
                     },
                     "source_name": {
                       "type": "string"
+                    },
+                    "source_id": {
+                      "type": "string",
+                      "description": "Source of the work root, empty when absent."
                     }
                   }
                 }
@@ -19837,6 +21215,15 @@
           },
           "503": {
             "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
           }
         },
         "parameters": [
@@ -20535,7 +21922,7 @@
       "get": {
         "operationId": "getSubtitleEditor",
         "summary": "getSubtitleEditor",
-        "description": "Administrator-only subtitle file editor. See subtitle-editing.md for formats, limits, overwrite confirmation and recovery.",
+        "description": "Administrator-only subtitle file editor. See subtitle-editing.md for formats, limits, overwrite confirmation and recovery. Alternatively supply both wave_start and wave_end without track to read at most 31 seconds of peak amplitudes for editing. No AI authorization required.",
         "tags": [
           "playback"
         ],
@@ -20554,6 +21941,24 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "wave_start",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 86400
+            }
+          },
+          {
+            "in": "query",
+            "name": "wave_end",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 86400
+            }
           }
         ],
         "responses": {
@@ -20567,7 +21972,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SubtitleEditor"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/SubtitleEditor"
+                    },
+                    {
+                      "required": [
+                        "peaks"
+                      ],
+                      "type": "object",
+                      "properties": {
+                        "peaks": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 32768
+                          },
+                          "maxItems": 1550
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }
@@ -21704,7 +23130,7 @@
           "transcription"
         ],
         "summary": "startSubtitleGeneration",
-        "description": "Administrator and active AI authorization required. Recognize each selected media file and create a timed draft for each complete result. Replaying the same request_key and input returns the existing job.",
+        "description": "Administrator and active AI authorization required. Reuse selected sources or recognize audio. Optional output translates complete drafts and saves new SRT subtitles. Identical request_key and input return the existing job.",
         "responses": {
           "202": {
             "description": "Accepted",
@@ -22237,7 +23663,7 @@
           "scan"
         ],
         "summary": "browseRemoteWorks",
-        "description": "Browse without importing. q is plain text; search_field accepts text, circle, voice, or tag. sort accepts recent, downloads, release, rating. page_size in the response is the source actual page size.",
+        "description": "Browse without importing. q is plain text; search_field accepts text, circle, voice, or tag. sort accepts recent, downloads, release, rating. page_size in the response is the source actual page size. Use /sites/dlsite/works instead for the private purchase list of builtin-dlsite.",
         "parameters": [
           {
             "name": "source",
@@ -22433,7 +23859,7 @@
           "scan"
         ],
         "summary": "remoteWorkDetail",
-        "description": "Read source metadata and track tree for one RJ code.",
+        "description": "Read work metadata, selectable tracks and revision. For builtin-dlsite use a purchased RJ, BJ or VJ code, sites.dlsite_play and an authenticated administrator or local device Play session. This view contains no playback grants.",
         "parameters": [
           {
             "name": "source",
@@ -22468,6 +23894,10 @@
                       "items": {
                         "$ref": "#/components/schemas/RemoteTrack"
                       }
+                    },
+                    "selection_revision": {
+                      "type": "string",
+                      "description": "Opaque revision of this source, remote file list and current online selection. Pass it back with file_ids."
                     }
                   }
                 }
@@ -22491,6 +23921,12 @@
           },
           "502": {
             "description": "Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }
@@ -22626,7 +24062,7 @@
           "scan"
         ],
         "summary": "importRemoteWork",
-        "description": "Add or refresh one selected work in the virtual root and organize it.",
+        "description": "Server administrators and Android local library owners can import file references without downloading media or starting playback. The server verifies the revision again in the write transaction. Local files are retained. For builtin-dlsite a current Play session and explicit selection are required, and earlier selections are always retained. For other sources, omit the body to refresh the whole work or submit selected files to replace the online selection by default. If interrupted, check the work again before retrying. Built-in sources may start a separate metadata and cover task when enabled. Its failure does not undo the import.",
         "parameters": [
           {
             "name": "source",
@@ -22645,6 +24081,42 @@
             }
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "selection_revision",
+                  "file_ids"
+                ],
+                "properties": {
+                  "selection_revision": {
+                    "type": "string",
+                    "description": "From GET detail for the same source and work."
+                  },
+                  "file_ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 20000,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Use only file_id values from leaf tracks in the same work."
+                  },
+                  "keep_existing": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "When GET /info advertises remote.import_audio_nodes, pass true to add just these files without removing earlier online selections. False or absent replaces the online selection on ASMR.one and compatible sources. DLsite always appends."
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success",
@@ -22658,6 +24130,23 @@
                     },
                     "root_node_id": {
                       "type": "string"
+                    },
+                    "metadata_job_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Optional ID of the background metadata and cover task started for this built-in source. Read GET /metadata-scrape-jobs/{job} for progress."
+                    },
+                    "first_audio_id": {
+                      "type": "string",
+                      "description": "First ID from audio_node_ids, or an empty string when no audio was selected."
+                    },
+                    "audio_node_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "uniqueItems": true,
+                      "description": "Audio node IDs in source tree order from this submission only. Empty if no audio was selected. A whole-work import includes all audio. To play the selection pass 1 to 5000 IDs in order as node_ids to POST /playback/resolve."
                     }
                   }
                 }
@@ -22684,6 +24173,18 @@
           },
           "422": {
             "description": "Remote site or media contract is not supported."
+          },
+          "412": {
+            "description": "stale_revision. Reopen the work and choose again. The selection no longer matches the current files or import."
+          },
+          "413": {
+            "description": "Request body exceeds 2 MiB."
+          },
+          "415": {
+            "description": "A nonempty request must use application/json."
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }
@@ -23569,7 +25070,7 @@
           "presentation"
         ],
         "summary": "Read the selected source cover or preferred local/cached work cover",
-        "description": "Authenticated read. A language-specific cover takes precedence over the work default. The default is the shared cover reference or, for existing works, the cover recorded only on the original metadata language. scope=work selects the default directly. A selected compatible-source cover URL is read from the source with a 15-second total deadline and 16 MiB limit. Other selected references read node images or previously downloaded images before falling back to local work artwork. Reads do not download uncached provider URLs. Missing cover or work returns 404. Optional size=thumbnail returns a bounded 512-pixel JPEG; omitted returns the original. Image authorization, Range, ETag and private cache apply. Explicit node references may be read directly through node image/embedded-artwork routes.",
+        "description": "Authenticated read. A language-specific cover takes precedence over the work default. The default is the shared cover reference or, for existing works, the cover recorded only on the original metadata language. scope=work selects the default directly. A selected compatible-source cover URL is read from the local image cache first, then from the source with a 15-second total deadline and 16 MiB limit. Other selected references read node images or previously downloaded images before falling back to local work artwork. Reads do not download uncached provider URLs. Missing cover or work returns 404. Optional size=thumbnail returns a bounded 512-pixel JPEG; omitted returns the original. Image authorization, Range, ETag and private cache apply. Explicit node references may be read directly through node image/embedded-artwork routes.",
         "parameters": [
           {
             "name": "work",
@@ -23748,7 +25249,7 @@
           "presentation"
         ],
         "summary": "Read the selected source cover or preferred local/cached work cover",
-        "description": "Authenticated read. A language-specific cover takes precedence over the work default. The default is the shared cover reference or, for existing works, the cover recorded only on the original metadata language. scope=work selects the default directly. A selected compatible-source cover URL is read from the source with a 15-second total deadline and 16 MiB limit. Other selected references read node images or previously downloaded images before falling back to local work artwork. Reads do not download uncached provider URLs. Missing cover or work returns 404. Optional size=thumbnail returns a bounded 512-pixel JPEG; omitted returns the original. Image authorization, Range, ETag and private cache apply. Explicit node references may be read directly through node image/embedded-artwork routes.",
+        "description": "Authenticated read. A language-specific cover takes precedence over the work default. The default is the shared cover reference or, for existing works, the cover recorded only on the original metadata language. scope=work selects the default directly. A selected compatible-source cover URL is read from the local image cache first, then from the source with a 15-second total deadline and 16 MiB limit. Other selected references read node images or previously downloaded images before falling back to local work artwork. Reads do not download uncached provider URLs. Missing cover or work returns 404. Optional size=thumbnail returns a bounded 512-pixel JPEG; omitted returns the original. Image authorization, Range, ETag and private cache apply. Explicit node references may be read directly through node image/embedded-artwork routes.",
         "parameters": [
           {
             "name": "work",
@@ -27424,6 +28925,21 @@
                           ]
                         }
                       ]
+                    },
+                    "recent": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "details": {
+                            "type": "string"
+                          },
+                          "names": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "description": "Latest retained automatic job IDs by target locale, excluding undone jobs."
                     }
                   },
                   "required": [
@@ -28136,11 +29652,110 @@
         }
       }
     },
+    "/nodes/media-delete-preview": {
+      "post": {
+        "operationId": "previewMediaDeletion",
+        "summary": "Check for local copies before removing media",
+        "description": "Administrator only. Read-only. Returns one item per node in input order. Checks current download locations without contacting upstream or stopping tasks. No pagination.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "node_ids"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "node_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "uniqueItems": true,
+                    "minItems": 1,
+                    "maxItems": 20000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Current deletion scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "node_id",
+                          "source_kind"
+                        ],
+                        "properties": {
+                          "node_id": {
+                            "type": "string"
+                          },
+                          "source_kind": {
+                            "type": "string",
+                            "enum": [
+                              "local",
+                              "kikoeru_compatible"
+                            ]
+                          },
+                          "local_revision": {
+                            "type": "string",
+                            "description": "Present only for a matching local download file or folder. Opaque. Never a path."
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/nodes/{node}/media": {
       "delete": {
         "operationId": "deleteMedia",
-        "summary": "Delete real file or complete directory subtree",
-        "description": "Administrator only on server. Requires a separate client confirmation. Deletes actual bytes including unindexed descendants and removes the indexed subtree. Compatible sources delete saved local files and the entire indexed subtree, including remote observations and read addresses, just like local directories; deleting a work root also removes its work and imported snapshot. Upstream services and the source itself are never changed. No exclusion is created; an explicit re-import can restore files still on the upstream. Work deletion remains exclusion. Partial filesystem failure is reported and index retained for retry.",
+        "summary": "Remove a library entry or delete local media",
+        "description": "Administrator only. Confirm the scope first. Local sources permanently delete files, including unindexed descendants. Compatible sources remove the indexed subtree and retain local files by default. To delete the matching download as well, explicitly pass delete_local=true and its local_revision from the preview. Removing a work root also removes its imported snapshot. The website and source are unchanged. No exclusion is created. Failed filesystem deletion retains the index for retry.",
         "parameters": [
           {
             "name": "node",
@@ -28149,6 +29764,23 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "delete_local",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Compatible sources only. Explicitly delete matching saved files, including all contents of a selected directory."
+          },
+          {
+            "name": "local_revision",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Required only with delete_local=true. Use the local_revision for this node from the latest preview."
           }
         ],
         "responses": {
@@ -28175,6 +29807,18 @@
           },
           "500": {
             "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "description": "Saved target changed. Preview and confirm again."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }
@@ -28186,8 +29830,19 @@
           "scan"
         ],
         "summary": "List remote download task records",
-        "description": "Administrator only on a server; device library manages its own records. Lists all existing work, directory and individual-file save tasks across sources, newest created first with descending ID as tie breaker. Returns existing RemoteDownloadJob objects; item.name is the original source-relative path. Pagination count and items use one read snapshot.",
+        "description": "Server administrators and Android local library owners can list work, folder and single-file saves without signing into an external site or configuring a download folder. Omit source_id to list all sources. The filter uses the source of the job's node_id, including retained jobs without item details. Results are ordered by created_at descending, then id descending. The filtered total and page use one read snapshot. A valid source with no jobs returns an empty items array and total 0. Each item.name is the original source-relative file path. Use GET /sites/dlsite/downloads for DLsite packages, where source_id identifies the save destination. Offline copies downloaded from a server to an Android phone are managed separately on the phone.",
         "parameters": [
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "description": "Supply once when GET /info advertises remote.download_jobs_by_source. Use the ID of an enabled ASMR.one or Kikoeru-compatible source from GET /sources. Separate sources for the same site have separate task lists. The ID must be a nonempty UTF-8 string without whitespace or control characters.",
+            "example": "builtin-asmr-one",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
           {
             "name": "limit",
             "in": "query",
@@ -28237,13 +29892,16 @@
             }
           },
           "400": {
-            "description": "Invalid pagination or query parameter"
+            "description": "invalid_argument for invalid pagination, an unknown or repeated parameter, or a malformed source_id"
           },
           "401": {
             "description": "Authentication required"
           },
           "403": {
             "description": "Administrator required"
+          },
+          "404": {
+            "description": "not_found for an unknown, removed, disabled or local source or builtin-dlsite"
           },
           "503": {
             "description": "Remote source service unavailable"
@@ -34102,6 +35760,1563 @@
           }
         }
       }
+    },
+    "/catalog/actors": {
+      "get": {
+        "operationId": "onlineActorsList",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Browse published actors",
+        "description": "Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ja",
+                "zh-Hans",
+                "zh-Hant",
+                "en"
+              ],
+              "default": "ja"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "include_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "exclude_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnlineCatalogPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/catalog/actors/{id}": {
+      "get": {
+        "operationId": "onlineActorsDetail",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Read published actor details",
+        "description": "Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ja",
+                "zh-Hans",
+                "zh-Hant",
+                "en"
+              ],
+              "default": "ja"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnlineCatalogDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/catalog/actors/{id}/works": {
+      "get": {
+        "operationId": "onlineActorsWorks",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "List published actors works",
+        "description": "Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ja",
+                "zh-Hans",
+                "zh-Hant",
+                "en"
+              ],
+              "default": "ja"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "include_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "exclude_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnlineCatalogPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/catalog/illustrators": {
+      "get": {
+        "operationId": "onlineIllustratorsList",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Browse published illustrators",
+        "description": "Check catalog.illustrators in /info capabilities. Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ja",
+                "zh-Hans",
+                "zh-Hant",
+                "en"
+              ],
+              "default": "ja"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "include_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "exclude_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnlineCatalogPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/catalog/illustrators/{id}": {
+      "get": {
+        "operationId": "onlineIllustratorsDetail",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Read published illustrator details",
+        "description": "Check catalog.illustrators in /info capabilities. Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ja",
+                "zh-Hans",
+                "zh-Hant",
+                "en"
+              ],
+              "default": "ja"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnlineCatalogDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/catalog/illustrators/{id}/works": {
+      "get": {
+        "operationId": "onlineIllustratorsWorks",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "List works credited to a published illustrator",
+        "description": "Check catalog.illustrators in /info capabilities. Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ja",
+                "zh-Hans",
+                "zh-Hant",
+                "en"
+              ],
+              "default": "ja"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "include_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "exclude_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnlineCatalogPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/catalog/works": {
+      "get": {
+        "operationId": "onlineWorksList",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Browse published works",
+        "description": "Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ja",
+                "zh-Hans",
+                "zh-Hant",
+                "en"
+              ],
+              "default": "ja"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "include_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "exclude_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnlineCatalogPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/catalog/works/{id}": {
+      "get": {
+        "operationId": "onlineWorksDetail",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Read published work details",
+        "description": "Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ja",
+                "zh-Hans",
+                "zh-Hant",
+                "en"
+              ],
+              "default": "ja"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnlineCatalogDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/catalog/works/{id}/target": {
+      "get": {
+        "operationId": "onlineWorksTarget",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Resolve local destination for a catalog work",
+        "description": "Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ja",
+                "zh-Hans",
+                "zh-Hant",
+                "en"
+              ],
+              "default": "ja"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "metadata_locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceActorWork"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/catalog/circles": {
+      "get": {
+        "operationId": "onlineCirclesList",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Browse published circles",
+        "description": "Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ja",
+                "zh-Hans",
+                "zh-Hant",
+                "en"
+              ],
+              "default": "ja"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "include_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "exclude_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnlineCatalogPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/catalog/circles/{id}": {
+      "get": {
+        "operationId": "onlineCirclesDetail",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Read published circle details",
+        "description": "Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ja",
+                "zh-Hans",
+                "zh-Hant",
+                "en"
+              ],
+              "default": "ja"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnlineCatalogDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/catalog/circles/{id}/works": {
+      "get": {
+        "operationId": "onlineCirclesWorks",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "List published circles works",
+        "description": "Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ja",
+                "zh-Hans",
+                "zh-Hant",
+                "en"
+              ],
+              "default": "ja"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "include_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "exclude_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnlineCatalogPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/catalog/tags": {
+      "get": {
+        "operationId": "onlineTagsList",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Browse published tags",
+        "description": "Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ja",
+                "zh-Hans",
+                "zh-Hant",
+                "en"
+              ],
+              "default": "ja"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "include_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "exclude_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnlineCatalogPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/catalog/tags/{id}": {
+      "get": {
+        "operationId": "onlineTagsDetail",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Read published tag details",
+        "description": "Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ja",
+                "zh-Hans",
+                "zh-Hant",
+                "en"
+              ],
+              "default": "ja"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnlineCatalogDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/agent/jobs/{job}/undo": {
+      "post": {
+        "operationId": "undoAutomaticWorkTranslation",
+        "tags": [
+          "Text AI"
+        ],
+        "summary": "Undo automatic work translations",
+        "description": "Administrator and existing task ownership checks apply. Reverts only new translations still owned by this finished job. Later user edits are preserved. Requires retained, non-reverted auto_apply results. Returns 409 if unavailable. No inference.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkTranslationJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/agent/node-name-jobs/{job}/undo": {
+      "post": {
+        "operationId": "undoAutomaticNameTranslation",
+        "tags": [
+          "Text AI"
+        ],
+        "summary": "Undo automatic name translations",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeNameJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Administrator and existing task ownership checks apply. Reverts only new translations still owned by this finished job. Later user edits are preserved. Requires retained, non-reverted auto_apply results. Returns 409 if unavailable. No inference."
+      }
     }
   },
   "components": {
@@ -35806,11 +39021,11 @@
           },
           "download_path": {
             "type": "string",
-            "description": "Optional server save folder; empty when disabled."
+            "description": "Server save folder. Empty selects the host-managed default for DLsite and disables saving for other online sources."
           },
           "proxy_url": {
             "type": "string",
-            "description": "Optional per-source HTTP, HTTPS, or SOCKS5 proxy without credentials; empty uses the server default network."
+            "description": "Optional per-source HTTP, HTTPS or SOCKS5 proxy without credentials. Empty uses the metadata proxy for DLsite and the default network otherwise."
           },
           "remote_site_url": {
             "type": "string",
@@ -35822,13 +39037,14 @@
             "enum": [
               "",
               "one",
-              "number178"
+              "number178",
+              "dlsite_play"
             ],
-            "description": "Detected remote contract; empty for local roots."
+            "description": "Remote catalog contract. dlsite_play is reserved for builtin-dlsite. Empty for local roots."
           },
           "builtin": {
             "type": "boolean",
-            "description": "True only for the permanent built-in ASMR.one source. It cannot be removed; name, proxy and download folder remain editable. User-created sources may use the same site URL."
+            "description": "Permanent ASMR.one or DLsite source. Its name, proxy and download folder remain editable."
           },
           "asmr_one_search": {
             "type": "boolean",
@@ -39893,6 +43109,10 @@
           "cache_max_bytes": {
             "type": "integer",
             "minimum": 0
+          },
+          "hls": {
+            "type": "boolean",
+            "description": "The server can prepare HLS VOD for generated output. The selected input and server encoders must also be supported."
           }
         },
         "required": [
@@ -39904,7 +43124,8 @@
           "startup_seconds",
           "stream_seconds",
           "profiles",
-          "cache_max_bytes"
+          "cache_max_bytes",
+          "hls"
         ],
         "additionalProperties": false
       },
@@ -40786,7 +44007,7 @@
         "type": "object",
         "additionalProperties": {},
         "maxProperties": 100,
-        "description": "Optional product details, preserving provider units and semantics. Keys match ^[a-z][a-z0-9_]{0,63}$, each JSON value <=256 KiB except localized_metadata <=4 MiB. Typical keys: series_name, price (JPY for DLsite), currency_price, age_category_string, duration (ASMR seconds), file_size, image_samples, language_editions, translation_info, rate_average_2dp, rate_count, dl_count. Client must render plain text and treat URLs/raw content as untrusted. Reserved normalized keys sample_images, age_rating and language_versions are validated across providers. series_name/series_id also normalize ASMR series. Missing age_rating means unknown, never all-ages by default. Manual protection/reset applies separately per product key.",
+        "description": "Optional product details, preserving provider units and semantics. Keys match ^[a-z][a-z0-9_]{0,63}$, each JSON value <=256 KiB except localized_metadata <=4 MiB. Typical keys: series_name, price (JPY for DLsite), currency_price, age_category_string, duration (ASMR seconds), pages (positive integer when fetched from DLsite, e.g. 56), file_size, image_samples, language_editions, translation_info, rate_average_2dp, rate_count, dl_count. Client must render plain text and treat URLs/raw content as untrusted. Reserved normalized keys sample_images, age_rating and language_versions are validated across providers. series_name/series_id also normalize ASMR series. Missing age_rating means unknown, never all-ages by default. Manual protection/reset applies separately per product key.",
         "properties": {
           "sample_images": {
             "type": "array",
@@ -41265,7 +44486,7 @@
           "images_only": {
             "type": "boolean",
             "default": false,
-            "description": "Use current final work image URLs without fetching/applying product metadata. Does not require RJ. Cannot combine with force=true."
+            "description": "Use existing image references even for unnumbered works. If no references are available, a unique supported product code may be used to look up image references. Cannot combine with force=true."
           },
           "force_images": {
             "type": "boolean",
@@ -42168,7 +45389,7 @@
           "images_only": {
             "type": "boolean",
             "default": false,
-            "description": "Use existing metadata to process images only. Requires scrape=true; incompatible with force_metadata or overwrite_mode=overwrite."
+            "description": "Use image references or look them up by a unique supported code if absent. Requires scrape=true; incompatible with force_metadata or overwrite_mode=overwrite."
           },
           "force_images": {
             "type": "boolean",
@@ -46245,6 +49466,12 @@
           "provider": {
             "type": "string",
             "description": "Provider display ID for the recipient notice; never a key or private endpoint."
+          },
+          "language": {
+            "type": "string"
+          },
+          "output_language": {
+            "type": "string"
           }
         }
       },
@@ -46300,6 +49527,12 @@
           "has_saved_defaults": {
             "type": "boolean",
             "description": "Whether this connection has an explicit local split/default choice."
+          },
+          "automatic_output": {
+            "type": "boolean"
+          },
+          "translation_model": {
+            "type": "string"
           }
         }
       },
@@ -46324,6 +49557,9 @@
           },
           "format": {
             "type": "string"
+          },
+          "include_sources": {
+            "type": "boolean"
           }
         }
       },
@@ -46347,6 +49583,18 @@
               }
             ],
             "description": "Newest overlapping job for this account in queued, running, segmented, interrupted, partial or failed state, or null. Reopen an active job. For a failed or interrupted job, offer resume or a separate new job."
+          },
+          "preferences": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "target": {
+                "type": "string"
+              },
+              "bilingual": {
+                "type": "boolean"
+              }
+            }
           }
         }
       },
@@ -46375,6 +49623,15 @@
             "type": "number",
             "minimum": 0,
             "description": "Known duration in seconds."
+          },
+          "origin": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubtitleGenerationSource"
+            }
           }
         }
       },
@@ -46408,7 +49665,14 @@
           "skip_no_speech": {
             "type": "boolean",
             "default": false,
-            "description": "Requires use_vad. Process only detected ranges. The draft uses original media times, including after a manual insertion."
+            "description": "Requires use_vad. Keeps short pauses and audio around speech. Longer gaps may be shortened or split. Draft times use the original media timeline."
+          },
+          "priority_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 86399,
+            "default": 0,
+            "description": "Optional playback position for a single full track without a range or reused text. The embedded local recognizer can start nearby and then fill the rest. Zero, unknown duration, a position beyond the track, online ASR and remote gateways use normal order."
           },
           "request_key": {
             "type": "string",
@@ -46426,6 +49690,36 @@
             ],
             "default": "full",
             "description": "segment_only splits and waits for explicit recognition, with or without VAD."
+          },
+          "spoken_language": {
+            "type": "string",
+            "enum": [
+              "ja",
+              "zh",
+              "en"
+            ],
+            "description": "Omit to detect."
+          },
+          "output": {
+            "$ref": "#/components/schemas/SubtitleGenerationOutput"
+          },
+          "range": {
+            "description": "One file, full mode, no output. Absolute start and end in seconds, 0.05 to 30 seconds long.",
+            "required": [
+              "start",
+              "end"
+            ],
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
+              "end": {
+                "type": "number",
+                "maximum": 86400
+              }
+            }
           }
         }
       },
@@ -46484,6 +49778,21 @@
             "type": "string",
             "format": "date-time",
             "description": "Time this execution ended. Cleared when explicitly resumed."
+          },
+          "target": {
+            "type": "string"
+          },
+          "spoken_language": {
+            "type": "string"
+          },
+          "bilingual": {
+            "type": "boolean"
+          },
+          "automatic": {
+            "type": "boolean"
+          },
+          "text_model": {
+            "type": "string"
           }
         }
       },
@@ -46552,6 +49861,33 @@
           "draft_deleted": {
             "type": "boolean",
             "description": "The referenced saved draft was removed. draft_id is omitted; the historical producing task must not recreate it automatically."
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "recognizing",
+              "preparing",
+              "translating",
+              "saving",
+              "saved",
+              "existing",
+              "review"
+            ]
+          },
+          "language": {
+            "type": "string"
+          },
+          "translation_done": {
+            "type": "integer"
+          },
+          "translation_total": {
+            "type": "integer"
+          },
+          "saved": {
+            "$ref": "#/components/schemas/SubtitleSaved"
+          },
+          "existing_track": {
+            "type": "string"
           }
         }
       },
@@ -46799,6 +50135,9 @@
           "media_name": {
             "type": "string",
             "description": "Original media filename including its media extension, read from the index without opening the media. No host absolute path."
+          },
+          "generated": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -47108,6 +50447,16 @@
               "zh-Hant",
               "en"
             ]
+          },
+          "auto_apply": {
+            "type": "boolean",
+            "default": false,
+            "description": "Only fill missing values. Requires skip_existing=true (default). Work details require review_required=true. Incompatible with draft_only."
+          },
+          "smart_names": {
+            "type": "boolean",
+            "default": false,
+            "description": "Skip pure numbers, product identifiers and format labels. Implied by auto_apply."
           }
         },
         "required": [
@@ -47338,6 +50687,13 @@
           "applied": {
             "type": "integer",
             "minimum": 0
+          },
+          "undone": {
+            "type": "boolean"
+          },
+          "reverted": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -47352,7 +50708,7 @@
           "failed",
           "created_at"
         ],
-        "description": "New bulk jobs retain generated results for explicit review. translated counts generated names; applied counts confirmed writes. Unchanged results are marked for review. Applying selections rechecks original names, node scope and alias revisions; manual changes are skipped. Single-node draft_only still returns an alias draft. Historical bulk jobs without review_required have already saved their names."
+        "description": "By default generated names await review. With auto_apply, only missing changed names are saved. applied counts writes, reverted counts aliases removed by undo. Both operations recheck scope, original name and revision."
       },
       "NodeNameJobList": {
         "type": "object",
@@ -47569,6 +50925,15 @@
             "items": {
               "$ref": "#/components/schemas/RemoteTrack"
             }
+          },
+          "file_id": {
+            "type": "string",
+            "description": "Opaque import ID scoped to this source, work and relative file path. Absent on folders."
+          },
+          "included": {
+            "type": "boolean",
+            "default": false,
+            "description": "True for files already in the online selection, independent of local copies."
           }
         }
       },
@@ -47580,7 +50945,7 @@
           },
           "node_id": {
             "type": "string",
-            "description": "The selected file for a single save, or the work root for a work save."
+            "description": "The selected file, directory or work root. Its source determines which source_id filter matches this job."
           },
           "state": {
             "type": "string",
@@ -49393,13 +52758,17 @@
               "本地-hy-mt3-1.8b-q8",
               "本地-hy-mt3-7b-q4",
               "本地-hy-mt3-7b-q8",
+              "本地-hy-mt2-1.8b-1.25bit",
               "本地-silero-vad",
               "本地-asmr-vad",
               "本地-kotoba-v2-q5",
               "本地-whisper-turbo-q5",
               "本地-chickenrice-v2-ct2",
               "本地-whisper-turbo-ct2",
-              "本地-whisper-base-q5"
+              "本地-whisper-base-q5",
+              "本地-whisper-ja-760m-q4",
+              "本地-chickenrice-v2-q4",
+              "本地-whisper-turbo-aligned"
             ],
             "description": "Fixed managed model ID returned by the catalog."
           },
@@ -49850,6 +53219,11 @@
               "type": "boolean"
             },
             "description": "Temporary choices keyed by glossary entry ID. Missing IDs use the saved enabled state; true may enable a disabled entry for this run. Does not change the saved table."
+          },
+          "auto_apply": {
+            "type": "boolean",
+            "default": false,
+            "description": "Only fill missing values. Requires skip_existing=true (default). Work details require review_required=true. Incompatible with draft_only."
           }
         },
         "required": [
@@ -50041,6 +53415,18 @@
               "type": "boolean"
             },
             "description": "Temporary choices keyed by glossary entry ID. Missing IDs use the saved enabled state; true may enable a disabled entry for this run. Does not change the saved table."
+          },
+          "auto_apply": {
+            "type": "boolean",
+            "default": false,
+            "description": "Only fill missing values. Requires skip_existing=true (default). Work details require review_required=true. Incompatible with draft_only."
+          },
+          "undone": {
+            "type": "boolean"
+          },
+          "applied": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "description": " Uses one model for the job. Failed requests do not switch to another model."
@@ -52930,6 +56316,467 @@
           "offset",
           "collection"
         ]
+      },
+      "OnlineCatalogEntry": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "actor",
+              "illustrator",
+              "work",
+              "circle",
+              "tag"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "Opaque identifier. Work IDs are full RJ codes including leading zeros."
+          },
+          "name": {
+            "type": "string"
+          },
+          "works_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Distinct published works credited to this role or circle. May be absent for zero."
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "aliases": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "actor_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "illustrator_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "circle_id": {
+                "type": "string"
+              },
+              "rg": {
+                "type": "string"
+              },
+              "work_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Profile work list, which may include RJ codes without published details. Use the associated works endpoint for available entries."
+              },
+              "versions": {
+                "type": "array",
+                "description": "Related versions. This language refers to the edition and does not identify the audio language.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "code"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "language": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          },
+          "languages": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "source_locale": {
+            "type": "string",
+            "description": "Original field language when explicitly supplied in the detail. Defaults to ja."
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name"
+        ]
+      },
+      "OnlineCatalogDetail": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/OnlineCatalogEntry"
+          },
+          "source": {
+            "$ref": "#/components/schemas/VoiceCatalogSource"
+          }
+        },
+        "required": [
+          "item",
+          "source"
+        ]
+      },
+      "OnlineCatalogPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OnlineCatalogEntry"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "source": {
+            "$ref": "#/components/schemas/VoiceCatalogSource"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "source"
+        ]
+      },
+      "SubtitleGenerationSource": {
+        "description": "Echo the exact published track or completed own draft descriptor from preview. IDs are bound to the selected node.",
+        "required": [
+          "language"
+        ],
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string"
+          },
+          "track": {
+            "type": "string"
+          },
+          "draft": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          }
+        }
+      },
+      "SubtitleGenerationOutput": {
+        "additionalProperties": false,
+        "description": "Requires full mode and settings_revision. Omit target to save the original. Source map keys must be selected node IDs. No implicit replacement of existing subtitles.",
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "ja",
+              "en",
+              "zh-Hans",
+              "zh-Hant"
+            ]
+          },
+          "model": {
+            "type": "string"
+          },
+          "bilingual": {
+            "type": "boolean"
+          },
+          "save": {
+            "type": "boolean"
+          },
+          "sources": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SubtitleGenerationSource"
+            }
+          }
+        }
+      },
+      "SiteConnection": {
+        "type": "object",
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "secure": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "connected",
+          "name",
+          "secure"
+        ],
+        "additionalProperties": false
+      },
+      "SiteList": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "liked",
+              "marked",
+              "custom"
+            ]
+          },
+          "owned": {
+            "type": "boolean"
+          },
+          "contains": {
+            "type": "boolean",
+            "description": "Meaningful only when work_id was supplied."
+          },
+          "count": {
+            "type": "integer"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "unlisted",
+              "public",
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "owned",
+          "contains",
+          "count",
+          "visibility"
+        ],
+        "additionalProperties": false
+      },
+      "SiteWorkCopy": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "source_name": {
+            "type": "string"
+          },
+          "media_present": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "source_name",
+          "media_present"
+        ],
+        "additionalProperties": false
+      },
+      "SiteWork": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "circle": {
+            "type": "string"
+          },
+          "cover": {
+            "type": "boolean"
+          },
+          "purchased_at": {
+            "type": "string",
+            "description": "RFC3339 if known, otherwise empty."
+          },
+          "local_work_id": {
+            "type": "string",
+            "description": "Nonempty only for a unique exact local match."
+          },
+          "local_works": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteWorkCopy"
+            }
+          },
+          "online_work_id": {
+            "type": "string",
+            "description": "Work in the built-in DLsite source, empty when absent or unrelated."
+          },
+          "downloaded": {
+            "type": "boolean",
+            "description": "Indexed local audio or video in that DLsite work. This does not verify the complete original package."
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "title",
+          "circle",
+          "cover",
+          "purchased_at",
+          "local_work_id",
+          "local_works",
+          "online_work_id",
+          "downloaded"
+        ],
+        "additionalProperties": false
+      },
+      "SiteWorkPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteWork"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "page_size": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "additionalProperties": false
+      },
+      "SiteDownload": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "The selected work title, empty when unavailable."
+          },
+          "source_name": {
+            "type": "string",
+            "description": "Source name at submission time."
+          },
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^(RJ|BJ|VJ)([0-9]{6}|[0-9]{8})$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "downloading",
+              "extracting",
+              "importing",
+              "scanning",
+              "paused",
+              "completed",
+              "cancelled",
+              "failed"
+            ]
+          },
+          "source_id": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "bytes_done": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "bytes_total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Minus one when unknown."
+          },
+          "error_code": {
+            "type": "string"
+          },
+          "work_id": {
+            "type": "string"
+          },
+          "archive_path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "title",
+          "source_name",
+          "state",
+          "source_id",
+          "destination",
+          "bytes_done",
+          "bytes_total",
+          "error_code",
+          "work_id",
+          "archive_path"
+        ],
+        "additionalProperties": false
       }
     }
   },

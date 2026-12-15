@@ -63,6 +63,7 @@
 
 | 字段 | 形状和含义 |
 | --- | --- |
+| `product_info.pages` | DLsite 提供的页数，例如 `56`。自动获取只采用正整数，未提供或无效时不清除已有值 |
 | `product_info.sample_images` | 有序图片数组，元素为 `{url,thumbnail_url?,width?,height?,caption?}`；URL 为 HTTP(S)，尺寸省略/0 表示未知。按资料来源提供的顺序保存，去重并排除封面 |
 | `product_info.age_rating` | `all_ages` / `r15` / `r18`；没有明确证据则缺失。`nsfw=false` 不足以推断全年龄 |
 | `product_info.series_name` / `series_id` | 兼容 DLsite 与 asmr.one 系列对象；系列编号只作商品事实，不据此合并作品 |
@@ -72,6 +73,8 @@
 `sample_images`、`language_versions` 各最多 256 项，有固定形状校验；`age_rating` 校验枚举。三者仍可分别手工编辑、保护、清空和重置。未知普通扩展键继续按下述 JSON 契约接受。图片字段保存来源引用，本地下载与读取见下节；商品曲目表不绑定本地文件、字幕或播放组。
 
 上游缺少介绍区域/字段时保留旧的成功结构化介绍；明确存在但为空的介绍区域清空该语言的自动结构化介绍及纯文本简介。人工保护不受影响。结构化介绍超限时保留可容纳的段落，并在 `scrape_warnings` 中报告 `description_parts_truncated`，不会增加网络重试。已经存在的成功缓存不会因软件升级自动重新抓取；需要补全这些内容时，显式提交 `force=true`。
+
+DLsite 署名按职责分别更新。举例来说，取得声优而未提供剧本作者时，原剧本署名和对应的来源编号保留。明确的空名单仅影响该职责，同次获取的有效非空名单优先。一般作者记为 `creator`，剧本作者记为 `writer`。短摘要单独保存在 `product_info.summaries`，不会替代完整介绍。预告登记日期不作为发售日。
 
 `PUT /works/{work}` 原有完整替换契约继续生效，`product_info` 可手工编辑。每个键分别保护，文本标题/简介/结构化介绍按语言分别保护；通过 `manual:` 前缀字段路径标记人工值，例如 `manual:texts/ja/title`、`manual:product_info/series_name`，前缀不加入实际标题或 JSON 值。默认刮削和归纳不覆盖；人工建立时的非空字段和首次刮削前编辑立即保存为人工标记。显式空值或删除文本也是保护，不能等同于解除标记。未知商品键允许保存，键须满足 `^[a-z][a-z0-9_]{0,63}$`，最多 100 个，每个 JSON 值最多 256 KiB（`localized_metadata` 合计最多 4 MiB，内层仍受原字段限制），仍受请求整体 1 MiB 限制。现有锁定候选仅保护它对应字段/语言，不冻结其它元数据。
 
@@ -88,7 +91,7 @@
 
 | 参数 | 默认和作用 |
 | --- | --- |
-| `images_only` | false；true 时只按当前作品 URL 补图，不抓取/应用商品资料，不要求 RJ。不能同时传 `force=true` |
+| `images_only` | false；true 时优先下载当前作品的图片地址。无可用地址且有唯一有效商品编号时，可按编号向启用的资料来源查询图片引用。已有图片地址不要求编号。不能同时传 `force=true` |
 | `force_images` | false；true 强制重下载选中的图片，与商品资料的 force 独立 |
 | `include_extras` | 省略/null 采用 settings.download_extras；true/false 仅覆盖本次任务是否包含样图和介绍插图 |
 
@@ -114,7 +117,7 @@
 
 当前启用 `dlsite` 编号 RJ/BJ/VJ（6 或 8 位数字）；缓存 code 规范化为大写。BJ 使用 DLsite books，VJ 使用 pro，RJ 使用 maniax；缓存站可在内部使用 ASMR.one 回退，Core 不直接调用该提供者。FANZA 暂停：不创建 FANZA 商品刮削条目、不请求其上游；内置 fanza-code 规则停用，既有编号、资料和缓存保留可读。
 
-商品刮削在持久化任务前过滤无有效编号、格式无效或只有暂停的 FANZA 编号的作品，不为它们创建任务条目，也不计入总数或失败数。混合选择仅处理其余作品；全部被过滤时返回 HTTP 400 `no_scrapable_works`，不创建空任务。自动扫描归档流程遇到该结果正常继续，没有商品刮削子任务。一个作品存在多个不同商品编号时仍记录 `unsupported_identifier` 冲突项，不存在作品记录 `not_found`，不会拒绝整批；空/重复选择等请求格式错误仍拒绝。显式 `images_only=true` 仅补齐现有图片引用，继续不要求商品编号。不同作品即使编号相同也保持独立，只共享上游事实缓存。翻译商品无封面且提供 original_workno/translation_info 原作编号时，最多多取一次原作资料，仅补封面并记录 cover_source_code，不改标题或作品编号。
+商品刮削在持久化任务前过滤无有效编号、格式无效或只有暂停的 FANZA 编号的作品，不为它们创建任务条目，也不计入总数或失败数。混合选择仅处理其余作品；全部被过滤时返回 HTTP 400 `no_scrapable_works`，不创建空任务。自动扫描归档流程遇到该结果正常继续，没有商品刮削子任务。一个作品存在多个不同商品编号时仍记录 `unsupported_identifier` 冲突项，不存在作品记录 `not_found`，不会拒绝整批；空/重复选择等请求格式错误仍拒绝。显式 `images_only=true` 允许无编号作品补齐现有图片，不使用空编号或冲突编号查询资料来源。不同作品即使编号相同也保持独立，只共享上游事实缓存。翻译商品无封面且提供 original_workno/translation_info 原作编号时，最多多取一次原作资料，仅补封面并记录 cover_source_code，不改标题或作品编号。
 
 `retry_attempts` 控制一轮商品资料抓取或单张图片下载的额外尝试次数（0..3，默认 2，依次等待 250/500/1000 毫秒）。商品资料最终失败后按商品编号和语言记住结果，普通任务跳过上游请求，保留既有资料；无可用资料时项错误为 `provider_failure_cached`。图片最终失败后按 URL 记住结果，普通补图可继续使用已有成功图片，未取得的图片记录 `image_retry_required`。失败记录跨重启保留，手动强制刷新或重试失败项可再次请求，成功后清除相应记录。取消不会留下失败记录。旧字段 `failure_cache_seconds` 仍接受和返回，取值不影响再次请求的条件。`cache_max_age_hours` 控制成功资料的缓存期限，0 表示永久复用。`image_cache_max_bytes` 控制图片缓存容量，0 表示不自动限制。省略可选设置字段时保留原值。
 
@@ -185,7 +188,7 @@ DLsite 与 ASMR.one 均通过 product_info 提供：rate_average_2dp（0–5）�
 
 商品资料任务可传 skip_images=true，只更新资料，不下载封面或样图；与 images_only/force_images 不可同时启用。默认 false 保留显式联合下载能力。任务响应包含 skip_images，重试保留这一选择。
 
-Flutter 作品详情的“分项刷新”分别提交：缓存优先商品资料、强制商品资料、补齐图片、重新下载图片、补齐媒体信息、强制媒体探测、作品根扫描、基于已有索引重新归档。前两者均 skip_images=true；补图 images_only=true/force_images=false，不重新抓取资料；媒体探测分别 force=false/true。扫描和归档仅提交原有对应接口，缺少本地作品根时禁用。每次只创建所选任务，来源自动化策略仍可独立运行。强制商品刷新保留既有人工保护/全面覆盖选择，全面覆盖仍绑定作品修订。
+Flutter 作品详情的“分项刷新”分别提交：缓存优先商品资料、强制商品资料、补齐图片、重新下载图片、补齐媒体信息、强制媒体探测、作品根扫描、基于已有索引重新归档。单作品前两项含封面，使用 skip_images=false、include_extras=false，复用已下载的图片。目录资料任务仍跳过图片。补图使用 images_only=true、force_images=false。媒体探测分别 force=false/true。扫描和归档仅提交原有对应接口，缺少本地作品根时禁用。每次只创建所选任务，来源自动化策略仍可独立运行。强制商品刷新保留既有人工保护/全面覆盖选择，全面覆盖仍绑定作品修订。
 
 根目录卡片、当前目录菜单与子目录菜单也提供相同八项操作。商品资料/图片复用 `library-jobs` 的目录范围及分批任务，传 `metadata_only=true` 及对应刮削选项；扫描与媒体探测提交各自原有接口，目录归档沿用原有 skip_scan 媒体库任务且不启用刮削或探测，不自动串联其他手动阶段。强制商品资料提供语言及保留/覆盖选择，全面覆盖在任务创建时绑定作品修订；图片重下提供是否包含样图选择。本地根目录提供全部操作，kikoeru 兼容来源禁用本地扫描及媒体探测。范围包含子目录、只选已入库作品，不受列表筛选影响。
 

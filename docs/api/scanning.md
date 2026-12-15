@@ -14,18 +14,18 @@
 | GET | /nodes/{node} | 单个节点，包括保留的缺失记录 |
 | GET | /sources/{source}/remote-works | 浏览来源作品；支持 page、page_size、q、search_field 和 sort |
 | GET | /sources/{source}/remote-facets | 读取来源已有的社团、声优或标签；使用 field= circle、voice 或 tag |
-| GET | /sources/{source}/remote-works/{code} | 查看 RJ 作品资料和音轨树 |
+| GET | /sources/{source}/remote-works/{code} | 查看在线作品资料和音轨树 |
 | GET | /sources/{source}/remote-works/{code}/cover | 查看来源原始封面，或用 `?size=thumbnail` 读取列表缩略图 |
 | GET | /works/{work}/remote-cover | 读取已入库作品的来源封面 |
-| POST | /sources/{source}/remote-works/{code}/import | 入库或刷新选中的 RJ 作品 |
+| POST | /sources/{source}/remote-works/{code}/import | 收录所选在线作品文件 |
 | GET | /works/{work}/remote-download | 管理员查看作品可选目录树、完整副本状态及最近一次保存任务 |
 | POST | /works/{work}/remote-download | 管理员按选中的文件批量保存作品，保留目录结构 |
 | GET | /nodes/{node}/remote-download | 查看远端文件在服务器上的实际保存状态及最近一次任务 |
 | POST | /nodes/{node}/remote-download | 将远端文件保存到来源的下载目录 |
-| GET | /remote-download-jobs | 管理员分页查看所有来源的保存任务记录 |
+| GET | /remote-download-jobs | 管理员分页查看保存任务，可用 `source_id` 限定 ASMR.one 或自建兼容来源 |
 | GET | /remote-download-jobs/{job} | 查看保存进度 |
 | POST | /remote-download-jobs/{job}/cancel | 停止保存并保留已下载内容 |
-| POST | /remote-download-jobs/{job}/resume | 为失败或中断任务的未完成文件创建新任务，复用可续传内容 |
+| POST | /remote-download-jobs/{job}/resume | 沿用原任务 ID 继续失败或中断任务的未完成文件，复用可续传内容 |
 | GET / POST | /scan-jobs | 任务分页/启动异步扫描 |
 | GET / DELETE | /scan-jobs/{job} | 任务详情/删除终态历史 |
 | POST | /scan-jobs/{job}/cancel | 请求取消，无请求体 |
@@ -41,13 +41,29 @@
 
 本地来源创建时 name 和服务器上的绝对 path 必填；kind 可省略或设为 `local`。根目录不提供停用状态：enabled 省略或 true 均创建正常根目录，false 返回 400。离线目录仍可登记，任务会报告访问问题。重复或父子重叠路径返回 409。
 
-内置 ASMR.one 来源使用固定 ID `builtin-asmr-one`，`kind=kikoeru_compatible`、`builtin=true`，站点为`https://asmr.one`、接口为`https://api.asmr.one`、契约为`one`。Core启动时只补建缺失记录，不联网探测、不覆盖已有名称、代理、下载目录或修订，不自动浏览、入库或下载。它与用户添加的同网址来源独立共存；其他来源`builtin=false`，站点与接口地址不要求唯一。声优页面的兼容来源入口固定使用内置来源；社团和画师仍可选择已配置来源。
+内置 ASMR.one 来源使用固定 ID `builtin-asmr-one`，`kind=kikoeru_compatible`、`builtin=true`，站点为`https://asmr.one`、接口为`https://api.asmr.one`、契约为`one`。Core启动时只补建缺失记录，不联网探测、不覆盖已有名称、代理、下载目录或修订，不自动浏览、入库或下载。它与用户添加的同网址来源独立共存；自行添加的来源`builtin=false`，站点与接口地址不要求唯一。声优页面的兼容来源入口固定使用内置来源；社团和画师仍可选择已配置来源。
 
-内置来源允许按既有ETag修改名称、代理和下载目录；不能停用或移除。DELETE返回409 `builtin_source`，在停任务或清理任何资料前拒绝。普通来源仍沿用原移除流程。返回DTO的`builtin`为只读标记，不能在POST/PUT中赋值。作品继续通过该来源的既有`remote-works`接口浏览和显式入库，已入库作品保持原有来源身份，不迁移或合并至内置来源。
+内置 DLsite 来源使用固定 ID `builtin-dlsite`、`kind=kikoeru_compatible`、`builtin=true` 和保留的 `remote_dialect=dlsite_play`。启动不登录站点，不移动同名本地来源及其文件。已购列表、选择追加和整包操作见[站点账号](sites.md)。下载目录留空恢复默认目录，代理留空沿用资料获取的设置。自建来源不能使用此契约。
 
-kikoeru 兼容来源使用 `{"name":"远端音声","kind":"kikoeru_compatible","remote_site_url":"https://asmr.one","path":"","download_path":"/media/remote","proxy_url":"http://127.0.0.1:7890"}`。创建时先访问填写的网站，再验证 One 或 Number178 的作品契约；仅已识别的 `asmr.one` 网站可解析到独立的接口域名。验证成功后保存 `remote_site_url`、`remote_api_url` 和 `remote_dialect`（`one` 或 `number178`）。两种契约都不符合返回 422 `remote_source_unsupported`，站点拒绝匿名访问返回 422 `remote_source_access_denied`，网络失败返回 502；不创建来源。`download_path` 可省略；配置后必须是服务器可写绝对目录。`proxy_url` 可省略或留空，留空时使用服务器默认网络；指定后探测、浏览、入库、封面、附件、播放转发和服务器下载都使用此代理，支持不含凭据的 HTTP、HTTPS、SOCKS5 地址。外部媒体通过代理时要求 HTTPS，拒绝私网 IP 字面地址与本地主机名；主机名可由代理解析，TLS 仍验证目标主机身份。与所配置接口地址同主机的媒体不受此限制。Android 直连绕过服务器代理，需代理时选择服务端播放。该来源只手动选择作品入库或刷新，不接受本地扫描、监听、自动探测策略。虚拟根下按 RJ 号平铺作品目录，每个来源单独管理，相同 RJ 号不跨来源合并。入库快照包含来源的作品资料、封面地址和完整目录树；音频、视频、图片、字幕、文本和其他普通文件保持来源中的目录层级。归纳按普通作品边界建立作品，人工描述仍可覆盖来源资料。若来源不可访问，已入库资料保留，远端未保存的文件暂不可播放。
+内置来源允许按既有ETag修改名称、代理和下载目录；不能停用或移除。DELETE返回409 `builtin_source`，在停任务或清理任何资料前拒绝。普通来源仍沿用原移除流程。返回DTO的`builtin`为只读标记，不能在POST/PUT中赋值。ASMR.one 作品继续通过该来源的既有`remote-works`接口浏览和显式入库，已入库作品保持原有来源身份，不迁移或合并至内置来源。
 
-浏览 q 是普通文本，`search_field` 可为 `text`（默认）、`circle`、`voice` 或 `tag`。One 适配器将分类搜索转换为该站语法；Number178 适配器用已有名称找到对应分类，再读取该分类的作品。One 与 Number178 分类列表均可通过 `/remote-facets?field=tag` 等接口读取。sort 支持 `recent`、`downloads`、`release`、`rating`；`page_size` 返回来源实际页大小。浏览不自动入库。封面通过本服务的认证接口读取。入库/刷新需要管理员；文件和目录的真实删除使用 /nodes/{node}/media；按作品删除仍是排除。
+kikoeru 兼容来源使用 `{"name":"远端音声","kind":"kikoeru_compatible","remote_site_url":"https://asmr.one","path":"","download_path":"/media/remote","proxy_url":"http://127.0.0.1:7890"}`。创建时先访问填写的网站，再验证 One 或 Number178 的作品契约；仅已识别的 `asmr.one` 网站可解析到独立的接口域名。验证成功后保存 `remote_site_url`、`remote_api_url` 和 `remote_dialect`（`one` 或 `number178`）。两种契约都不符合返回 422 `remote_source_unsupported`，站点拒绝匿名访问返回 422 `remote_source_access_denied`，网络失败返回 502；不创建来源。`download_path` 可省略；配置后必须是服务器可写绝对目录。`proxy_url` 可省略或留空，留空时使用服务器默认网络；指定后探测、浏览、入库、封面、附件、播放转发和服务器下载都使用此代理，支持不含凭据的 HTTP、HTTPS、SOCKS5 地址。外部媒体通过代理时要求 HTTPS，拒绝私网 IP 字面地址与本地主机名；主机名可由代理解析，TLS 仍验证目标主机身份。与所配置接口地址同主机的媒体不受此限制。Android 直连绕过服务器代理，需代理时选择服务端播放。该来源只手动选择作品入库或刷新，不接受本地扫描、监听、自动探测策略。虚拟根下按 RJ 号平铺作品目录，每个来源单独管理，相同 RJ 号不跨来源合并。入库快照包含来源的作品资料、封面地址和所选文件的目录树；音频、视频、图片、字幕、文本和其他普通文件保持来源中的目录层级。归纳按普通作品边界建立作品，人工描述仍可覆盖来源资料。若来源不可访问，已入库资料保留，远端未保存的文件暂不可播放。
+
+### 选择在线文件入库
+
+本节的整部导入、替换或追加选择和按文件下载适用于 One 与 Number178。DLsite 使用[已购在线选轨](sites.md#dlsite-play-在线选轨)，只追加已确认的选择，整包独立下载。
+
+管理员和成员均可用 `GET /sources/{source}/remote-works/{code}` 读取整棵树，无分页。返回 `selection_revision`，文件带 `file_id`，目录没有该字段。`included=true` 表示已收录的在线文件，缺省为 false，与本地副本无关。首次可默认全选，重新打开时以 `work.imported` 和各文件的 `included` 为准。
+
+仅管理员可向同一路径的 `/import` 发送 POST。空请求体沿用整部入库或刷新。也可提交 JSON，例如 `{"selection_revision":"<详情中的修订>","file_ids":["<音频 ID>","<字幕 ID>"]}`。正文上限 2 MiB，选择 1 至 20000 个不重复的文件，文件夹需展开成文件 ID。空选择、重复项或格式错误返回 400。服务重新读取来源，按当前作品核对文件和修订，写事务内复核已入库状态。文件不存在、跨作品、目录 ID 或修订失效返回 412 `stale_revision`，须重新获取详情并确认选择。来源读取失败返回 502，校验和读取失败均保留原有选择。
+
+默认只替换该来源、该作品的在线收录范围。服务器管理员和 Android 本机库所有者可在 `GET /info` 确认 `remote.import_audio_nodes` 后，发送 `{"selection_revision":"<详情中的修订>","file_ids":["<音频 ID>"],"keep_existing":true}`，追加选中的文件并保留此前的在线条目。该选项必须是布尔值，省略或传 `false` 仍为替换。旧服务不支持追加时，不得移除该选项后自动重试。DLsite 始终追加。两种操作均保留所选文件的上级目录、本地文件和其他作品，不下载媒体。
+
+内置 ASMR.one 和 DLsite 在完成入库后，按资料获取设置提交单作品资料与图片任务。成功提交时，响应附加可选的字符串 `metadata_job_id`，例如 `{"work_id":"w1","root_node_id":"n1","audio_node_ids":["n2"],"first_audio_id":"n2","metadata_job_id":"j1"}`。用 [资料任务接口](metadata-scraping.md) 查询、取消或重试。关闭获取、同作品正在处理或缺少可用商品编号时可省略此字段。任务失败不回滚入库。按需向资料来源发送作品编号和语言，不传站点会话。自建来源不触发此自动任务。
+
+同步写入并归档后返回 `work_id`、`root_node_id`、`audio_node_ids` 和 `first_audio_id`。音轨数组仅包含本次提交的音频节点，按来源文件树顺序排列，不重复，也不混入此前收录但这次未选的音轨。空请求体按整部作品计算。未选音频时数组为 `[]`，首个音轨为 `""`。入库本身不开始播放。要播放本次选择，须将 1 至 5000 个返回的音轨 ID 按原顺序作为 `node_ids` 提交给 [`POST /playback/resolve`](playback.md#队列解析)。播放失败不撤销入库。入库没有独立任务取消入口。请求中断或后续归档失败时，已提交的选择可能已生效，请先重读详情。
+
+浏览 q 是普通文本，`search_field` 可为 `text`（默认）、`circle`、`voice` 或 `tag`。One 适配器将分类搜索转换为该站语法；Number178 适配器用已有名称找到对应分类，再读取该分类的作品。One 与 Number178 分类列表均可通过 `/remote-facets?field=tag` 等接口读取。sort 支持 `recent`、`downloads`、`release`、`rating`；`page_size` 返回来源实际页大小。浏览不自动入库。封面通过本服务的认证接口读取。入库/刷新需要管理员；文件和目录的移除使用 /nodes/{node}/media；按作品删除仍是排除。
 
 管理员可通过 `GET /works/{work}/remote-download` 读取已入库作品的目录树，返回 `root_node_id`、`download_configured`、平铺的 `items` 和最近一次 `job`。节点包含 `id/parent_id/name/kind/size_bytes/saved`，根节点的 `parent_id` 为空，未知大小为 null。目录与文件保持来源中的层级；独立子作品和不属于本作品的文件不纳入选择。`saved` 会检查当前完整副本，检查文件时不持有数据库快照。
 
@@ -59,7 +75,7 @@ kikoeru 兼容来源使用 `{"name":"远端音声","kind":"kikoeru_compatible","
 
 `GET /nodes/{node}/remote-download` 返回与作品相同的树结构；目录含完整实际子树，不按作品归属过滤。树节点还提供 source_id、relative_path、version_status(same/different/unknown)。saved 按真实目录文件检查，独立于任务历史；手动放入的文件仍优先本地，但无版本标记时为 unknown。普通节点与播放项提供 instance_id/source_id/relative_path/version/saved/version_status；读取 stream/image/preview/字幕可传 version=server，仅当前读取跳过本地副本。
 
-响应保留 id/name/path/kind/remote_site_url/remote_api_url/remote_dialect/download_path/proxy_url/revision/root_node_id/created_at/updated_at；本地来源的远端字段为空，enabled 在移除流程之外为 true。PUT 修改 name，须 If-Match；enabled 可省略或 true，false 拒绝。kikoeru 来源还可通过 PUT 修改 `download_path` 和 `proxy_url`；未提交的字段保持原值。`download_path` 留空表示停止新的服务器保存；更换目录不移动旧文件，旧文件仍留在原位置，播放从来源读取直到在新目录重新保存。正在保存时更换目录返回 409。`proxy_url` 留空时恢复使用服务器默认网络，修改只影响新的请求，正在进行的下载使用开始时的代理。来源地址、根路径与类型不可直接修改。
+响应保留 id/name/path/kind/remote_site_url/remote_api_url/remote_dialect/download_path/proxy_url/revision/root_node_id/created_at/updated_at；本地来源的远端字段为空，enabled 在移除流程之外为 true。PUT 修改 name，须 If-Match；enabled 可省略或 true，false 拒绝。kikoeru 来源还可通过 PUT 修改 `download_path` 和 `proxy_url`；未提交的字段保持原值。除 DLsite 外，`download_path` 留空表示停止新的服务器保存；更换目录不移动旧文件，旧文件仍留在原位置，播放从来源读取直到在新目录重新保存。正在保存时更换目录返回 409。除 DLsite 外，`proxy_url` 留空时恢复使用服务器默认网络，修改只影响新的请求，正在进行的下载使用开始时的代理。来源地址、根路径与类型不可直接修改。
 
 DELETE /sources/{source} 表示永久移除媒体根目录，须该来源 ETag：
 
@@ -123,7 +139,7 @@ mark_missing=true 明确要求核对缺失；只有某个根完整成功时，�
 
 ## 目录浏览与原始路径
 
-`GET /sources/{source}/nodes` 默认列出该来源已知 present 节点，包括根；`GET /nodes` 使用同一契约并允许跨来源。浏览根的直接子项用 `parent_id=<root_node_id>`。parent_id 必须是已知目录，指定来源时必须同属该来源，否则 404。kind 可为 directory、file、symlink、other、unknown。
+`GET /sources/{source}/nodes` 默认列出该来源已知 present 节点，包括根；`GET /nodes` 使用同一契约并允许跨来源。浏览根的直接子项用 `parent_id=<root_node_id>`。显式指定启用的在线来源时，其自身的根目录在首次入库前也可浏览，返回 200、空 `items` 和零计数，不创建节点或访问站点。除此之外，parent_id 必须是已知目录，指定来源时必须同属该来源，否则 404。kind 可为 directory、file、symlink、other、unknown。
 
 两种列表都支持以下当前查询字段；未知字段或无效值返回 400。所有条件、准确计数、排序和当前页在同一只读快照中计算，不读取媒体正文、不触发扫描或信息提取。
 
@@ -238,15 +254,26 @@ mark_missing=true 只核对被扫描子树的缺失，兄弟节点不改变 pres
 
 ## 真实删除与任务记录
 
-管理员 `DELETE /nodes/{node}/media` 同步删除实际文件或递归目录，并移除该子树索引；目录实际未入库内容也删除。客户端须再次确认。兼容来源与本地目录一致：删除对应本地文件及整个索引子树（包括远程/本地观察和文件读取地址），不保留远端读取入口；作品根目录被删除时一并移除对应作品和入库快照。不向上游发送删除，不移除来源，也不新增排除；显式重新入库可以重新获取上游仍存在的文件。作品删除接口仍为排除。部分删除失败返回错误并保留索引供重试。成功返回 {"deleted":true}。`DELETE /remote-download-jobs/{job}` 仅删已停止任务和输入记录，不删除文件；运行任务先取消。 Android 本机文档删除缺少文件夹读写授权时返回 403 `folder_permission`，重新选择该文件夹并授予读写权限后可重试；失败不移除索引。
+管理员删除文件或目录前，可调用 `POST /nodes/media-delete-preview`，例如 `{"node_ids":["n1","n2"]}`。仅检查实际存储，不停止任务、不写入、不访问上游。一次 1 至 20000 个不同 ID，正文上限 2 MiB，不分页。按请求顺序返回 `{"items":[{"node_id":"n1","source_kind":"kikoeru_compatible","local_revision":"<修订>"},{"node_id":"n2","source_kind":"kikoeru_compatible"}]}`。在线来源有对应本地文件或目录时才带 `local_revision`，包括尚未入库的本地内容。目录按整体检查，修订不枚举或锁定每个后代。目标缺失或无法检查时整次预览失败，重新核对后再试。
 
-`GET /remote-download-jobs?limit=50&offset=0` 返回 `{items:[RemoteDownloadJob],total}`，包括作品、目录和单文件保存任务，不限某个来源。按 created_at 降序、相同时 id 降序排列，limit 为 1..500（默认50），offset 非负（默认0）；计数与当前页取自同一只读快照。items 与单任务 GET 使用同一 DTO；其中 items[].items[].name 是原文件的完整来源相对路径。服务器仅管理员可查询及管理这些任务，Android 本机库管理本机任务。删除任务记录的用户入口统一在后台任务页；物理文件和目录删除仍从目录浏览操作。
+管理员确认后逐项调用 `DELETE /nodes/{node}/media`。本地来源不接受查询参数，永久删除文件或目录及全部内容。在线来源默认保留本地文件，等同于 `?delete_local=false`。只有明确同意同时删除时才对预览中有本地内容的目标传 `?delete_local=true&local_revision=<该节点的修订>`，递归删除包含未入库文件的对应目录或删除对应文件。停止相关任务后重新检查目标，修订不一致返回 412，须重新预览并确认。参数组合错误返回 400，存储类型冲突返回 409。
+
+操作同步完成，成功返回 `{"deleted":true}`，移除索引子树、在线读取地址及相关任务记录。删除作品根也移除作品和入库快照。不删除网站原件、不移除来源、不新增排除。重新入库可重新选择上游文件，刷新仍在库作品的本地文件可再次发现保留的内容。作品删除接口仍为排除。文件系统部分删除失败时保留索引供重试，已删除的文件不会自动恢复。多项删除逐项生效，取消请求不回滚已完成项。
+
+`DELETE /remote-download-jobs/{job}` 仅删已停止任务和输入记录，不删除文件；运行任务先取消。 Android 本机文档删除缺少文件夹读写授权时返回 403 `folder_permission`，重新选择该文件夹并授予读写权限后可重试；失败不移除索引。
+
+`GET /remote-download-jobs?limit=50&offset=0` 默认跨来源返回作品、目录和单文件的保存任务。服务器仅管理员可查询和管理，Android 本机库所有者管理本机任务。查询无需登录外部站点或配置下载目录。服务可用时，`GET /info` 为这些角色提供 `remote.download_jobs_by_source`，客户端确认支持后可传 `source_id`。
+
+- `GET /remote-download-jobs?source_id=builtin-asmr-one` 仅列出内置 ASMR.one 的任务。查询自建兼容来源时，传入 `GET /sources` 返回的对应 ID。同站点的不同来源分别查询。按任务 `node_id` 对应的作品根、目录或单文件所属来源筛选，包含仍保留的历史任务，即使没有文件明细。
+- 响应为 `{items:[RemoteDownloadJob],total}`，按 `created_at` 降序、相同时按 `id` 降序排列。先筛选再分页，`limit` 为 1..500（默认 50），`offset` 非负（默认 0）。筛选后的总数与当前页取自同一只读快照。有效来源没有记录时返回 200 和 `{"items":[],"total":0}`。每项与单任务 GET 使用相同字段，`items[].items[].name` 是原文件的完整来源相对路径。
+- `source_id` 只能传一次，须为非空 UTF-8 字符串，不含空白或控制字符。格式或分页无效返回 400 `invalid_argument`。未知、已移除、停用、本地来源及 `builtin-dlsite` 返回 404 `not_found`。未登录 Ruri 返回 401，成员和游客返回 403，来源服务不可用返回 503。
+- DLsite 整包任务使用 [`GET /sites/dlsite/downloads`](sites.md#dlsite-play-下载并导入)，包括改存到其他本地来源的任务。该接口中任务的 `source_id` 表示保存目标。Android 从服务器下载到手机的离线任务由手机单独管理。
 
 源的 `asmr_one_search` 标明能否使用 `POST /sources/{source}/remote-works/search`。该只读操作仅向登录的管理员及成员开放，要求 One 契约和 ASMR.one 官方 HTTPS API 地址。支持 page/page_size、q、terms、low_vote_tags、subtitle_only、min_rating/min_price/min_sales、min_minutes/max_minutes、sort 和 0–99 的随机 seed。terms 为 {field,value,exclude?}，field 可为 voice、circle、tag、age 或 language；年龄值为 general/r15/adult，版本语言为站方代码（如 JPN、CHI_HANS）。随机翻页沿用同一 seed。站方决定筛选、总数、排序和页大小；仅查询不入库，站点字幕状态独立于本地文件。非法条件返回 400，其他来源返回 409 remote_search_unsupported，连接失败返回 502。可选站方字段及排序枚举见 OpenAPI；local_work_id 指向当前来源内已归档的作品。
 
-保存任务返回 `download_bytes_per_second`（近期实际传输字节/秒，停止或无数据时为 0）、`download_route_known`（当前请求已确定路线）及 `download_proxy`（实际代理的 scheme://host:port，隐藏凭据；直连或尚未连接时为空）。这些字段为实时状态，不持久化。`resume` 保留原任务的冲突处理选择和原文件选择，仅重试未完成文件；可选请求体 `{ "conflict_policy": "skip" }` 或 `overwrite` 处理新出现的同路径冲突。成功返回 202 和新任务，旧记录保留。
+保存任务返回 `download_bytes_per_second`（近期实际传输字节/秒，停止或无数据时为 0）、`download_route_known`（当前请求已确定路线）及 `download_proxy`（实际代理的 scheme://host:port，隐藏凭据；直连或尚未连接时为空）。这些字段为实时状态，不持久化。`resume` 保留原任务的冲突处理选择和原文件选择，仅重试未完成文件。可选请求体 `{ "conflict_policy": "skip" }` 或 `overwrite` 处理新出现的同路径冲突。成功返回 202 和更新后的原任务，任务 ID 和创建时间不变。
 
-保存任务的 `items` 含每个文件的 `state`（pending/running/succeeded/failed/interrupted/skipped）、`bytes_done`，以及可选 `started_at`、`finished_at`、`duration_ms`、`phase`、`phase_started_at` 和 `phases_ms`。阶段依次为 preparing、connecting、transferring、saving；阶段耗时是本次尝试的毫秒数，运行阶段包含读取时已耗时，结束后随该任务保存。未采集的旧记录省略阶段及时间字段。续传创建的新任务记录本次尝试，不累加旧尝试耗时。`bytes_total` 为 null 或有文件大小未知时，客户端不得将已知部分作为整批下载总量计算百分比。
+保存任务的 `items` 含每个文件的 `state`（pending/running/succeeded/failed/interrupted/skipped）、`bytes_done`，以及可选 `started_at`、`finished_at`、`duration_ms`、`phase`、`phase_started_at` 和 `phases_ms`。阶段依次为 preparing、connecting、transferring、saving。阶段耗时是本次尝试的毫秒数，运行阶段包含读取时已耗时，结束后随该任务保存。未采集的旧记录省略阶段及时间字段。续传时，重试文件记录本次尝试的耗时，不累加旧尝试耗时。`bytes_total` 为 null 或有文件大小未知时，客户端不得将已知部分作为整批下载总量计算百分比。
 
 
 ## Compatible-source local refresh
