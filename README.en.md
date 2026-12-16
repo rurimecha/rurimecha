@@ -53,7 +53,7 @@ Ruri is for personal, non-commercial use. Everyday organization and playback wor
 | **No license required** | Android local library organization and playback; built-in administrator (`admin`) access on Web, Android, and read-only WebDAV for everyday organizing, search and filters, multi-edition/transcript playback, collections and stats, privacy mode, upload/extraction, offline downloads, and backup/migration. |
 | **Licensed enhancements** | **Multiple user accounts** and **Guest access** (server license), **Saved clips** (save favorite moments to replay; original media must remain available), **AI tools** (translating work details, transcripts, and display names; generating timed subtitles via speech recognition), and **Smart routing** (for DLsite and ASMR Online). |
 
-> **Free trial & planned pricing:** During testing, claim a free trial license by email on the [Ruri website](https://rurimecha.top/en/) (activate within 7 days of issue; usable for 31 days after first activation; reapply with the same email after expiry). Each trial includes **2 device slots** (1 for server, 1 for Android local library). Planned pricing is CNY 5/month or CNY 30 lifetime per device; final terms will be announced officially.
+> **Trial license** · Enter your name and email on the [Ruri website](https://rurimecha.top/en/#application-form) and select **Get trial license**. Your key will arrive by email. Activate it within 7 days of issue. The trial lasts 31 days from first activation. Once it expires, you can apply again with the same email address. Each license includes **2 device slots**. The server and the Android local library each use one slot when activated.
 
 ---
 
