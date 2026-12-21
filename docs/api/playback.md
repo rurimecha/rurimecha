@@ -11,6 +11,16 @@
 
 内置 DLsite 来源的在线播放使用[站点授权](sites.md#dlsite-play-在线选轨)。`mode=original` 在仅在线时提供可播放版本，以实际 Content-Type 为准。读取音轨或字幕、Range 跳转和请求转码时须有自己的有效站点连接。失效返回 409 `site_expired`，不能以其他管理员的连接代替。整包发布后优先读取同路径本地文件，按共享库权限访问。作品资源摘要的 `source_id` 为作品根节点所属来源，没有来源时为空。
 
+### ASMRMoon 原始播放
+
+[在线目录](sites.md#asmrmoon-在线目录)的普通媒体通过当前会话请求 `stream?mode=original`，支持字节范围。播放受限文件需要当前会话有站点权限，不返回外部临时地址。媒体 HEAD 的站点错误可读响应头 `X-Ruri-Error-Code`，值为对应的 `site_*` 错误码。
+
+在线播放遇到明确的代理连接失败时，GET 返回 `502 site_proxy_unavailable`，HEAD 返回 502 和 `X-Ruri-Error-Code: site_proxy_unavailable`。沿用原重试策略。重试耗尽后保留曲目和进度，提示检查代理。仅凭超时或普通 502 无法判断代理故障。
+
+处理模式失败时，媒体 HEAD 可在同一头中返回 `playback_unavailable`、`unsupported_profile`、`media_information_required` 或 `media_decode_failed`。例如 `503` 与 `X-Ruri-Error-Code: playback_unavailable` 表示处理工具不可用，播放完整文件时可由用户选择原始格式。片段不能按完整原文件处理。不要根据普通 503 推断转换失败。
+
+对该来源的 `.m3u8` 视频，直接请求 `GET /nodes/{node}/hls/index.m3u8?mode=original`，无需转码能力。按清单内的同源相对地址请求 `{序号}.ts?rev={修订}`，沿用当前 Ruri 身份。只支持有限时长、未加密的 MPEG-TS 点播清单。跳转使用播放器时间轴，不能附加转码、裁剪或响度参数。修订变化后重新获取清单。站点拒绝访问时保留登录，明确失效时重新连接。
+
 ### 按需分段播放
 
 当 `GET /playback/status` 返回 `hls=true` 且客户端支持 HLS 时，服务器上的珍藏、音量标准化和转码播放可用 `GET /nodes/{node}/hls/index.m3u8`。普通原件仍用 `stream` 和字节 Range。旧服务缺少此字段，客户端可沿用原接口。分段播放需要可读的时长和可用的媒体工具，输入没有当前观察时会临时探测。字幕编辑、声道试听和指定结束时间的预览仍使用原来的接口。
@@ -18,7 +28,7 @@
 1. 请求索引，例如 `GET /api/v1/nodes/<node>/hls/index.m3u8?mode=mp3&normalize=true`。索引使用下文的串流参数，排除 `channel` 和 `end`。每个参数只出现一次，值非空且最多 32 字节，索引规范化后的查询串最多 400 字节，原始查询串最多 512 字节。珍藏应带上 `clip_revision`。可用 `start` 裁掉前段，默认从 0 开始。播放器通常直接在完整点播时间轴内跳转。珍藏以片段起点为零。
 2. 200 返回 `application/vnd.apple.mpegurl` 的单档点播索引。根据它的相对地址读取同目录的 `init.mp4` 和从 0 开始编号的 `.m4s`，原样保留查询串中的播放参数和 `rev`。每个请求都验证账号、来源和适用的珍藏权限。禁止把账号凭据放在地址里。初始段和媒体段返回 `audio/mp4` 或 `video/mp4`，支持段内 Range 和 206，越界为 416。响应禁用共享缓存。
 3. 在这个接口中，`mp3` 和 `opus` 分别选择默认 192 和 96 kbps 的 AAC-LC 音频档。视频 `mp4` 使用 H.264 和可选 AAC-LC，默认音频为 128 kbps。音频为 48 kHz 双声道。仅珍藏或标准化可选 `original`，按音频兼容档或视频自动档输出。普通原始格式直传与旧 `stream` 的编码语义不变。
-4. 段号越界返回 404。资源或选项修订过期返回 412，重新获取资源及索引。会话或权限失效时停止请求。临时网络错误仅重试失败的段。处理名额已满返回 503 和 `Retry-After: 2`。处理失败的段不写入缓存。
+4. 段号越界返回 404。资源或选项修订过期返回 412，重新获取资源及索引。会话或权限失效时停止请求。临时网络错误仅重试失败的段。分段请求在探测媒体或开始转码前，每次最多等待 2 秒获取处理名额。等待期间断开请求即取消，超时返回 503 `playback_busy` 和 `Retry-After: 2`。处理失败的段不写入缓存。
 
 每个请求按需处理一段视频或至多四段音频。音频约每 6.4 秒、视频约每 3.2 秒分段，准确时长以索引为准。处理进程完成即释放，中断请求会取消处理。服务器只短时保留已完成的分段供重试，进程内最多 128 项、16 MiB，有效期两分钟。停止播放无需单独发送结束或心跳。收听统计和进度上报不改变分段生命周期。
 
@@ -58,7 +68,7 @@ GET /api/v1/nodes/<node>/stream?mode=mp4&start=12.5&normalize=true&audio_stream=
 Authorization: Bearer <token>
 ```
 
-处理需要 FFmpeg，缺失时其他接口和原文件直传仍可用。外部处理支持 Linux 和 Windows x64。Linux 要求 `/proc/self/fd` 可用，Windows 要求 FFmpeg 支持 `fd` 输入协议。音视频转码与内嵌字幕提取共享名额，默认 4 个，满额返回 503 `playback_busy` 和 `Retry-After: 2`。原文件直传和 HEAD 不占名额。默认等待首字节最多 20 秒，处理过程无输出限制为 30 秒，媒体响应单次写入时限为 5 分钟，单次串流最长 24 小时。断开或取消 HTTP 请求会回收对应子进程；重启后重新请求，不存在持久转码任务；完整零起点音频可写入容量有界缓存，详见 listening.md。
+处理需要 FFmpeg，缺失时其他接口和原文件直传仍可用。外部处理支持 Linux 和 Windows x64。Linux 要求 `/proc/self/fd` 可用，Windows 要求 FFmpeg 支持 `fd` 输入协议。音视频转码与内嵌字幕提取共享名额，默认 4 个。分段播放允许短暂等待，其他转码满额返回 503 `playback_busy` 和 `Retry-After: 2`。原文件直传和 HEAD 不占名额。默认等待首字节最多 20 秒，处理过程无输出限制为 30 秒，媒体响应单次写入时限为 5 分钟，单次串流最长 24 小时。断开或取消 HTTP 请求会回收对应子进程；重启后重新请求，不存在持久转码任务；完整零起点音频可写入容量有界缓存，详见 listening.md。
 
 处理成功前才发送媒体正文；此前失败返回 JSON 错误。媒体正文开始后失败会中止连接/HTTP 流，客户端须将截断视为失败，再按原始时间位置重试。关闭响应体即可停止播放请求。挂载文件系统的阻塞读取不承诺立即中断。
 
@@ -82,7 +92,7 @@ Authorization: Bearer <token>
 {"playlist_id":"saved-playlist-id"}
 ```
 
-`node_ids` 为 1..5000 项，保持输入顺序和重复项，每项必须可用。目录递归展开，不受作品边界影响；按完整相对名称自然排序（2 在 10 前）。作品按成员 `play_order`、自然路径、ID 排序；默认仅使用作品默认组，未设置默认组时包含各组。`group_id`、`format` 只可用于作品选择，组必须属于该作品；格式优先使用归纳或人工成员中的 `media_format`；为空时使用支持的文件扩展名，仍无法判断的可使用 `__unclassified`。已绑定显式视角的成员仅默认视角参与作品展开，直接 `node_ids` 可选择其他视角。未绑定成员正常参与。作品/目录仅包含当前可用音视频，最多展开 5000 个候选文件，空队列返回 `items: []`。过多时须缩小目录或指定组/格式，不静默截断。
+`node_ids` 为 1..5000 项，每个 ID 非空且不超过 128 字节，保持输入顺序和重复项。单项请求仍要求资源可用。批量解析时，失效资源保留在原位置，客户端按 `available=false` 跳过。例如 `{"node_ids":["lost","node-b","node-b"]}` 中只有第一项缺失时，返回三项，可用状态依次为 false、true、true。直接向播放列表新增 ID 时仍须全部可用。目录递归展开，不受作品边界影响；按完整相对名称自然排序（2 在 10 前）。作品按成员 `play_order`、自然路径、ID 排序；默认仅使用作品默认组，未设置默认组时包含各组。`group_id`、`format` 只可用于作品选择，组必须属于该作品；格式优先使用归纳或人工成员中的 `media_format`；为空时使用支持的文件扩展名，仍无法判断的可使用 `__unclassified`。已绑定显式视角的成员仅默认视角参与作品展开，直接 `node_ids` 可选择其他视角。未绑定成员正常参与。作品/目录仅包含当前可用音视频，最多展开 5000 个候选文件，空队列返回 `items: []`。过多时须缩小目录或指定组/格式，不静默截断。
 
 `prefer_account_defaults: true` 让作品选择使用账户偏好的播放组和源格式。收藏集或条目请求中，它同样作用于尚未固定文件的作品条目。显式播放组、格式和文件优先。解析结果的作品名与封面按当前账号的资料语言显示。
 
@@ -127,7 +137,9 @@ Authorization: Bearer <token>
 
 ## 错误及跨域
 
-除通用错误外：`503 playback_unavailable` 为外部处理不可用，`503 playback_busy` 为名额占满，`422 media_decode_failed` 为处理未产生有效输出，`422 unsupported_profile` 为不支持的编码/容器/字幕类型，`409 media_information_required` 为选择流或保留编码处理需要当前媒体观察。文件变化后原文件仍可直传；需要技术信息的请求须重新扫描并提取。来源停用、删除、索引缺失或实际文件不可访问返回 404。
+除通用错误外：`503 playback_unavailable` 为外部处理不可用，`503 playback_busy` 为名额占满，`422 media_decode_failed` 为处理未产生有效输出，`422 unsupported_profile` 为不支持的编码/容器/字幕类型，`409 media_information_required` 为选择流或保留编码处理需要当前媒体观察。文件变化后原文件仍可直传；需要技术信息的请求须重新扫描并提取。来源停用、删除、索引缺失或单个文件无法打开返回 404。
+
+本地来源根目录打不开时，媒体请求返回 `409 source_unavailable`。例如 `HEAD /nodes/{node}/stream` 返回 `X-Ruri-Error-Code: source_unavailable`，不返回路径。保留当前曲目、队列和进度，恢复后可从原处重试。`409 site_expired` 表示站点登录过期，需重新登录对应站点。
 
 允许的浏览器 Origin 沿用全局配置。预检支持 HEAD、Range、If-Range 和条件请求头；暴露 `ETag, X-Request-ID, Location, Accept-Ranges, Content-Range, Content-Length, Last-Modified, X-Media-Start, Retry-After`。媒体响应与其他接口一样不允许共享缓存。播放器需要显式处理代理、浏览器及自身超时，不能把网络重试等同于后台任务恢复。
 

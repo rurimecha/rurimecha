@@ -90,6 +90,13 @@ def main():
         if not image.startswith(b"\x89PNG\r\n\x1a\n"):
             raise RuntimeError("Failed to encode PNG preview")
         with source.open("rb") as media:
+            preview = run(ffmpeg, "-nostdin", "-v", "error", "-protocol_whitelist", "fd,pipe",
+                          "-ss", "0.2", "-i", "fd:", "-map", "0:V:0", "-frames:v", "1",
+                          "-vf", "scale=32:24,thumbnail=n=24", "-pix_fmt", "yuvj420p",
+                          "-c:v", "mjpeg", "-f", "image2pipe", "pipe:1", stdin=media)
+        if not preview.startswith(b"\xff\xd8") or not preview.endswith(b"\xff\xd9"):
+            raise RuntimeError("Failed to select video thumbnail")
+        with source.open("rb") as media:
             text = run(ffmpeg, "-nostdin", "-v", "error", "-protocol_whitelist", "fd,pipe",
                        "-i", "fd:", "-map", "0:s:0", "-c:s", "webvtt", "-f", "webvtt", "pipe:1", stdin=media)
         if b"Ruri" not in text:

@@ -55,7 +55,7 @@
     },
     {
       "name": "sites",
-      "description": "ASMR.one favourites and playlists for members and administrators, plus administrator DLsite Play purchases. No guest access. Servers, including those used by Windows desktop clients, save site connections separately for each Ruri account, Ruri session and site. An Android local library stores its connections only on that device. Valid connections survive restarts. Disconnecting, signing out, revocation or expiry clears the affected connections. Migration packages exclude site sessions. Use HTTPS or a direct loopback connection for server access."
+      "description": "ASMR.one favourites and playlists for members and administrators, public ASMRMoon browsing for members and administrators, and administrator access to ASMRMoon connections, shared imports and DLsite Play purchases. No guest access. Servers, including those used by Windows desktop clients, save site connections separately for each Ruri account, Ruri session and site. An Android local library stores its connections only on that device. Valid connections survive restarts. Disconnecting, signing out, revocation or expiry clears the affected connections. Migration packages exclude site sessions. Use HTTPS or a direct loopback connection for server access."
     }
   ],
   "paths": {
@@ -171,7 +171,7 @@
           "system"
         ],
         "summary": "getInfo",
-        "description": "Discover the API version and supported capabilities. Release version and build_number are returned only to administrators or the local device owner. Member and guest responses omit them while retaining API compatibility fields. The playback.android_account_session capability indicates Android media routes use normal account session authorization for ordinary media. The playback.clip_names capability indicates support for optional custom names on authorized saved clips. When the remote source service is available, server administrators and Android local library owners receive remote.download_jobs_by_source to indicate that GET /remote-download-jobs accepts source_id. The remote.import_audio_nodes capability lets server administrators and local library owners append selected files with keep_existing and obtain the selected audio nodes from remote work imports. Members, administrators and Android local library owners with sites.asmr_favourites can read ASMR.one website favourites independently of playlists. Server administrators and Android local library owners with DLsite support receive sites.dlsite_connection_test for the anonymous login page check.",
+        "description": "Discover the API version and supported capabilities. Release version and build_number are returned only to administrators or the local device owner. Member and guest responses omit them while retaining API compatibility fields. The playback.android_account_session capability indicates Android media routes use normal account session authorization for ordinary media. The playback.clip_names capability indicates support for optional custom names on authorized saved clips. When the remote source service is available, server administrators and Android local library owners receive remote.download_jobs_by_source to indicate that GET /remote-download-jobs accepts source_id. The remote.cover_cards capability enables size=card on remote source covers and asmr_view in account preferences. The remote.import_audio_nodes capability lets server administrators and local library owners append selected files with keep_existing and obtain the selected audio nodes from remote work imports. Members, administrators and Android local library owners with sites.asmr_favourites can read ASMR.one website favourites independently of playlists. Server administrators and Android local library owners with DLsite support receive sites.dlsite_connection_test for the anonymous login page check. Members and administrators with remote.asmrmoon can browse ASMRMoon. Administrators and Android local library owners with sites.asmrmoon can connect an account, check the public directory, view confirmed selections and import files.",
         "responses": {
           "200": {
             "description": "Success",
@@ -768,7 +768,7 @@
           "catalog"
         ],
         "summary": "getWork",
-        "description": "getWork Default reads select one metadata version per work using the account language order and personal work override.",
+        "description": "Returns the selected metadata language and, for active works, the family summary of this copy. local_work_count includes all active copies across linked editions.",
         "responses": {
           "200": {
             "description": "Success",
@@ -3294,6 +3294,174 @@
         }
       }
     },
+    "/download-folders": {
+      "get": {
+        "operationId": "listDownloadFolders",
+        "summary": "listDownloadFolders",
+        "tags": [
+          "scan"
+        ],
+        "description": "Administrator or Android library owner only. Lists unlinked media folders inside app-managed downloads. No query or pagination. Returns up to three example child folder names per candidate.",
+        "responses": {
+          "200": {
+            "description": "Managed folders",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "samples"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "samples": {
+                            "type": "array",
+                            "maxItems": 3,
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "linkDownloadFolder",
+        "summary": "linkDownloadFolder",
+        "tags": [
+          "scan"
+        ],
+        "description": "Administrator or Android library owner only. After user confirmation, add a selected managed download folder as a local source with automation off. Does not move or delete files. POST /library-jobs separately to start a scan.",
+        "responses": {
+          "201": {
+            "description": "Local source added",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestID"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Created source URL."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Source"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "ID returned by GET /download-folders. Paths are not accepted."
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Display name, limited to 256 UTF-8 bytes."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "id": "src-builtin-dlsite",
+                "name": "DLsite downloads"
+              }
+            }
+          }
+        }
+      }
+    },
     "/sources": {
       "get": {
         "operationId": "listSources",
@@ -3646,7 +3814,7 @@
           "scan"
         ],
         "summary": "deleteSource",
-        "description": "Permanently remove this root and all its media metadata after automatically canceling and waiting for related background tasks. Files remain untouched. Other roots/shared references survive. Deleted nodes/works return 404; re-adding starts clean. Each built-in source (builtin=true) returns 409 builtin_source before canceling tasks or changing metadata. Its stable ID is builtin-asmr-one.",
+        "description": "Permanently remove this root and all its media metadata after automatically canceling and waiting for related background tasks. Files remain untouched. Other roots/shared references survive. Deleted nodes/works return 404; re-adding starts clean. Each built-in source (builtin=true) returns 409 builtin_source before canceling tasks or changing metadata. Reserved IDs are builtin-asmr-one, builtin-dlsite and builtin-asmrmoon.",
         "responses": {
           "204": {
             "description": "Success",
@@ -3713,6 +3881,76 @@
             "description": "Current quoted ETag of this source or parent work, for example \"work-id:7\"."
           }
         ]
+      }
+    },
+    "/sources/{source}/access": {
+      "get": {
+        "operationId": "getSourceAccess",
+        "tags": [
+          "scan"
+        ],
+        "summary": "Check a local source folder",
+        "description": "Authenticated members and administrators with sources.access may check one configured local root without scanning, reading media, or contacting a site. Only the current state is returned. An available root does not guarantee that any given item exists. Other kinds return unknown.",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Opaque identifier; never interpret as a filesystem path."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current root access",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "state"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "available",
+                        "unavailable",
+                        "unknown"
+                      ]
+                    }
+                  }
+                },
+                "example": {
+                  "state": "unavailable"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
     "/sources/{source}/nodes": {
@@ -3842,11 +4080,12 @@
               "enum": [
                 "all",
                 "media",
-                "unarchived"
+                "unarchived",
+                "asmr"
               ],
               "default": "all"
             },
-            "description": "media includes navigation directories and audio/video files. unarchived includes present unowned media, excluding ignored/excluded ancestors and disabled sources."
+            "description": "media includes navigation directories and audio/video files. unarchived includes present unowned media, excluding ignored/excluded ancestors and disabled sources. asmr returns present playable tracks from organized unnumbered roots."
           },
           {
             "name": "q",
@@ -4114,6 +4353,42 @@
               "format": "date"
             },
             "description": "Inclusive owning-work release date, at least released_from."
+          },
+          {
+            "name": "author",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact ASMR author or recognized alias. Requires view=asmr."
+          },
+          {
+            "name": "topic",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "One exact topic, collection, section, date or album. Requires view=asmr."
+          },
+          {
+            "name": "group_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ASMR group directory ID. Requires view=asmr."
+          },
+          {
+            "name": "content_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Up to 24 comma-separated labels. The same track must have all labels. Requires view=asmr."
+            }
           }
         ]
       }
@@ -4665,6 +4940,58 @@
         ]
       }
     },
+    "/logs/attention": {
+      "post": {
+        "operationId": "setLogAttention",
+        "tags": [
+          "logs"
+        ],
+        "summary": "Ignore or restore a selection of retained warnings and errors",
+        "description": "Administrators can change any eligible log. Members can change only their own attributed entries. The change is shared by all existing viewers and preserves original severity. Invalid selections are rejected together. See logs.md.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogAttentionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Selection processed"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/logs": {
       "get": {
         "operationId": "queryLogs",
@@ -4734,6 +5061,8 @@
             "schema": {
               "type": "string",
               "enum": [
+                "ignored",
+                "recovered",
                 "attention",
                 "debug",
                 "info",
@@ -4741,7 +5070,7 @@
                 "error"
               ]
             },
-            "description": "Exact level, or attention for warn and error together. Omit for all retained records."
+            "description": "Attention, warn and error include only unresolved records. Use ignored or recovered for history, or omit for all original records."
           },
           {
             "name": "q",
@@ -10292,7 +10621,7 @@
       "get": {
         "operationId": "streamMedia",
         "summary": "streamMedia",
-        "description": "Original is the default and uses live byte ranges and conditional requests without FFmpeg/probe dependence. mp3/mp4 and normalized original use start seconds, ignore Range and return 200 with Accept-Ranges:none. HEAD starts no process and checks profile/configuration only. Missing observations only block explicit stream indexes and preserved-encoding normalization. Processing starts with bounded startup and a shared process limit. On failure before bytes: JSON error. Failure after bytes: connection is aborted; retry/resume explicitly. See playback.md. Complete zero-start audio transcodes may be served from a bounded private cache with Range/HEAD/conditional support. Other generated responses use time-based start; first playback remains progressive. Partial/cancelled/failed output is never published. Source writes and changed tool/profile metadata invalidate the key. For a DLsite online-only selection, original returns the site playback rendition under the current session. A verified local file takes precedence by default.",
+        "description": "Media HEAD responses include the X-Ruri-Error-Code header for source_unavailable (409), site errors including site_proxy_unavailable (502) and playback_unavailable, unsupported_profile, media_information_required or media_decode_failed. Original is the default and uses live byte ranges and conditional requests without FFmpeg/probe dependence. mp3/mp4 and normalized original use start seconds, ignore Range and return 200 with Accept-Ranges:none. HEAD starts no process and checks profile/configuration only. Missing observations only block explicit stream indexes and preserved-encoding normalization. Processing starts with bounded startup and a shared process limit. On failure before bytes: JSON error. Failure after bytes: connection is aborted; retry/resume explicitly. See playback.md. Complete zero-start audio transcodes may be served from a bounded private cache with Range/HEAD/conditional support. Other generated responses use time-based start; first playback remains progressive. Partial/cancelled/failed output is never published. Source writes and changed tool/profile metadata invalidate the key. For a DLsite online-only selection, original returns the site playback rendition under the current session. A verified local file takes precedence by default. ASMRMoon online files require current access. Play ASMRMoon M3U8 entries through /nodes/{node}/hls/index.m3u8.",
         "tags": [
           "playback"
         ],
@@ -10860,7 +11189,7 @@
       "head": {
         "operationId": "headMediaStream",
         "summary": "headMediaStream",
-        "description": "Original is the default and uses live byte ranges and conditional requests without FFmpeg/probe dependence. mp3/mp4 and normalized original use start seconds, ignore Range and return 200 with Accept-Ranges:none. HEAD starts no process and checks profile/configuration only. Missing observations only block explicit stream indexes and preserved-encoding normalization. Processing starts with bounded startup and a shared process limit. On failure before bytes: JSON error. Failure after bytes: connection is aborted; retry/resume explicitly. See playback.md. Complete zero-start audio transcodes may be served from a bounded private cache with Range/HEAD/conditional support. Other generated responses use time-based start; first playback remains progressive. Partial/cancelled/failed output is never published. Source writes and changed tool/profile metadata invalidate the key. For a DLsite online-only selection, original returns the site playback rendition under the current session. A verified local file takes precedence by default.",
+        "description": "Media HEAD responses include the X-Ruri-Error-Code header for source_unavailable (409), site errors including site_proxy_unavailable (502) and playback_unavailable, unsupported_profile, media_information_required or media_decode_failed. Original is the default and uses live byte ranges and conditional requests without FFmpeg/probe dependence. mp3/mp4 and normalized original use start seconds, ignore Range and return 200 with Accept-Ranges:none. HEAD starts no process and checks profile/configuration only. Missing observations only block explicit stream indexes and preserved-encoding normalization. Processing starts with bounded startup and a shared process limit. On failure before bytes: JSON error. Failure after bytes: connection is aborted; retry/resume explicitly. See playback.md. Complete zero-start audio transcodes may be served from a bounded private cache with Range/HEAD/conditional support. Other generated responses use time-based start; first playback remains progressive. Partial/cancelled/failed output is never published. Source writes and changed tool/profile metadata invalidate the key. For a DLsite online-only selection, original returns the site playback rendition under the current session. A verified local file takes precedence by default. ASMRMoon online files require current access. Play ASMRMoon M3U8 entries through /nodes/{node}/hls/index.m3u8.",
         "tags": [
           "playback"
         ],
@@ -11353,8 +11682,8 @@
     "/nodes/{node}/hls/{part}": {
       "get": {
         "operationId": "getHlsPart",
-        "summary": "Play a generated audio or video selection in segments",
-        "description": "Request index.m3u8, then follow its relative URLs with the same account. The VOD timeline starts at the selected start time. Each init.mp4 or numbered .m4s request rechecks access and the current revision. Plain original media uses the stream endpoint. End times and channel previews use the existing preview or stream endpoints.",
+        "summary": "Play a segmented media selection or an ASMRMoon video",
+        "description": "Request index.m3u8, then follow its relative URLs with the same account. ASMRMoon supports finite unencrypted MPEG-TS video playlists. Open the original playlist without conversion options. Follow each numbered segment URL, such as 0.ts?rev=0123456789abcdef01234567. Segments require the same authorization. On a stale revision, reload the playlist before resuming. For generated selections, the VOD timeline starts at the selected start time. Each init.mp4 or numbered .m4s request rechecks access and the current revision. Plain original media uses the stream endpoint. End times and channel previews use the existing preview or stream endpoints.",
         "tags": [
           "playback"
         ],
@@ -11373,7 +11702,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^(index\\.m3u8|init\\.mp4|(0|[1-9][0-9]*)\\.m4s)$"
+              "pattern": "^(index\\.m3u8|init\\.mp4|(0|[1-9][0-9]*)\\.(m4s|ts))$"
             }
           },
           {
@@ -11389,7 +11718,7 @@
               ],
               "default": "original"
             },
-            "description": "HLS uses AAC-LC. mp3 and opus select the 192 or 96 kbps audio profile, mp4 selects H.264 and optional AAC audio at 128 kbps. Original is allowed only for clips or normalized output."
+            "description": "ASMRMoon videos use original. Generated HLS uses AAC-LC. mp3 and opus select the 192 or 96 kbps audio profile. mp4 selects H.264 and optional AAC audio at 128 kbps. For generated HLS, original requires a clip or normalized output."
           },
           {
             "name": "normalize",
@@ -11494,7 +11823,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
+              "pattern": "^([0-9a-f]{24}|[0-9a-f]{32})$"
             },
             "description": "Required on init and media parts. Omit on the playlist. Use URLs from the playlist without modification."
           }
@@ -11519,6 +11848,12 @@
                   "type": "string",
                   "format": "binary"
                 }
+              },
+              "video/mp2t": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
               }
             }
           },
@@ -11532,6 +11867,12 @@
                 }
               },
               "video/mp4": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/mp2t": {
                 "schema": {
                   "type": "string",
                   "format": "binary"
@@ -11629,6 +11970,12 @@
             "$ref": "#/components/responses/Error"
           },
           "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
             "$ref": "#/components/responses/Error"
           }
         }
@@ -11911,7 +12258,7 @@
           "sites"
         ],
         "summary": "Read site connection status",
-        "description": "ASMR.one is available to members and administrators. DLsite requires an administrator. A non-secure request returns only disconnected status with secure=false. Includes connections restored after a restart. Does not contact the site to check whether the connection is still valid.",
+        "description": "ASMR.one is available to members and administrators. DLsite and ASMRMoon require an administrator or the Android local library owner. A connected ASMRMoon account may still need a higher membership tier for a directory. A non-secure request returns only disconnected status with secure=false. Includes connections restored after a restart. Does not contact the site to check whether the connection is still valid.",
         "responses": {
           "200": {
             "description": "Success",
@@ -11963,7 +12310,8 @@
               "type": "string",
               "enum": [
                 "asmr",
-                "dlsite"
+                "dlsite",
+                "asmrmoon"
               ]
             }
           }
@@ -11977,7 +12325,7 @@
           "sites"
         ],
         "summary": "Connect a personal site account",
-        "description": "ASMR.one for members and administrators, DLsite for administrators. Submits credentials via this host to the selected official site. Saves the verified site connection for this Ruri session. The upstream password is never saved. A site login error does not log out of Ruri. The initial DLsite page check may fail with site_login_verification_required (403, browser verification required before credentials are sent), site_login_blocked (403), site_login_unsupported (422), site_limited (429), site_login_unavailable (502) or site_login_timeout (504). A later failure to reach Play for verification returns site_play_unavailable (502).",
+        "description": "ASMR.one for members and administrators, DLsite and ASMRMoon for administrators or Android local library owners. ASMRMoon accepts an email and password over HTTPS or direct loopback. If the site requests an extra verification step, 422 site_login_extra_verification directs the user to the site. Incorrect credentials return 422 site_login_failed. A successful login does not grant access to all directories. A site browser challenge returns 403 site_access_verification_required. Submits credentials via this host to the selected official site. Saves the verified site connection for this Ruri session. The upstream password is never saved. A site login error does not log out of Ruri. The initial DLsite page check may fail with site_login_verification_required (403, browser verification required before credentials are sent), site_login_blocked (403), site_login_unsupported (422), site_limited (429), site_login_proxy_unavailable (502, proxy failed before credentials were sent), site_login_unavailable (502) or site_login_timeout (504). Later proxy failures return site_proxy_unavailable (502). Other failures reaching Play for verification return site_play_unavailable (502).",
         "responses": {
           "200": {
             "description": "Success",
@@ -12038,7 +12386,8 @@
               "type": "string",
               "enum": [
                 "asmr",
-                "dlsite"
+                "dlsite",
+                "asmrmoon"
               ]
             }
           }
@@ -12053,7 +12402,8 @@
                   "username": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 512
+                    "maxLength": 512,
+                    "description": "Enter the email address for an ASMRMoon account."
                   },
                   "password": {
                     "type": "string",
@@ -12081,7 +12431,7 @@
           "sites"
         ],
         "summary": "Disconnect the selected site",
-        "description": "Clear the saved connection to this site for the current Ruri session and cancel dependent network requests without deleting local media, site lists or completed packages.",
+        "description": "Clear the saved connection to this site for the current Ruri session and cancel dependent network requests without deleting local media, site lists or completed packages. After disconnecting ASMRMoon, public directories remain available. Other Ruri sessions and the original website login are unaffected.",
         "responses": {
           "200": {
             "description": "Success",
@@ -12139,7 +12489,8 @@
               "type": "string",
               "enum": [
                 "asmr",
-                "dlsite"
+                "dlsite",
+                "asmrmoon"
               ]
             }
           }
@@ -12457,6 +12808,370 @@
         }
       }
     },
+    "/sites/asmrmoon/browse": {
+      "post": {
+        "operationId": "browseASMRMoon",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Browse or search ASMRMoon",
+        "description": "Requires remote.asmrmoon. Members browse public entries. Administrators and Android local library owners can also use their own secure site connection. Guests cannot use this endpoint. Send a path and page in the body. Only send q after the user requests a site search. Omit q to list one directory. Opening a directory checks access separately. A visible name does not guarantee playback. A 409 site_expired response requires reconnecting ASMRMoon. Retry a 429 site_limited or 502 site_unavailable response later.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoonPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "name": "Rain.wav",
+                      "path": "/English/Sample artist/Rain.wav",
+                      "is_dir": false,
+                      "size": 1048576,
+                      "modified": "2026-12-15T10:00:00Z",
+                      "kind": "audio"
+                    }
+                  ],
+                  "total": 1,
+                  "has_more": false,
+                  "page": 1,
+                  "per_page": 100
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "description": "site_access_verification_required indicates a browser challenge. site_membership_required reports the minimum site tier. Keep the current login. site_rejected indicates another denial. A Ruri permission failure returns forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "site_membership_required",
+                    "message": "当前站点账号的会员等级不足。",
+                    "request_id": "request-1",
+                    "details": {
+                      "required_tier": 3
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoonBrowseInput"
+              },
+              "examples": {
+                "directory": {
+                  "value": {
+                    "path": "/English/Sample artist",
+                    "page": 1,
+                    "per_page": 100
+                  }
+                },
+                "search": {
+                  "value": {
+                    "path": "/English",
+                    "q": "Rain",
+                    "page": 1,
+                    "per_page": 100
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sites/asmrmoon/import": {
+      "post": {
+        "operationId": "importASMRMoon",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Add selected files or refresh a confirmed directory",
+        "description": "Requires sites.asmrmoon and an administrator or Android local library owner. Send only the selected fields returned by browse or selections. Confirm that names and directory paths enter the shared library. Each listener still needs access to read online media. Files append without expanding their parent. Top-level folders such as /English are allowed, but / is not. Individual files require at least two parent folders. Select non-overlapping scopes in a single request. A directory includes its public descendants and refreshes only its remote scope. Reimporting an ancestor reuses nodes by path and preserves local copies. The combined limit is 200 directories and 5000 entries. A 400 moon_too_large response requires a smaller selection. For 403 moon_select_files, open the restricted folder and confirm individual authorized files. Permissions and revisions are checked again. Incomplete reads preserve the prior index. On 412 stale_revision, reload the listing and confirm the selection again. Recheck selections after an interruption. This operation keeps local copies and starts neither playback nor downloads.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoonImportResult"
+                },
+                "example": {
+                  "node_ids": [
+                    "node-1"
+                  ],
+                  "work_ids": [
+                    "work-1"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "description": "site_access_verification_required indicates a browser challenge. site_membership_required reports the minimum site tier. Keep the current login. site_rejected indicates another denial. A Ruri permission failure returns forbidden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "site_membership_required",
+                    "message": "当前站点账号的会员等级不足。",
+                    "request_id": "request-1",
+                    "details": {
+                      "required_tier": 3
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoonImportInput"
+              },
+              "example": {
+                "items": [
+                  {
+                    "path": "/English/Sample artist/Rain.wav",
+                    "is_dir": false,
+                    "size": 1048576,
+                    "modified": "2026-12-15T10:00:00Z"
+                  }
+                ],
+                "confirm_shared": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sites/asmrmoon/selections": {
+      "get": {
+        "operationId": "listASMRMoonSelections",
+        "tags": [
+          "sites"
+        ],
+        "summary": "List confirmed ASMRMoon selections",
+        "description": "Administrators and Android local library owners can inspect confirmed refresh scopes in path order. A confirmed parent represents its nested public selections. Individually selected restricted files and segmented video remain separately refreshable. This local read makes no site request. To refresh one selection, send its path, is_dir, size and modified in a new confirmed import.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoonSelections"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "name": "Rain.wav",
+                      "path": "/English/Sample artist/Rain.wav",
+                      "is_dir": false,
+                      "size": 1048576,
+                      "modified": "2026-12-15T10:00:00Z",
+                      "kind": "audio",
+                      "node_id": "node-1"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/sites/asmrmoon/test-connection": {
+      "post": {
+        "operationId": "testASMRMoonConnection",
+        "tags": [
+          "sites"
+        ],
+        "summary": "Check access to the public ASMRMoon root",
+        "description": "Administrators and Android local library owners can send an empty JSON object to test the public root. This check sends no site credentials and does not change the saved connection or establish access to restricted directories.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "connected": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "connected"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "connected": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "example": {}
+            }
+          }
+        }
+      }
+    },
     "/sites/dlsite/test-connection": {
       "post": {
         "operationId": "testDLsiteConnection",
@@ -12464,7 +13179,7 @@
           "sites"
         ],
         "summary": "Check access to the public DLsite login form",
-        "description": "Requires sites.dlsite_connection_test. Server administrators and Android local library owners can manually check the public login page through the configured DLsite route. Send an empty JSON object without query parameters. This check uses a fresh session and sends no site credentials. It does not change the current login, validate credentials or check purchases, playback or downloads. The page may return site_login_verification_required (403, browser verification required before credentials are sent), site_login_blocked (403), site_login_unsupported (422), site_limited (429), site_login_unavailable (502) or site_login_timeout (504).",
+        "description": "Requires sites.dlsite_connection_test. Server administrators and Android local library owners can manually check the public login page through the configured DLsite route. Send an empty JSON object without query parameters. This check uses a fresh session and sends no site credentials. It does not change the current login, validate credentials or check purchases, playback or downloads. The page may return site_login_verification_required (403, browser verification required before credentials are sent), site_login_blocked (403), site_login_unsupported (422), site_limited (429), site_login_proxy_unavailable (502, proxy failed before credentials were sent), site_login_unavailable (502) or site_login_timeout (504).",
         "responses": {
           "200": {
             "description": "The supported public login form is reachable.",
@@ -13058,11 +13773,18 @@
         "tags": [
           "accounts"
         ],
-        "summary": "Get the administrator profile and revision.",
+        "summary": "Get the current account profile and revision.",
         "responses": {
           "200": {
             "description": "Success",
             "headers": {
+              "X-Ruri-Playback-Generation": {
+                "description": "Matches /info playback_generation for native hosts validating storage keys. Omitted for guests and libraries that have never been reset.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{32}$"
+                }
+              },
               "X-Request-ID": {
                 "$ref": "#/components/headers/RequestID"
               },
@@ -15889,11 +16611,12 @@
               "enum": [
                 "all",
                 "media",
-                "unarchived"
+                "unarchived",
+                "asmr"
               ],
               "default": "all"
             },
-            "description": "media includes navigation directories and audio/video files. unarchived includes present unowned media, excluding ignored/excluded ancestors and disabled sources."
+            "description": "media includes navigation directories and audio/video files. unarchived includes present unowned media, excluding ignored/excluded ancestors and disabled sources. asmr returns present playable tracks from organized unnumbered roots."
           },
           {
             "name": "q",
@@ -16161,6 +16884,42 @@
               "format": "date"
             },
             "description": "Inclusive owning-work release date, at least released_from."
+          },
+          {
+            "name": "author",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact ASMR author or recognized alias. Requires view=asmr."
+          },
+          {
+            "name": "topic",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "One exact topic, collection, section, date or album. Requires view=asmr."
+          },
+          {
+            "name": "group_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ASMR group directory ID. Requires view=asmr."
+          },
+          {
+            "name": "content_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Up to 24 comma-separated labels. The same track must have all labels. Requires view=asmr."
+            }
           }
         ]
       }
@@ -16172,7 +16931,7 @@
           "presentation"
         ],
         "summary": "getBrowsePreferences",
-        "description": "getBrowsePreferences Personal records are scoped to the authenticated account; another account cannot read or resolve them. Archive collections remain shared and read-only. The current preference format requires directory_browse and resource_browse. Invalid stored format returns 409 preferences_format_mismatch without clearing data, filling old values or changing configuration.",
+        "description": "getBrowsePreferences Personal records are scoped to the authenticated account; another account cannot read or resolve them. Archive collections remain shared and read-only. The current preference format requires directory_browse and resource_browse. An incompatible saved format returns defaults with needs_resave=true and the current ETag. Nothing is rewritten until the account explicitly saves a valid replacement.",
         "responses": {
           "200": {
             "description": "Success",
@@ -16203,28 +16962,6 @@
           },
           "404": {
             "$ref": "#/components/responses/Error"
-          },
-          "409": {
-            "description": "preferences_format_mismatch: stored preferences do not satisfy the current format; no data is cleared or rewritten.",
-            "headers": {
-              "X-Request-ID": {
-                "$ref": "#/components/headers/RequestID"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "preferences_format_mismatch",
-                    "message": "Saved browsing settings are unavailable. Contact an administrator.",
-                    "request_id": "opaque-request-id"
-                  }
-                }
-              }
-            }
           },
           "412": {
             "$ref": "#/components/responses/Error"
@@ -17299,8 +18036,8 @@
         "tags": [
           "presentation"
         ],
-        "summary": "Dedicated images in the same direct parent win; otherwise use work artwork or nearby images. GET never changes ownership.",
-        "description": "Dedicated images in the same direct parent win; otherwise use work artwork or nearby images. GET never changes ownership.",
+        "summary": "List playback artwork and downloaded alternatives for the current track",
+        "description": "Track-specific images take priority. Otherwise, an existing extracted picture may precede work or nearby files. Downloaded images still referenced by the same work in any metadata language follow these candidates, including for imported works. The list does not fetch or decode images. Use each authenticated path on demand and skip unreadable candidates. See presentation.md.",
         "responses": {
           "200": {
             "description": "Success",
@@ -17544,11 +18281,12 @@
                 "image",
                 "text",
                 "subtitle",
-                "document"
+                "document",
+                "asmr"
               ],
               "default": "media"
             },
-            "description": "Filter applied before projecting ancestors, counting and paging. subtitle selects SRT/VTT/LRC/ASS/SSA, document selects TXT/MD/MARKDOWN/PDF, and text selects both."
+            "description": "Filter applied before projecting ancestors, counting and paging. subtitle selects SRT/VTT/LRC/ASS/SSA, document selects TXT/MD/MARKDOWN/PDF, and text selects both. Use asmr with flat=true and no playback_group_id for the preferred encodings of ASMR tracks."
           },
           {
             "name": "limit",
@@ -17838,6 +18576,42 @@
               "format": "date"
             },
             "description": "Inclusive owning-work release date, at least released_from."
+          },
+          {
+            "name": "author",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact ASMR author or recognized alias. Requires view=asmr."
+          },
+          {
+            "name": "topic",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "One exact topic, collection, section, date or album. Requires view=asmr."
+          },
+          {
+            "name": "group_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ASMR group directory ID. Requires view=asmr."
+          },
+          {
+            "name": "content_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Up to 24 comma-separated labels. The same track must have all labels. Requires view=asmr."
+            }
           }
         ]
       }
@@ -21706,7 +22480,7 @@
           "catalog"
         ],
         "summary": "Browse product versions and local copies",
-        "description": "Read-only family of an active local anchor. No local works are created for metadata-only products. versions contains independent cached metadata without manual overrides; local_works contains account-displayed works plus full saved metadata (including manual edits), source/path and current playable availability. Local copies are paginated, anchor first, then creation/id; total counts all active local copies. The full family read uses one database snapshot. Local display names follow account preferences; full metadata is included for local selection without changing family membership. Relationships changing between requests may change key/membership; clients refresh rather than persist family keys as work identities. Unknown/deleted/inactive anchors return 404. No ETag write semantics: all writes/playback still address a selected real work.",
+        "description": "Read-only family of an active local anchor for members and administrators. Guests cannot list copies. Links include declared originals and editions from shared product metadata and verified ASMR.one imports. No local works are created for metadata-only products. versions contains independent cached metadata without manual overrides; local_works contains account-displayed works plus full saved metadata (including manual edits), source/path and current playable availability. Local copies are paginated, anchor first, then creation/id; total counts all active local copies. The full family read uses one database snapshot. Local display names follow account preferences; full metadata is included for local selection without changing family membership. Relationships changing between requests may change key/membership; clients refresh rather than persist family keys as work identities. Unknown/deleted/inactive anchors return 404. No ETag write semantics: all writes/playback still address a selected real work.",
         "responses": {
           "200": {
             "description": "Success",
@@ -21938,6 +22712,7 @@
           {
             "in": "query",
             "name": "track",
+            "description": "Playback track ID or work-file:<subtitle-node-id> to read an unpaired SRT, VTT, ASS, SSA or LRC file. Both nodes must be available and included in the same active work. A work-file source does not create a playback link. Omit for an empty document.",
             "schema": {
               "type": "string"
             }
@@ -22133,6 +22908,144 @@
         }
       }
     },
+    "/subtitle-import": {
+      "post": {
+        "operationId": "readSubtitleImport",
+        "summary": "Preview external subtitle files",
+        "description": "Administrators and Android local library owners only. Inspect a subtitle or ZIP without publishing it. Supply a filename and base64 data or an existing upload_path on a server. See subtitle-editing.md.",
+        "tags": [
+          "playback"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "format": {
+                            "type": "string"
+                          },
+                          "content": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "format",
+                          "content"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "skipped": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "skipped"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "data": {
+                        "type": "string",
+                        "format": "byte",
+                        "maxLength": 2796204
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "data"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "upload_path": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "upload_path"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/nodes/{node}/subtitle-preview": {
       "post": {
         "operationId": "previewSubtitleEdit",
@@ -22307,7 +23220,8 @@
         "tags": [
           "Text AI"
         ],
-        "summary": "Copy an existing subtitle track to a draft",
+        "summary": "Copy a subtitle track or a subtitle file in the same work to a draft",
+        "description": "Administrator only. Rechecks the source and revision returned by getSubtitleEditor. The work-file:<subtitle-node-id> form copies an available SRT, VTT, ASS, SSA or LRC file included in the same active work as the media. Neither the file nor playback links change. Read the source again after a 412 response.",
         "responses": {
           "201": {
             "description": "Created",
@@ -23203,6 +24117,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "segments_node_id",
+            "in": "query",
+            "required": false,
+            "description": "Only include segments for this node in the job. Other nodes keep their counters. Omit to include all segments. An unknown node returns 400.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -23248,7 +24171,7 @@
           "Task history"
         ],
         "summary": "deleteSubtitleGenerationJob",
-        "description": "Administrator only; authenticated task owner only. Delete ended history while retaining generated drafts, published subtitles and media. Running, queued and segmented tasks return 409. Does not require active AI authorization.",
+        "description": "Administrator and authenticated task owner only. With agent.subtitle_generation_cleanup, remove the task, segments, recognition results and temporary audio from this library and the original AI service. For remote tasks only the library and task IDs are sent for cleanup. Audio is not uploaded again. Preserve saved drafts, published subtitles and media. No active AI authorization is required. Without discard=true, running, queued and segmented tasks return 409. On 503 subtitle_cleanup_pending, retry DELETE after restoring or updating the original AI service. Removed tasks return 404.",
         "parameters": [
           {
             "in": "path",
@@ -23256,6 +24179,16 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "discard",
+            "description": "After explicit confirmation, also stop and discard a queued, running or segmented task. Cleanup prevents further recognition and retries.",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           }
         ],
@@ -23663,7 +24596,7 @@
           "scan"
         ],
         "summary": "browseRemoteWorks",
-        "description": "Browse without importing. q is plain text; search_field accepts text, circle, voice, or tag. sort accepts recent, downloads, release, rating. page_size in the response is the source actual page size. Use /sites/dlsite/works instead for the private purchase list of builtin-dlsite.",
+        "description": "Browse without importing. q is plain text; search_field accepts text, circle, voice, or tag. sort accepts recent, downloads, release, rating. page_size in the response is the source actual page size. Use /sites/dlsite/works instead for the private purchase list of builtin-dlsite. For builtin-asmrmoon, use POST /sites/asmrmoon/browse and POST /sites/asmrmoon/import.",
         "parameters": [
           {
             "name": "source",
@@ -23859,7 +24792,7 @@
           "scan"
         ],
         "summary": "remoteWorkDetail",
-        "description": "Read work metadata, selectable tracks and revision. For builtin-dlsite use a purchased RJ, BJ or VJ code, sites.dlsite_play and an authenticated administrator or local device Play session. This view contains no playback grants.",
+        "description": "Read work metadata, selectable tracks and revision. For builtin-dlsite use a purchased RJ, BJ or VJ code, sites.dlsite_play and an authenticated administrator or local device Play session. This view contains no playback grants. For builtin-asmrmoon, use POST /sites/asmrmoon/browse and POST /sites/asmrmoon/import.",
         "parameters": [
           {
             "name": "source",
@@ -23938,7 +24871,7 @@
           "scan"
         ],
         "summary": "remoteWorkCover",
-        "description": "Read the original remote catalog cover, or request a list thumbnail. size=thumbnail returns a JPEG up to 192 pixels on the longer edge, preserving aspect ratio without upscaling. Unknown sizes return 400. Original and thumbnail have distinct ETags.",
+        "description": "Read the original remote catalog cover or a resized JPEG. The longer edge is at most 192 pixels for thumbnail and 512 pixels for card. Both preserve aspect ratio without upscaling. Use card only when GET /info includes remote.cover_cards. Unknown sizes return 400. Each size has a distinct ETag.",
         "parameters": [
           {
             "name": "source",
@@ -23963,10 +24896,11 @@
             "schema": {
               "type": "string",
               "enum": [
-                "thumbnail"
+                "thumbnail",
+                "card"
               ]
             },
-            "description": "Omit for the original; use thumbnail for catalog lists."
+            "description": "Omit for the original. Use thumbnail for compact rows or card for larger covers."
           }
         ],
         "responses": {
@@ -24062,7 +24996,7 @@
           "scan"
         ],
         "summary": "importRemoteWork",
-        "description": "Server administrators and Android local library owners can import file references without downloading media or starting playback. The server verifies the revision again in the write transaction. Local files are retained. For builtin-dlsite a current Play session and explicit selection are required, and earlier selections are always retained. For other sources, omit the body to refresh the whole work or submit selected files to replace the online selection by default. If interrupted, check the work again before retrying. Built-in sources may start a separate metadata and cover task when enabled. Its failure does not undo the import.",
+        "description": "Server administrators and Android local library owners can import file references without downloading media or starting playback. The server verifies the revision again in the write transaction. Local files are retained. For builtin-dlsite a current Play session and explicit selection are required, and earlier selections are always retained. For other sources, omit the body to refresh the whole work or submit selected files to replace the online selection by default. If interrupted, check the work again before retrying. Built-in sources may start a separate metadata and cover task when enabled. Its failure does not undo the import. For builtin-asmrmoon, use POST /sites/asmrmoon/browse and POST /sites/asmrmoon/import.",
         "parameters": [
           {
             "name": "source",
@@ -24256,7 +25190,7 @@
           "scan"
         ],
         "summary": "Read selectable real file tree and latest save task",
-        "description": "Work scope includes all server-owned file resources and formats, excluding child works. Node scope includes the complete actual indexed subtree or one file. Local availability is independent of task history; version_status is same, different or unknown.",
+        "description": "Work scope includes all server-owned file resources and formats, excluding child works. Node scope includes the complete actual indexed subtree or one file. Local availability is independent of task history; version_status is same, different or unknown. ASMRMoon saves require public file access. Restricted items and M3U8 playlists cannot be saved.",
         "parameters": [
           {
             "name": "node",
@@ -24298,7 +25232,7 @@
           "scan"
         ],
         "summary": "startRemoteDownload",
-        "description": "Administrator only. Explicit file selection, preserving src-<source_id>/<full source-relative path>. Existing paths require overwrite or skip, including identical content. Missing conflict_policy returns 409 download_conflicts with error.details.conflicts [{node_id,relative_path}]. Replacement stages complete bytes before replacing the target. Failed files do not stop other files; task deletion never deletes bytes.",
+        "description": "Administrator only. Explicit file selection, preserving src-<source_id>/<full source-relative path>. Existing paths require overwrite or skip, including identical content. Missing conflict_policy returns 409 download_conflicts with error.details.conflicts [{node_id,relative_path}]. Replacement stages complete bytes before replacing the target. Failed files do not stop other files; task deletion never deletes bytes. ASMRMoon saves require public file access. Restricted items and M3U8 playlists cannot be saved.",
         "parameters": [
           {
             "name": "node",
@@ -24758,7 +25692,8 @@
               "enum": [
                 "circle",
                 "voice_actor",
-                "illustrator"
+                "illustrator",
+                "scenario"
               ]
             },
             "required": true
@@ -24801,6 +25736,15 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "maker_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^RG[0-9]{5,8}$"
             }
           }
         ],
@@ -26011,7 +26955,7 @@
           "scan"
         ],
         "summary": "Read selectable real file tree and latest save task",
-        "description": "Work scope includes all server-owned file resources and formats, excluding child works. Node scope includes the complete actual indexed subtree or one file. Local availability is independent of task history; version_status is same, different or unknown.",
+        "description": "Work scope includes all server-owned file resources and formats, excluding child works. Node scope includes the complete actual indexed subtree or one file. Local availability is independent of task history; version_status is same, different or unknown. ASMRMoon saves require public file access. Restricted items and M3U8 playlists cannot be saved.",
         "parameters": [
           {
             "name": "work",
@@ -26053,7 +26997,7 @@
           "scan"
         ],
         "summary": "Save explicitly selected work files to the source server download folder",
-        "description": "Administrator only. Explicit file selection, preserving src-<source_id>/<full source-relative path>. Existing paths require overwrite or skip, including identical content. Missing conflict_policy returns 409 download_conflicts with error.details.conflicts [{node_id,relative_path}]. Replacement stages complete bytes before replacing the target. Failed files do not stop other files; task deletion never deletes bytes.",
+        "description": "Administrator only. Explicit file selection, preserving src-<source_id>/<full source-relative path>. Existing paths require overwrite or skip, including identical content. Missing conflict_policy returns 409 download_conflicts with error.details.conflicts [{node_id,relative_path}]. Replacement stages complete bytes before replacing the target. Failed files do not stop other files; task deletion never deletes bytes. ASMRMoon saves require public file access. Restricted items and M3U8 playlists cannot be saved.",
         "parameters": [
           {
             "name": "work",
@@ -26140,7 +27084,7 @@
           "catalog"
         ],
         "summary": "Search published voice actor profiles",
-        "description": "Requires a Core session; anonymous CDN reads occur only on the server and never forward credentials. Members and enabled guests may read. No source lookup, work import or metadata rewrite is triggered. JSON responses use Cache-Control: no-store. Searches NFKC/casefold normalized names, aliases, traits and tags locally before pagination. exact=true matches names only and may return multiple people. Uses the versioned public catalog with a five-minute refresh interval; refresh=true bypasses it. A failed refresh retains verified cache and marks source.stale/error; without a valid cache returns 502/503.",
+        "description": "Legacy capability catalog.online only. Current clients use catalog.station and /catalog/station. Unavailable when the new catalog is installed.",
         "parameters": [
           {
             "name": "q",
@@ -26239,7 +27183,8 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/voice-actors/{actor}": {
@@ -26249,7 +27194,7 @@
           "catalog"
         ],
         "summary": "Read voice actor profile and all published languages",
-        "description": "Requires a Core session; anonymous CDN reads occur only on the server and never forward credentials. Members and enabled guests may read. No source lookup, work import or metadata rewrite is triggered. JSON responses use Cache-Control: no-store. Preserves original multilingual texts and sorted RJ codes. cover_url is a Core-authenticated image path or empty. Public cover inside actor remains a relative catalog object reference. Does not bind same-name local entities automatically.",
+        "description": "Legacy capability catalog.online only. Current clients use catalog.station and /catalog/station. Unavailable when the new catalog is installed.",
         "parameters": [
           {
             "name": "actor",
@@ -26305,7 +27250,8 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/voice-actors/{actor}/works": {
@@ -26315,7 +27261,7 @@
           "catalog"
         ],
         "summary": "Resolve a page of discovered RJ codes against the library",
-        "description": "Requires a Core session; anonymous CDN reads occur only on the server and never forward credentials. Members and enabled guests may read. No source lookup, work import or metadata rewrite is triggered. JSON responses use Cache-Control: no-store. Paginates published RJ codes first, then resolves exact normalized identifiers in one library snapshot. Same-code copies remain separate; inactive/excluded works are omitted. Media with local files present sorts before other copies. Multiple matches return select_work; one returns local_work; no match returns remote_search for the built-in source. Does not probe ASMR.one availability. Local references refresh on each request independently of catalog caching.",
+        "description": "Legacy capability catalog.online only. Current clients use catalog.station and /catalog/station. Unavailable when the new catalog is installed.",
         "parameters": [
           {
             "name": "actor",
@@ -26400,7 +27346,8 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/voice-actors/{actor}/works/{code}/target": {
@@ -26410,7 +27357,7 @@
           "catalog"
         ],
         "summary": "Resolve one actor work destination",
-        "description": "Requires a Core session; anonymous CDN reads occur only on the server and never forward credentials. Members and enabled guests may read. No source lookup, work import or metadata rewrite is triggered. JSON responses use Cache-Control: no-store. Code must be in the published actor profile; otherwise 404. Applies the same local-first selection as the paged works response. remote_search.path is a Core search endpoint, not a direct website redirect. Existing remote source and administrator-only import permissions remain enforced.",
+        "description": "Legacy capability catalog.online only. Current clients use catalog.station and /catalog/station. Unavailable when the new catalog is installed.",
         "parameters": [
           {
             "name": "actor",
@@ -26474,7 +27421,8 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/voice-actors/{actor}/cover": {
@@ -26484,7 +27432,7 @@
           "catalog"
         ],
         "summary": "Read a verified voice actor cover",
-        "description": "Requires authentication. Reads only the published actor cover, checks its SHA-256 and PNG/JPEG/GIF content type; missing cover returns 404. Supports the standard Core thumbnail size. Original image Cache-Control private,max-age=300; thumbnails use private,no-cache. ETag supports conditional reads. Does not accept arbitrary image URLs.",
+        "description": "Legacy capability catalog.online only. Current clients use catalog.station and /catalog/station. Unavailable when the new catalog is installed.",
         "parameters": [
           {
             "name": "actor",
@@ -26555,7 +27503,8 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/sources/test-connection": {
@@ -27770,7 +28719,7 @@
     "/ai-gateway/local-models/devices": {
       "get": {
         "operationId": "embeddedDetectLocalHardware",
-        "summary": "Read available system memory and detect NVIDIA GPUs on Windows x64",
+        "summary": "Check system memory, Vulkan graphics adapters and optional NVIDIA CUDA support",
         "tags": [
           "Text AI"
         ],
@@ -30720,6 +31669,7 @@
                     "type": "string",
                     "enum": [
                       "cpu",
+                      "vulkan",
                       "nvidia"
                     ],
                     "description": "Omitted retains the legacy all-local control."
@@ -32120,6 +33070,16 @@
             }
           },
           {
+            "name": "directories_only",
+            "in": "query",
+            "description": "Count and list only directories before pagination.",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -32465,6 +33425,65 @@
             }
           }
         ]
+      }
+    },
+    "/uploads/move": {
+      "post": {
+        "operationId": "moveWithinUploads",
+        "tags": [
+          "uploads"
+        ],
+        "summary": "Move files and directories within the upload area",
+        "description": "Server administrators only. Use an existing upload directory, or an empty destination for the root. Rejects conflicts before moving. Check failures for partial results. Does not import, scan or return scan fields. See uploads.md.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadMoveResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadMoveInput"
+              }
+            }
+          }
+        }
       }
     },
     "/uploads/import": {
@@ -32857,11 +33876,12 @@
               "enum": [
                 "all",
                 "media",
-                "unarchived"
+                "unarchived",
+                "asmr"
               ],
               "default": "all"
             },
-            "description": "File subset: all, media or unarchived. Does not expand any work or directory."
+            "description": "File subset: all, media or unarchived. Does not expand any work or directory. asmr returns present playable tracks from organized unnumbered roots."
           },
           {
             "name": "q",
@@ -33109,6 +34129,42 @@
               "format": "date"
             },
             "description": "Inclusive owning-work release date, at least released_from."
+          },
+          {
+            "name": "author",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact ASMR author or recognized alias. Requires view=asmr."
+          },
+          {
+            "name": "topic",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "One exact topic, collection, section, date or album. Requires view=asmr."
+          },
+          {
+            "name": "group_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ASMR group directory ID. Requires view=asmr."
+          },
+          {
+            "name": "content_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Up to 24 comma-separated labels. The same track must have all labels. Requires view=asmr."
+            }
           }
         ]
       }
@@ -33386,6 +34442,65 @@
         ]
       }
     },
+    "/task-history/attention": {
+      "post": {
+        "operationId": "taskHistoryAttention",
+        "tags": [
+          "Task history"
+        ],
+        "summary": "Check or change attention for ended tasks",
+        "description": "Administrators only, including on-device owners. Use check first. Ignore and restore require the revision returned for each eligible task. Omit ineligible records from check results. No operation retries or deletes a task. See task-history.md.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskAttentionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Current attention states",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskAttentionResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/task-history/cleanup": {
       "get": {
         "operationId": "previewTaskHistoryCleanup",
@@ -33441,7 +34556,7 @@
           "Task history"
         ],
         "summary": "cleanupTaskHistory",
-        "description": "Administrator only. Take a fresh complete snapshot and delete eligible ended records using each task domain's state and worker checks. Preserve media, downloads, saved metadata, published subtitles and transcript drafts. Pending-review and segmented tasks are skipped, never implicitly discarded. Subtitle jobs are restricted to the authenticated owner. Report actual deleted, skipped and failed counts; independent failures do not undo successful history deletion. The preview count may change before execution.",
+        "description": "Administrator only. Take a fresh complete snapshot and delete eligible ended records using each task domain's state and worker checks. Preserve media, downloads, saved metadata, published subtitles and transcript drafts. Pending-review and segmented tasks are skipped, never implicitly discarded. Subtitle jobs are restricted to the authenticated owner. Report actual deleted, skipped and failed counts; independent failures do not undo successful history deletion. The preview count may change before execution. With agent.subtitle_generation_cleanup, cleanup also removes linked subtitle recognition data and temporary audio. An unconfirmed cleanup increments failed and keeps a non-resumable task for retry.",
         "parameters": [],
         "responses": {
           "200": {
@@ -35768,7 +36883,7 @@
           "catalog"
         ],
         "summary": "Browse published actors",
-        "description": "Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "description": "Legacy capability catalog.online only. Current clients use catalog.station and /catalog/station. Unavailable when the new catalog is installed.",
         "parameters": [
           {
             "name": "locale",
@@ -35876,7 +36991,8 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/catalog/actors/{id}": {
@@ -35886,7 +37002,7 @@
           "catalog"
         ],
         "summary": "Read published actor details",
-        "description": "Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "description": "Legacy capability catalog.online only. Current clients use catalog.station and /catalog/station. Unavailable when the new catalog is installed.",
         "parameters": [
           {
             "name": "id",
@@ -35956,7 +37072,8 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/catalog/actors/{id}/works": {
@@ -35966,7 +37083,7 @@
           "catalog"
         ],
         "summary": "List published actors works",
-        "description": "Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "description": "Legacy capability catalog.online only. Current clients use catalog.station and /catalog/station. Unavailable when the new catalog is installed.",
         "parameters": [
           {
             "name": "id",
@@ -36082,7 +37199,8 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/catalog/illustrators": {
@@ -36092,7 +37210,7 @@
           "catalog"
         ],
         "summary": "Browse published illustrators",
-        "description": "Check catalog.illustrators in /info capabilities. Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "description": "Legacy capability catalog.online only. Current clients use catalog.station and /catalog/station. Unavailable when the new catalog is installed.",
         "parameters": [
           {
             "name": "locale",
@@ -36200,7 +37318,8 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/catalog/illustrators/{id}": {
@@ -36210,7 +37329,7 @@
           "catalog"
         ],
         "summary": "Read published illustrator details",
-        "description": "Check catalog.illustrators in /info capabilities. Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "description": "Legacy capability catalog.online only. Current clients use catalog.station and /catalog/station. Unavailable when the new catalog is installed.",
         "parameters": [
           {
             "name": "id",
@@ -36280,7 +37399,8 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/catalog/illustrators/{id}/works": {
@@ -36290,7 +37410,7 @@
           "catalog"
         ],
         "summary": "List works credited to a published illustrator",
-        "description": "Check catalog.illustrators in /info capabilities. Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "description": "Legacy capability catalog.online only. Current clients use catalog.station and /catalog/station. Unavailable when the new catalog is installed.",
         "parameters": [
           {
             "name": "id",
@@ -36406,7 +37526,8 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/catalog/works": {
@@ -36416,7 +37537,7 @@
           "catalog"
         ],
         "summary": "Browse published works",
-        "description": "Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "description": "Legacy capability catalog.online only. Current clients use catalog.station and /catalog/station. Unavailable when the new catalog is installed.",
         "parameters": [
           {
             "name": "locale",
@@ -36524,7 +37645,8 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/catalog/works/{id}": {
@@ -36534,7 +37656,7 @@
           "catalog"
         ],
         "summary": "Read published work details",
-        "description": "Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "description": "Legacy capability catalog.online only. Current clients use catalog.station and /catalog/station. Unavailable when the new catalog is installed.",
         "parameters": [
           {
             "name": "id",
@@ -36604,7 +37726,8 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/catalog/works/{id}/target": {
@@ -36614,7 +37737,7 @@
           "catalog"
         ],
         "summary": "Resolve local destination for a catalog work",
-        "description": "Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "description": "Legacy capability catalog.online only. Current clients use catalog.station and /catalog/station. Unavailable when the new catalog is installed.",
         "parameters": [
           {
             "name": "id",
@@ -36692,7 +37815,8 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/catalog/circles": {
@@ -36702,7 +37826,7 @@
           "catalog"
         ],
         "summary": "Browse published circles",
-        "description": "Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "description": "Legacy capability catalog.online only. Current clients use catalog.station and /catalog/station. Unavailable when the new catalog is installed.",
         "parameters": [
           {
             "name": "locale",
@@ -36810,7 +37934,8 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/catalog/circles/{id}": {
@@ -36820,7 +37945,7 @@
           "catalog"
         ],
         "summary": "Read published circle details",
-        "description": "Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "description": "Legacy capability catalog.online only. Current clients use catalog.station and /catalog/station. Unavailable when the new catalog is installed.",
         "parameters": [
           {
             "name": "id",
@@ -36890,7 +38015,8 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/catalog/circles/{id}/works": {
@@ -36900,7 +38026,7 @@
           "catalog"
         ],
         "summary": "List published circles works",
-        "description": "Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "description": "Legacy capability catalog.online only. Current clients use catalog.station and /catalog/station. Unavailable when the new catalog is installed.",
         "parameters": [
           {
             "name": "id",
@@ -37016,7 +38142,8 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/catalog/tags": {
@@ -37026,7 +38153,7 @@
           "catalog"
         ],
         "summary": "Browse published tags",
-        "description": "Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "description": "Legacy capability catalog.online only. Current clients use catalog.station and /catalog/station. Unavailable when the new catalog is installed.",
         "parameters": [
           {
             "name": "locale",
@@ -37134,7 +38261,8 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/catalog/tags/{id}": {
@@ -37144,7 +38272,7 @@
           "catalog"
         ],
         "summary": "Read published tag details",
-        "description": "Requires a signed-in Core user or enabled guest. Searches run locally. Missing or outdated translations fall back to each original field. A failed refresh may return cached results with source.stale. See online-catalog.md.",
+        "description": "Legacy capability catalog.online only. Current clients use catalog.station and /catalog/station. Unavailable when the new catalog is installed.",
         "parameters": [
           {
             "name": "id",
@@ -37214,7 +38342,8 @@
           "503": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/agent/jobs/{job}/undo": {
@@ -37316,6 +38445,977 @@
           }
         ],
         "description": "Administrator and existing task ownership checks apply. Reverts only new translations still owned by this finished job. Later user edits are preserved. Requires retained, non-reverted auto_apply results. Returns 409 if unavailable. No inference."
+      }
+    },
+    "/subtitle-generation/jobs/{job}/translations": {
+      "post": {
+        "operationId": "translateSubtitleGenerationDrafts",
+        "tags": [
+          "transcription"
+        ],
+        "summary": "Submit translations for selected drafts",
+        "description": "Administrator with AI access and agent.subtitle_generation_batch. The caller must own the job. Validate all IDs before submission. No pagination. A valid selection returns one result per draft in order. Reuse the request key for the same draft revision, model and target to recover a lost response. Open the proposal to review, cancel or resume. No automatic adoption or publication.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Check every result, including when no draft was accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "draft_id"
+                        ],
+                        "properties": {
+                          "draft_id": {
+                            "type": "string"
+                          },
+                          "proposal_id": {
+                            "type": "string",
+                            "description": "Accepted or previously created proposal."
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "queued",
+                              "running",
+                              "ready",
+                              "partial",
+                              "failed",
+                              "interrupted",
+                              "canceled",
+                              "applied"
+                            ]
+                          },
+                          "error_code": {
+                            "type": "string",
+                            "description": "Present only for a draft that was not accepted. See text-ai.md."
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "items": [
+                    {
+                      "draft_id": "d1",
+                      "proposal_id": "p1",
+                      "state": "queued"
+                    },
+                    {
+                      "draft_id": "d2",
+                      "error_code": "stale_revision"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "items",
+                  "target_language",
+                  "model",
+                  "settings_revision",
+                  "request_key"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 200,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "draft_id",
+                        "revision"
+                      ],
+                      "properties": {
+                        "draft_id": {
+                          "type": "string"
+                        },
+                        "revision": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "description": "Distinct retained drafts of this job."
+                  },
+                  "target_language": {
+                    "type": "string",
+                    "enum": [
+                      "ja",
+                      "en",
+                      "zh-Hans",
+                      "zh-Hant"
+                    ]
+                  },
+                  "model": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "settings_revision": {
+                    "type": "string",
+                    "description": "Revision confirmed in GET /agent/settings."
+                  },
+                  "request_key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                }
+              },
+              "example": {
+                "items": [
+                  {
+                    "draft_id": "d1",
+                    "revision": "3"
+                  },
+                  {
+                    "draft_id": "d2",
+                    "revision": "2"
+                  }
+                ],
+                "model": "selected-model",
+                "target_language": "zh-Hans",
+                "settings_revision": "7",
+                "request_key": "drafts-1"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/subtitle-generation/live": {
+      "get": {
+        "operationId": "getLiveCaptionOptions",
+        "tags": [
+          "transcription"
+        ],
+        "summary": "getLiveCaptionOptions",
+        "description": "Administrator or member with active AI authorization. List direct Chinese and Japanese ASR profiles on the active gateway. Returns display names without provider settings.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveCaptionOptions"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "requestLiveCaption",
+        "tags": [
+          "transcription"
+        ],
+        "summary": "requestLiveCaption",
+        "description": "Administrator or member with active AI authorization. Request one interval or poll the identical request after pending. A newer sequence supersedes the previous position. On skip play normally. Stop releases pending work. Unprocessed intervals remain gaps.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveCaptionReply"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveCaptionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/nodes/{node}/picture": {
+      "get": {
+        "operationId": "getMediaPicture",
+        "tags": [
+          "presentation"
+        ],
+        "summary": "Get the current image for a playable file.",
+        "description": "Returns a dedicated local image, cached embedded art or video still, folder cover or work cover. No video extraction during browsing. Missing artwork returns 404.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestID"
+              }
+            },
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Opaque identity, retained as text."
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "small requests a 128 px preview and thumbnail a 512 px preview.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "small",
+                "thumbnail"
+              ]
+            }
+          }
+        ]
+      },
+      "head": {
+        "operationId": "headMediaPicture",
+        "tags": [
+          "presentation"
+        ],
+        "summary": "Get the current image for a playable file.",
+        "description": "Returns a dedicated local image, cached embedded art or video still, folder cover or work cover. No video extraction during browsing. Missing artwork returns 404.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestID"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "node",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Opaque identity, retained as text."
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "small requests a 128 px preview and thumbnail a 512 px preview.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "small",
+                "thumbnail"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/catalog/station": {
+      "get": {
+        "operationId": "stationBrowse",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Search a category or view one record",
+        "description": "Requires an authorized product and a signed-in non-guest account or device owner. See online-catalog.md for privacy, cache and follow behavior.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "home",
+                "actor",
+                "work",
+                "circle",
+                "illustrator",
+                "scenario",
+                "tag",
+                "author"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "media",
+            "description": "Media label or group: audio, video, voice_comic, game, other or unknown.",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "creator",
+            "description": "Up to eight comma-separated kind/id credits. Works must match all credits.",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "voice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reference",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "exclude",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minimum",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "score",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "votes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "owned",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "hide_owned",
+            "in": "query",
+            "description": "Hide works already in this library. Mutually exclusive with owned=true.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "resolve",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "cache",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "personal",
+            "description": "Suggest unowned works from this account’s collections, ratings and listening, with one choice per edition family.",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 24,
+              "minimum": 1,
+              "maximum": 48
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StationPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/catalog/station/image": {
+      "get": {
+        "operationId": "stationImage",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Read a work cover or author image",
+        "description": "Requires an authorized product and a signed-in non-guest account or device owner. Opening a catalog work requests its cover. Opening an ASMR author profile with avatar=true requests its profile image. Lists do not prefetch images. On a cache miss, DLsite sees the work code and outbound IP for a cover, or Cloudflare sees the requested author image, outbound IP and time. See online-catalog.md.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "work",
+                "author"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/account/catalog": {
+      "get": {
+        "operationId": "stationActivity",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "List personal follows and recent releases",
+        "description": "Requires an authorized product and a signed-in non-guest account or device owner. See online-catalog.md for privacy, cache and follow behavior.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StationActivity"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "stationChange",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Update personal follows, check releases or mark items read",
+        "description": "Requires an authorized product and a signed-in non-guest account or device owner. See online-catalog.md for privacy, cache and follow behavior.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StationActivity"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "follow",
+                      "unfollow",
+                      "direct",
+                      "check",
+                      "read",
+                      "read_all"
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "actor",
+                      "circle"
+                    ]
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "direct": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "action"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -39038,13 +41138,14 @@
               "",
               "one",
               "number178",
-              "dlsite_play"
+              "dlsite_play",
+              "asmrmoon"
             ],
-            "description": "Remote catalog contract. dlsite_play is reserved for builtin-dlsite. Empty for local roots."
+            "description": "Remote catalog type. dlsite_play is reserved for builtin-dlsite and asmrmoon for builtin-asmrmoon. Local sources return an empty string."
           },
           "builtin": {
             "type": "boolean",
-            "description": "Permanent ASMR.one or DLsite source. Its name, proxy and download folder remain editable."
+            "description": "Permanent ASMR.one, DLsite or ASMRMoon source. Administrators can change its name, proxy and download folder."
           },
           "asmr_one_search": {
             "type": "boolean",
@@ -39325,6 +41426,9 @@
           "remote_available": {
             "type": "boolean",
             "description": "Whether the current visible node is also available from the remote source. False for local-only files and local sources."
+          },
+          "asmr": {
+            "$ref": "#/components/schemas/AsmrInfo"
           }
         },
         "required": [
@@ -39436,6 +41540,9 @@
                 "type": "string",
                 "enum": [
                   "scan_failed",
+                  "folder_permission",
+                  "folder_read",
+                  "scan_save_failed",
                   "interrupted"
                 ]
               },
@@ -39545,6 +41652,9 @@
                 "type": "string",
                 "enum": [
                   "scan_failed",
+                  "folder_permission",
+                  "folder_read",
+                  "scan_save_failed",
                   "interrupted"
                 ]
               },
@@ -39676,6 +41786,148 @@
         ],
         "additionalProperties": false
       },
+      "AttentionState": {
+        "type": "string",
+        "enum": [
+          "open",
+          "ignored",
+          "recovered"
+        ]
+      },
+      "LogAttentionInput": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            },
+            "minItems": 1,
+            "maxItems": 5000,
+            "uniqueItems": true
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "ignore",
+              "restore"
+            ]
+          }
+        },
+        "required": [
+          "ids",
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "TaskAttentionInput": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "check",
+              "ignore",
+              "restore"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "library-jobs",
+                    "scan-jobs",
+                    "organize-jobs",
+                    "media-probe-jobs",
+                    "metadata-scrape-jobs",
+                    "remote-download-jobs",
+                    "agent/jobs",
+                    "agent/node-name-jobs",
+                    "subtitle-generation/jobs"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "revision": {
+                  "type": "string",
+                  "description": "Opaque completed run identifier, required for ignore and restore."
+                }
+              },
+              "required": [
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 5000,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "action",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "TaskAttentionResult": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "library-jobs",
+                    "scan-jobs",
+                    "organize-jobs",
+                    "media-probe-jobs",
+                    "metadata-scrape-jobs",
+                    "remote-download-jobs",
+                    "agent/jobs",
+                    "agent/node-name-jobs",
+                    "subtitle-generation/jobs"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "revision": {
+                  "type": "string",
+                  "description": "Opaque completed run identifier, required for ignore and restore."
+                },
+                "attention_state": {
+                  "$ref": "#/components/schemas/AttentionState"
+                }
+              },
+              "required": [
+                "kind",
+                "id",
+                "revision",
+                "attention_state"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      },
       "LogEntry": {
         "type": "object",
         "properties": {
@@ -39687,6 +41939,9 @@
           "time": {
             "type": "string",
             "format": "date-time"
+          },
+          "attention_state": {
+            "$ref": "#/components/schemas/AttentionState"
           },
           "level": {
             "type": "string",
@@ -39749,6 +42004,7 @@
               "code": {
                 "type": "string",
                 "enum": [
+                  "attention_unavailable",
                   "invalid_argument",
                   "unsupported_media_type",
                   "request_too_large",
@@ -39768,12 +42024,28 @@
                   "client_limit_reached",
                   "session_limit_reached",
                   "directory_too_large",
-                  "preferences_format_mismatch",
                   "builtin_source",
                   "voice_catalog_unavailable",
                   "voice_catalog_invalid",
                   "voice_catalog_unsupported",
-                  "voice_cache_unavailable"
+                  "voice_cache_unavailable",
+                  "forbidden",
+                  "site_insecure",
+                  "site_invalid",
+                  "site_expired",
+                  "site_login_failed",
+                  "site_login_extra_verification",
+                  "site_access_verification_required",
+                  "site_rejected",
+                  "site_membership_required",
+                  "site_limited",
+                  "site_unsupported",
+                  "site_unavailable",
+                  "site_proxy_unavailable",
+                  "site_login_proxy_unavailable",
+                  "remote_source_unavailable",
+                  "moon_select_files",
+                  "moon_too_large"
                 ]
               },
               "message": {
@@ -39785,7 +42057,14 @@
               "details": {
                 "type": "object",
                 "additionalProperties": true,
-                "description": "Optional operation details, such as conflicts with node_id and relative_path for download_conflicts. No credentials."
+                "description": "Optional operation details, such as conflicts with node_id and relative_path for download_conflicts. No credentials.",
+                "properties": {
+                  "required_tier": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Minimum membership tier explicitly required by ASMRMoon. Only present for site_membership_required. The current account tier is unknown."
+                  }
+                }
               }
             },
             "required": [
@@ -39900,6 +42179,24 @@
             "items": {
               "type": "string"
             }
+          },
+          "playback_generation": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "example": "7f017ae5022a4535a253108f890fae56",
+            "description": "Include this opaque value alongside the server and account ID in the local queue and playback preference keys. It changes on database reset. Omitted for guests and libraries that have never been reset."
+          },
+          "startup_warnings": {
+            "type": "array",
+            "description": "Nonfatal startup notices for administrators and the device library owner only. Omitted when empty. Retry the affected task or reopen after correcting the reported problem.",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "task_paused",
+              "settings_defaults"
+            ]
           },
           "build_number": {
             "type": "integer",
@@ -40166,6 +42463,12 @@
             "format": "int64",
             "minimum": 0,
             "description": "Number in the complete matching result before pagination."
+          },
+          "topic_counts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AsmrTopicCount"
+            }
           }
         },
         "required": [
@@ -40357,6 +42660,24 @@
                 }
               },
               "ignore": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OrganizeRule"
+                }
+              },
+              "name_role": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OrganizeRule"
+                }
+              },
+              "name_value": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OrganizeRule"
+                }
+              },
+              "content_tags": {
                 "type": "array",
                 "items": {
                   "$ref": "#/components/schemas/OrganizeRule"
@@ -42003,6 +44324,11 @@
             "type": "boolean",
             "default": false,
             "description": "Independent automatic scanning switch. Watch and intervals specify triggers only."
+          },
+          "video_pictures": {
+            "type": "boolean",
+            "description": "Allow still extraction for local videos without a dedicated cover. Existing images and embedded pictures remain usable. One-shot requests inherit the source setting when omitted.",
+            "default": true
           }
         },
         "required": [
@@ -42272,6 +44598,20 @@
               "ai:true",
               "ai:false"
             ]
+          },
+          "name_role": {
+            "type": "string",
+            "maxLength": 519,
+            "pattern": "^(auto|manual|ai):(infer|author|compilation|work|section|tag|date|wrapper)$"
+          },
+          "name_value": {
+            "type": "string",
+            "maxLength": 519,
+            "pattern": "^(auto|manual|ai):[^\\r\\n\\u0000]+$"
+          },
+          "content_tags": {
+            "type": "string",
+            "maxLength": 519
           }
         },
         "required": [
@@ -42283,7 +44623,10 @@
           "effect",
           "transparent",
           "collection",
-          "ignore"
+          "ignore",
+          "name_role",
+          "name_value",
+          "content_tags"
         ],
         "description": "Stored local hints, not inherited playback values. auto fields can change; manual/ai protect only that field. none explicitly suppresses a hint; boundary infer requests structural inference."
       },
@@ -42444,6 +44787,24 @@
                   "ai:false",
                   null
                 ],
+                "nullable": true
+              },
+              "name_role": {
+                "type": "string",
+                "maxLength": 519,
+                "pattern": "^(manual|ai):(infer|author|compilation|work|section|tag|date|wrapper)$",
+                "nullable": true
+              },
+              "name_value": {
+                "type": "string",
+                "maxLength": 519,
+                "pattern": "^(manual|ai):[^\\r\\n\\u0000]+$",
+                "nullable": true
+              },
+              "content_tags": {
+                "type": "string",
+                "maxLength": 519,
+                "pattern": "^(manual|ai):[^\\r\\n\\u0000]+$",
                 "nullable": true
               }
             }
@@ -42858,6 +45219,10 @@
           "work_id": {
             "type": "string",
             "description": "Select current included audio/video files of this work within source_id; exclusive with node_ids and scope_node_id."
+          },
+          "video_pictures": {
+            "type": "boolean",
+            "description": "Allow still extraction for local videos without a dedicated cover. Existing images and embedded pictures remain usable. One-shot requests inherit the source setting when omitted."
           }
         },
         "required": [
@@ -42950,6 +45315,10 @@
             "format": "int64",
             "minimum": 0,
             "description": "Files deferred until their observed write snapshot is stable; not extraction failures."
+          },
+          "video_pictures": {
+            "type": "boolean",
+            "description": "Allow still extraction for local videos without a dedicated cover. Existing images and embedded pictures remain usable. One-shot requests inherit the source setting when omitted."
           }
         },
         "required": [
@@ -42969,7 +45338,8 @@
           "started_at",
           "finished_at",
           "work_id",
-          "deferred"
+          "deferred",
+          "video_pictures"
         ],
         "additionalProperties": false
       },
@@ -43330,7 +45700,7 @@
             },
             "minItems": 1,
             "maxItems": 5000,
-            "description": "Ordered opaque playable resource IDs. Duplicate occurrences are retained. A virtual resource may be unavailable to this account."
+            "description": "Nonblank resource IDs, at most 128 bytes each. Playback resolution preserves order and duplicates. A single ID must be available. For multiple IDs, unavailable items retain their positions with available=false. Explicit playlist additions must all be available."
           },
           "work_id": {
             "type": "string"
@@ -45424,6 +47794,10 @@
             "type": "boolean",
             "default": false,
             "description": "Explicit compatible-source local refresh; normally use POST /sources/{source}/local-refresh."
+          },
+          "video_pictures": {
+            "type": "boolean",
+            "description": "Allow still extraction for local videos without a dedicated cover. Existing images and embedded pictures remain usable. One-shot requests inherit the source setting when omitted."
           }
         },
         "required": [
@@ -45600,6 +47974,11 @@
       "BrowsePreferences": {
         "type": "object",
         "properties": {
+          "needs_resave": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Only true when an incompatible saved preference is temporarily replaced with defaults for display. Remove this flag from PUT requests."
+          },
           "smart_path": {
             "type": "boolean"
           },
@@ -45631,6 +48010,17 @@
           },
           "work_grid": {
             "type": "boolean"
+          },
+          "asmr_view": {
+            "type": "string",
+            "description": "ASMR.one results, favourites and playlists share this setting, independent of work_grid. Omitted or empty means grid.",
+            "enum": [
+              "",
+              "grid",
+              "large",
+              "list"
+            ],
+            "default": "grid"
           },
           "work_sort": {
             "type": "string",
@@ -46141,6 +48531,12 @@
             "type": "integer",
             "minimum": 0,
             "description": "Count in the complete filtered result before paging."
+          },
+          "topic_counts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AsmrTopicCount"
+            }
           }
         },
         "required": [
@@ -47716,6 +50112,11 @@
           "auto_probe": {
             "type": "boolean",
             "default": false
+          },
+          "video_pictures": {
+            "type": "boolean",
+            "description": "Allow still extraction for local videos without a dedicated cover. Existing images and embedded pictures remain usable. One-shot requests inherit the source setting when omitted.",
+            "default": true
           }
         }
       },
@@ -47807,7 +50208,7 @@
           },
           "view": {
             "type": "string",
-            "description": "media includes navigation directories and audio/video files. unarchived includes present unowned media, excluding ignored/excluded ancestors and disabled sources.",
+            "description": "media includes navigation directories and audio/video files. unarchived includes present unowned media, excluding ignored/excluded ancestors and disabled sources. asmr filters organized unnumbered tracks.",
             "minLength": 1
           },
           "q": {
@@ -47934,6 +50335,22 @@
             "type": "string",
             "description": "Inclusive owning-work release date, at least released_from.",
             "minLength": 1
+          },
+          "author": {
+            "type": "string",
+            "description": "Exact ASMR author or recognized alias. Requires view=asmr."
+          },
+          "topic": {
+            "type": "string",
+            "description": "One exact topic, collection, section, date or album. Requires view=asmr."
+          },
+          "group_id": {
+            "type": "string",
+            "description": "ASMR group directory ID. Requires view=asmr."
+          },
+          "content_tags": {
+            "type": "string",
+            "description": "Up to 24 comma-separated labels. The same track must have all labels. Requires view=asmr."
           }
         },
         "additionalProperties": false,
@@ -48087,7 +50504,7 @@
           },
           "view": {
             "type": "string",
-            "description": "media includes navigation directories and audio/video files. unarchived includes present unowned media, excluding ignored/excluded ancestors and disabled sources.",
+            "description": "media includes navigation directories and audio/video files. unarchived includes present unowned media, excluding ignored/excluded ancestors and disabled sources. asmr filters organized unnumbered tracks.",
             "minLength": 1
           },
           "q": {
@@ -48214,6 +50631,22 @@
             "type": "string",
             "description": "Inclusive owning-work release date, at least released_from.",
             "minLength": 1
+          },
+          "author": {
+            "type": "string",
+            "description": "Exact ASMR author or recognized alias. Requires view=asmr."
+          },
+          "topic": {
+            "type": "string",
+            "description": "One exact topic, collection, section, date or album. Requires view=asmr."
+          },
+          "group_id": {
+            "type": "string",
+            "description": "ASMR group directory ID. Requires view=asmr."
+          },
+          "content_tags": {
+            "type": "string",
+            "description": "Up to 24 comma-separated labels. The same track must have all labels. Requires view=asmr."
           }
         },
         "additionalProperties": false,
@@ -48255,6 +50688,9 @@
               "smart_routing": {
                 "type": "boolean",
                 "description": "Available with an active license for the current server or Android local library."
+              },
+              "catalog_access": {
+                "type": "boolean"
               }
             },
             "additionalProperties": {
@@ -48495,6 +50931,13 @@
               "minimum": 0
             },
             "description": "On a work detail, local copy count by explicitly related product code in the selected metadata, including zero."
+          },
+          "asmr": {
+            "$ref": "#/components/schemas/AsmrSummary"
+          },
+          "local_source_id": {
+            "type": "string",
+            "description": "Opaque source ID for works rooted in a local folder. Check sources.access separately to test current access."
           }
         },
         "required": [
@@ -49030,6 +51473,7 @@
             "$ref": "#/components/schemas/PackageMetadata"
           },
           "root_path": {
+            "description": "Full work folder for server administrators, source-relative folder for members and device libraries. Null for non-UTF-8 paths.",
             "type": "string",
             "nullable": true
           },
@@ -49038,6 +51482,10 @@
           },
           "playable": {
             "type": "boolean"
+          },
+          "local_source_id": {
+            "type": "string",
+            "description": "Opaque source ID for works rooted in a local folder. Check sources.access separately to test current access."
           }
         },
         "required": [
@@ -49332,16 +51780,31 @@
               "auto"
             ],
             "description": "Omit for file. Auto uses the media directory when writable and the application library when the directory cannot be written."
+          },
+          "import_content": {
+            "type": "string",
+            "description": "Preserve decoded subtitle content from POST /subtitle-import. Supply instead of an editor document and source reference. Confirm using the preview revision."
           }
         },
         "required": [
-          "document",
-          "source_track",
-          "source_revision",
           "language",
           "format"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "document",
+              "source_track",
+              "source_revision"
+            ]
+          },
+          {
+            "required": [
+              "import_content"
+            ]
+          }
+        ]
       },
       "SubtitleEditPreview": {
         "type": "object",
@@ -49461,7 +51924,7 @@
           },
           "online": {
             "type": "boolean",
-            "description": "True for an online ASR model. Before recognition or retry, inform the user that the selected audio will be sent to the named provider, including when using the built-in gateway."
+            "description": "Audio is processed by the configured online provider."
           },
           "provider": {
             "type": "string",
@@ -49533,6 +51996,16 @@
           },
           "translation_model": {
             "type": "string"
+          },
+          "asr_profiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ASRProfile"
+            }
+          },
+          "default_asr_profile": {
+            "type": "string",
+            "description": "Exact ASR profile key from the selected gateway, for example ja>zh:speech. Never substitute another profile."
           }
         }
       },
@@ -49632,6 +52105,13 @@
             "items": {
               "$ref": "#/components/schemas/SubtitleGenerationSource"
             }
+          },
+          "edited_drafts": {
+            "type": "array",
+            "description": "Latest edited full recognition draft for each known language from this account, for explicit review only.",
+            "items": {
+              "$ref": "#/components/schemas/SubtitleGenerationSource"
+            }
           }
         }
       },
@@ -49720,6 +52200,10 @@
                 "maximum": 86400
               }
             }
+          },
+          "asr_profile": {
+            "type": "string",
+            "description": "Exact ASR profile key from the selected gateway, for example ja>zh:speech. Never substitute another profile."
           }
         }
       },
@@ -49793,6 +52277,27 @@
           },
           "text_model": {
             "type": "string"
+          },
+          "draft_translation_state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "ready",
+              "partial",
+              "failed",
+              "interrupted"
+            ],
+            "description": "Overall draft activity in descending priority: running, queued, failed, interrupted, partial, ready. Does not change the generation state or cancellation target."
+          },
+          "asr_profile": {
+            "type": "string",
+            "description": "Exact ASR profile key from the selected gateway, for example ja>zh:speech. Never substitute another profile."
+          },
+          "cleanup_pending": {
+            "type": "boolean",
+            "default": false,
+            "description": "The task has stopped and cannot resume. Retry DELETE to complete cleanup."
           }
         }
       },
@@ -49856,7 +52361,9 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SubtitleGenerationSegment"
-            }
+            },
+            "description": "Job details include the selected recognition segments. Other files omit the text with an empty array or null. Lists do not expand segments.",
+            "nullable": true
           },
           "draft_deleted": {
             "type": "boolean",
@@ -49871,7 +52378,8 @@
               "saving",
               "saved",
               "existing",
-              "review"
+              "review",
+              "language_skipped"
             ]
           },
           "language": {
@@ -49888,6 +52396,23 @@
           },
           "existing_track": {
             "type": "string"
+          },
+          "draft_revision": {
+            "type": "string",
+            "description": "Current revision of a retained draft in a job list or detail response. Refresh the job before submitting if absent."
+          },
+          "draft_translation_state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "ready",
+              "partial",
+              "failed",
+              "interrupted",
+              "canceled"
+            ],
+            "description": "Latest translation for this revision of a completed draft, independent from recognition. Omitted after adoption or a draft edit."
           }
         }
       },
@@ -52469,6 +54994,18 @@
               },
               "default_vad_model": {
                 "type": "string"
+              },
+              "asr_profiles": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ASRProfile"
+                },
+                "nullable": true,
+                "description": "Null uses initial profiles of known models. An empty list disables all profiles."
+              },
+              "live": {
+                "type": "boolean",
+                "readOnly": true
               }
             }
           }
@@ -52491,6 +55028,7 @@
             "type": "string",
             "enum": [
               "cpu",
+              "vulkan",
               "nvidia"
             ]
           },
@@ -52499,16 +55037,10 @@
           },
           "model_id": {
             "type": "string",
-            "enum": [
-              "本地-hy-mt3-1.8b-q4",
-              "本地-hy-mt3-1.8b-q8",
-              "本地-hy-mt3-7b-q4",
-              "本地-hy-mt3-7b-q8"
-            ],
-            "description": "Optional installed model to test. If omitted, use the currently loaded installed model or the first installed model; it does not assume the first preset is installed."
+            "description": "Installed model ID. Use supported_devices from the model catalog. If omitted, the server selects the loaded or first installed text model."
           }
         },
-        "description": "NVIDIA inference is available on Windows x64. Provide the device identifier returned by the hardware check. For CPU, omit gpu."
+        "description": "For Vulkan and CUDA, pass the GPU identifier from the matching detected backend. Omit gpu for CPU. A model changes devices only after a successful inference test."
       },
       "AIGatewayInferenceIdle": {
         "type": "object",
@@ -52559,6 +55091,23 @@
                 },
                 "supported": {
                   "type": "boolean"
+                },
+                "backend": {
+                  "type": "string",
+                  "enum": [
+                    "vulkan",
+                    "nvidia"
+                  ],
+                  "description": "Omitted for legacy CUDA adapters."
+                },
+                "integrated": {
+                  "type": "boolean",
+                  "default": false
+                },
+                "index": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Current enumeration only. Select adapters by id."
                 }
               }
             }
@@ -52566,6 +55115,10 @@
           "available_mib": {
             "type": "integer",
             "minimum": 0
+          },
+          "vulkan_error": {
+            "type": "string",
+            "description": "Optional driver detection failure code. CPU remains available."
           }
         }
       },
@@ -52580,13 +55133,17 @@
           "cuda_download_bytes",
           "change",
           "process",
-          "queue"
+          "queue",
+          "vulkan_supported",
+          "vulkan_audio_download_bytes",
+          "vulkan_text_download_bytes"
         ],
         "properties": {
           "mode": {
             "type": "string",
             "enum": [
               "cpu",
+              "vulkan",
               "nvidia"
             ]
           },
@@ -52652,6 +55209,7 @@
                 "enum": [
                   "",
                   "cpu",
+                  "vulkan",
                   "nvidia"
                 ]
               },
@@ -52665,11 +55223,13 @@
                   "running",
                   "saved",
                   "failed",
-                  "canceled"
+                  "canceled",
+                  "tested"
                 ]
               },
               "stage": {
-                "type": "string"
+                "type": "string",
+                "description": "The selecting_source stage compares available download sites before transferring a component."
               },
               "error": {
                 "type": "string"
@@ -52681,6 +55241,19 @@
               "total_bytes": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "model_id": {
+                "type": "string"
+              },
+              "download_source": {
+                "type": "string",
+                "readOnly": true,
+                "format": "hostname",
+                "description": "Selected download entry hostname while transferring bytes. Excludes redirect URLs and credentials."
+              },
+              "test_only": {
+                "type": "boolean",
+                "description": "Only load and test the installed model on its saved device. No device setting is written."
               }
             }
           },
@@ -52727,6 +55300,27 @@
           },
           "vad": {
             "$ref": "#/components/schemas/AIGatewayInferenceProcess"
+          },
+          "models": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AIGatewayInferenceDevice"
+            },
+            "description": "Saved device choices keyed by installed model ID."
+          },
+          "vulkan_supported": {
+            "type": "boolean",
+            "description": "Platform support. Check each model and adapter before selection."
+          },
+          "vulkan_audio_download_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "vulkan_text_download_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
           }
         }
       },
@@ -52751,6 +55345,77 @@
           "has_download_cache"
         ],
         "properties": {
+          "environment": {
+            "type": "object",
+            "additionalProperties": false,
+            "readOnly": true,
+            "description": "Current measurements on the device running the model service. Unavailable measurements are omitted.",
+            "required": [
+              "platform",
+              "remaining_bytes",
+              "estimated_peak_bytes"
+            ],
+            "properties": {
+              "platform": {
+                "type": "string",
+                "example": "android/arm64"
+              },
+              "free_bytes": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "description": "Available storage in the model directory."
+              },
+              "available_memory_bytes": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "description": "Current available system memory, not installed RAM."
+              },
+              "low_memory": {
+                "type": "boolean",
+                "description": "Current low-memory signal when reported by the OS."
+              },
+              "remaining_bytes": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "description": "Bytes still needed from the selected model and runtime downloads, excluding locally present portions."
+              },
+              "estimated_peak_bytes": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "description": "Estimated additional space for downloads, assembly, extraction and copies. Advisory."
+              },
+              "blocked_by": {
+                "type": "string",
+                "enum": [
+                  "storage_full",
+                  "runtime_missing",
+                  "requires_android_arm64",
+                  "requires_nvidia_windows",
+                  "unsupported_platform"
+                ]
+              },
+              "short_bytes": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "description": "Extra space needed for the remaining download alone, when known."
+              }
+            }
+          },
+          "files_verified": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Complete files passed verification. Retrying rechecks and reuses intact files."
+          },
+          "compatibility_mode": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "The generic Android speech worker is selected for this model."
+          },
           "id": {
             "type": "string",
             "enum": [
@@ -52760,12 +55425,14 @@
               "本地-hy-mt3-7b-q8",
               "本地-hy-mt2-1.8b-1.25bit",
               "本地-silero-vad",
+              "本地-firered-vad",
               "本地-asmr-vad",
               "本地-kotoba-v2-q5",
               "本地-whisper-turbo-q5",
               "本地-chickenrice-v2-ct2",
               "本地-whisper-turbo-ct2",
               "本地-whisper-base-q5",
+              "本地-whisper-ja-51m-q4",
               "本地-whisper-ja-760m-q4",
               "本地-chickenrice-v2-q4",
               "本地-whisper-turbo-aligned"
@@ -52802,10 +55469,13 @@
             "type": "string",
             "enum": [
               "queued",
+              "preflight",
+              "selecting_source",
               "downloading",
               "verifying",
               "preparing_runtime",
               "checking",
+              "checking_acceleration",
               "ready"
             ]
           },
@@ -52839,7 +55509,7 @@
           "recommended_gpu_memory_bytes": {
             "type": "integer",
             "format": "int64",
-            "minimum": 1,
+            "minimum": 0,
             "readOnly": true,
             "description": "Recommended available GPU VRAM for GPU inference at the fixed 8192 context. Read-only advisory bytes, not total card memory, a measured requirement, or a startup validation threshold."
           },
@@ -52886,12 +55556,38 @@
               "type": "string",
               "enum": [
                 "cpu",
+                "vulkan",
                 "nvidia"
               ]
             }
+          },
+          "deprecated": {
+            "type": "boolean",
+            "default": false,
+            "description": "No longer maintained. Still selectable, downloadable and manageable."
+          },
+          "acceleration_error": {
+            "type": "string",
+            "description": "Automatic GPU test failed. The installed model can use CPU."
+          },
+          "download_sites": {
+            "type": "array",
+            "readOnly": true,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "hostname"
+            },
+            "description": "Candidate hostnames for this model and its optional runtime components on this platform. Excludes redirect destinations."
+          },
+          "download_source": {
+            "type": "string",
+            "readOnly": true,
+            "format": "hostname",
+            "description": "Selected download entry hostname while transferring bytes. Excludes redirect URLs and credentials."
           }
         },
-        "description": "Managed translation, speech recognition and voice detection model status. total_bytes includes model files and required platform runtime components. Linux/Windows amd64/arm64 support managed installation; Android model support follows supported. NVIDIA text inference is Windows amd64 only."
+        "description": "Managed model status. total_bytes covers the model and required components. During optional accelerator setup the live progress also counts the selected GPU runtime archive. See inference status for remaining accelerator downloads."
       },
       "AIGatewayLocalModels": {
         "type": "object",
@@ -53435,10 +56131,12 @@
         "type": "object",
         "properties": {
           "track": {
-            "type": "string"
+            "type": "string",
+            "description": "Track returned by getSubtitleEditor, including work-file:<subtitle-node-id> for a manually selected subtitle."
           },
           "revision": {
-            "type": "string"
+            "type": "string",
+            "description": "Current source revision from getSubtitleEditor."
           },
           "language": {
             "type": "string",
@@ -54066,6 +56764,7 @@
               "mode": {
                 "enum": [
                   "cpu",
+                  "vulkan",
                   "nvidia"
                 ]
               },
@@ -55467,6 +58166,28 @@
           "total"
         ]
       },
+      "UploadMoveInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 200
+          },
+          "destination": {
+            "description": "Existing upload-area directory, empty string for the root",
+            "type": "string"
+          }
+        },
+        "required": [
+          "paths",
+          "destination"
+        ]
+      },
       "UploadImportInput": {
         "type": "object",
         "properties": {
@@ -56480,7 +59201,7 @@
         ]
       },
       "SubtitleGenerationSource": {
-        "description": "Echo the exact published track or completed own draft descriptor from preview. IDs are bound to the selected node.",
+        "description": "Echo one preview descriptor for the selected node. Include either track or draft. Reuse never falls back to sending audio if the selected source changed.",
         "required": [
           "language"
         ],
@@ -56496,7 +59217,12 @@
             "type": "string"
           },
           "revision": {
-            "type": "string"
+            "type": "string",
+            "description": "Required draft revision. For an existing generic Chinese track, include the subtitle editor revision only to explicitly accept it unchanged for a simplified or traditional Chinese request without bilingual output."
+          },
+          "edited": {
+            "type": "boolean",
+            "description": "Present and true on the explicitly selected edited draft from edited_drafts. Never choose it automatically."
           }
         }
       },
@@ -56548,6 +59274,224 @@
           "connected",
           "name",
           "secure"
+        ],
+        "additionalProperties": false
+      },
+      "MoonItem": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "description": "Absolute path within ASMRMoon, starting with /. Preserve spelling and separators. The maximum is 4096 UTF-8 bytes and 64 components. Do not send an external URL, local path, dot segments or encoded path."
+          },
+          "is_dir": {
+            "type": "boolean"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Site-reported bytes. For M3U8 this measures the playlist only. The video byte size is unknown."
+          },
+          "modified": {
+            "type": "string",
+            "description": "Site modification timestamp in RFC 3339 format or an empty string if missing. Echo the value shown to the user when confirming the selection."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "directory",
+              "audio",
+              "video",
+              "image",
+              "subtitle",
+              "other"
+            ],
+            "description": "M3U8 entries use video."
+          },
+          "node_id": {
+            "type": "string",
+            "description": "Ruri node ID when this path is in the library."
+          }
+        },
+        "required": [
+          "name",
+          "path",
+          "is_dir",
+          "size",
+          "modified",
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "MoonPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoonItem"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Total reported for this page. Search totals can change between requests."
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": "Request the next page with the same path, query and per_page. Merge by full path to discard repeats."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000,
+            "default": 1
+          },
+          "per_page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "default": 100
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "has_more",
+          "page",
+          "per_page"
+        ],
+        "additionalProperties": false
+      },
+      "MoonBrowseInput": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "description": "Absolute path within ASMRMoon, starting with /. Preserve spelling and separators. The maximum is 4096 UTF-8 bytes and 64 components. Do not send an external URL, local path, dot segments or encoded path.",
+            "default": "/"
+          },
+          "q": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "Optional explicit search text. A nonempty query sends up to 512 UTF-8 bytes to ASMRMoon for a search within path."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000,
+            "default": 1
+          },
+          "per_page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "default": 100
+          }
+        },
+        "additionalProperties": false
+      },
+      "MoonSelection": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "description": "Absolute path within ASMRMoon, starting with /. Preserve spelling and separators. The maximum is 4096 UTF-8 bytes and 64 components. Do not send an external URL, local path, dot segments or encoded path."
+          },
+          "is_dir": {
+            "type": "boolean"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Site-reported bytes. For M3U8 this measures the playlist only. The video byte size is unknown."
+          },
+          "modified": {
+            "type": "string",
+            "description": "Site modification timestamp in RFC 3339 format or an empty string if missing. Echo the value shown to the user when confirming the selection."
+          }
+        },
+        "required": [
+          "path",
+          "is_dir",
+          "size"
+        ],
+        "additionalProperties": false
+      },
+      "MoonImportInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoonSelection"
+            },
+            "minItems": 1,
+            "maxItems": 100,
+            "uniqueItems": true,
+            "description": "Choose author folders or deeper folders and files beneath an author. Exclude the root, language sections, duplicate paths and children of another selected item."
+          },
+          "confirm_shared": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Set true after the administrator confirms that names, ancestor folders and selected entries will be shared with the library."
+          }
+        },
+        "required": [
+          "items",
+          "confirm_shared"
+        ],
+        "additionalProperties": false
+      },
+      "MoonImportResult": {
+        "type": "object",
+        "properties": {
+          "node_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Playable nodes from this selection only, in selection order. Images, subtitles and documents never enter this list."
+          },
+          "work_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Distinct active works containing selected files."
+          }
+        },
+        "required": [
+          "node_ids",
+          "work_ids"
+        ],
+        "additionalProperties": false
+      },
+      "MoonSelections": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoonItem"
+            }
+          }
+        },
+        "required": [
+          "items"
         ],
         "additionalProperties": false
       },
@@ -56640,6 +59584,54 @@
           },
           "cover": {
             "type": "boolean"
+          },
+          "voice_actors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "duration_seconds": {
+            "type": "number"
+          },
+          "rating": {
+            "type": "number",
+            "description": "Public work rating from ASMR.one, never the user rating."
+          },
+          "site_has_subtitle": {
+            "type": "boolean"
+          },
+          "age_rating": {
+            "type": "string",
+            "enum": [
+              "all_ages",
+              "r15",
+              "r18"
+            ]
           },
           "purchased_at": {
             "type": "string",
@@ -56777,6 +59769,638 @@
           "archive_path"
         ],
         "additionalProperties": false
+      },
+      "ASRProfile": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "input": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "ja",
+              "zh",
+              "en"
+            ]
+          },
+          "output": {
+            "type": "string",
+            "enum": [
+              "ja",
+              "zh",
+              "en"
+            ]
+          }
+        },
+        "required": [
+          "model",
+          "input",
+          "output"
+        ],
+        "additionalProperties": false,
+        "description": "Gateway-owned selection. The key is input + \">\" + output + \":\" + model. Known models must accept the pair. Output labels the draft, without a separate translation step."
+      },
+      "LiveCaptionOptions": {
+        "type": "object",
+        "properties": {
+          "asr_profiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ASRProfile"
+            }
+          },
+          "default_asr_profile": {
+            "type": "string",
+            "description": "Exact ASR profile key from the selected gateway, for example ja>zh:speech. Never substitute another profile."
+          },
+          "asr_models": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubtitleGenerationModel"
+            }
+          },
+          "gateway": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "asr_profiles",
+          "asr_models",
+          "default_asr_profile",
+          "gateway"
+        ],
+        "additionalProperties": false
+      },
+      "LiveCaptionRequest": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 96
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "node_id": {
+            "type": "string"
+          },
+          "asr_profile": {
+            "type": "string",
+            "description": "Exact ASR profile key from the selected gateway, for example ja>zh:speech. Never substitute another profile."
+          },
+          "gateway": {
+            "type": "string"
+          },
+          "position": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 86400,
+            "exclusiveMaximum": true
+          },
+          "audio_stream": {
+            "type": "integer",
+            "minimum": -1,
+            "maximum": 65535
+          },
+          "upstream": {
+            "type": "boolean"
+          },
+          "clip_revision": {
+            "type": "string"
+          },
+          "stop": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "session",
+          "sequence"
+        ],
+        "additionalProperties": false,
+        "description": "For stop only session and sequence are required. Otherwise send node_id, asr_profile and position in seconds from the start of the item, including for clips. Echo gateway from options. Use upstream to bypass a local download. Clip revision is required for clips."
+      },
+      "LiveCaptionReply": {
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "ready",
+              "skip",
+              "end",
+              "stopped"
+            ]
+          },
+          "start": {
+            "type": "number",
+            "minimum": 0,
+            "default": 0
+          },
+          "end": {
+            "type": "number",
+            "minimum": 0
+          },
+          "cues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubtitleEditCue"
+            }
+          },
+          "final": {
+            "type": "boolean"
+          },
+          "saved": {
+            "type": "boolean"
+          },
+          "save_failed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sequence",
+          "state"
+        ],
+        "additionalProperties": false,
+        "description": "Ready covers [start,end) even when cues are absent. Absent flags mean false. Only an entire non-empty timeline may add a shared subtitle. Clips are never saved."
+      },
+      "AsmrInfo": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role"
+        ],
+        "properties": {
+          "role": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "authors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "group": {
+            "type": "string"
+          },
+          "group_id": {
+            "type": "string"
+          },
+          "alternative_of": {
+            "type": "string"
+          },
+          "collections": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tags_fixed": {
+            "type": "boolean"
+          },
+          "album": {
+            "type": "string"
+          }
+        }
+      },
+      "AsmrSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tracks": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "role": {
+            "type": "string"
+          },
+          "groups": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "videos": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "formats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "topics": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "authors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "first_date": {
+            "type": "string"
+          },
+          "last_date": {
+            "type": "string"
+          },
+          "added": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Latest member addition, Unix milliseconds."
+          },
+          "cover_version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tracks",
+          "seconds",
+          "videos",
+          "groups"
+        ]
+      },
+      "AsmrTopicCount": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "count"
+        ]
+      },
+      "StationCard": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "match": {
+            "type": "string"
+          },
+          "rg": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "media_group": {
+            "type": "string"
+          },
+          "media": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "shelf": {
+            "type": "string"
+          },
+          "family": {
+            "type": "string"
+          },
+          "owned": {
+            "type": "integer"
+          },
+          "votes": {
+            "type": "integer"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "sales": {
+            "type": "integer"
+          },
+          "rating": {
+            "type": "number"
+          },
+          "fit": {
+            "type": "number"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "credits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "editions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "scores": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name"
+        ]
+      },
+      "StationDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/StationCard"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "meta": {
+                "type": "object"
+              },
+              "original": {
+                "type": "object"
+              },
+              "fields": {
+                "type": "object"
+              },
+              "languages": {
+                "type": "object"
+              },
+              "origins": {
+                "type": "object"
+              },
+              "stats": {
+                "type": "object"
+              },
+              "roles": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StationCard"
+                }
+              },
+              "recent": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StationCard"
+                }
+              },
+              "people": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StationCard"
+                }
+              },
+              "related": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StationCard"
+                }
+              },
+              "similar": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StationCard"
+                }
+              },
+              "partners": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StationCard"
+                }
+              },
+              "avatar": {
+                "type": "boolean"
+              },
+              "image_url": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "StationPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StationCard"
+            },
+            "nullable": true
+          },
+          "total": {
+            "type": "integer"
+          },
+          "detail": {
+            "$ref": "#/components/schemas/StationDetail"
+          },
+          "copies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "source_name": {
+                  "type": "string"
+                },
+                "source_id": {
+                  "type": "string"
+                },
+                "source_kind": {
+                  "type": "string"
+                },
+                "root_node_id": {
+                  "type": "string"
+                },
+                "root_path": {
+                  "type": "string"
+                },
+                "media_present": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "local": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StationCard"
+            }
+          },
+          "cached": {
+            "type": "boolean"
+          },
+          "following": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ]
+      },
+      "StationActivity": {
+        "type": "object",
+        "properties": {
+          "unread": {
+            "type": "integer"
+          },
+          "follows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "checked": {
+                  "type": "string"
+                },
+                "failed": {
+                  "type": "boolean"
+                },
+                "direct": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "updates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "origin": {
+                  "type": "string"
+                },
+                "discovered": {
+                  "type": "string"
+                },
+                "seen": {
+                  "type": "boolean"
+                },
+                "subjects": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "unread",
+          "follows",
+          "updates"
+        ]
       }
     }
   },

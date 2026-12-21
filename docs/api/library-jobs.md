@@ -3,10 +3,10 @@
 `POST /api/v1/library-jobs`（202）创建任务，`GET /library-jobs` 返回最近 100 项，`GET /library-jobs/{job}` 查看，`POST /library-jobs/{job}/cancel` 取消。均要求管理员会话；查询不接受参数。任务独立于创建请求，最多 8 项活动任务，不同来源可并行处理，各阶段复用既有用例。
 
 ```json
-{"source_ids":["source-id"],"scope_node_id":"","mark_missing":false,"scrape":true,"probe":false,"force_metadata":false,"skip_scan":false,"metadata_only":false}
+{"source_ids":["source-id"],"scope_node_id":"","mark_missing":false,"scrape":true,"probe":true,"video_pictures":true,"force_metadata":false,"skip_scan":false,"metadata_only":false}
 ```
 
-source_ids 为 1..64 个不重复 ID。子树范围必须属于唯一来源且为存在的目录；首次没有完整索引时应全量扫描。其余字段可省略，布尔默认 false。skip_scan 只跳过枚举，继续归纳；metadata_only 跳过扫描和归纳，只处理元数据。force_metadata 传递给刮削和媒体探测，不绕过修订、范围及人工保护。刮削须先启用 scraper；探测依赖外部 ffprobe。
+source_ids 为 1..64 个不重复 ID。子树范围必须属于唯一来源且为存在的目录；首次没有完整索引时应全量扫描。其余字段可省略。布尔值默认 false，唯独 `video_pictures` 省略时分别沿用各来源策略，缺省为 true。仅 `probe=true` 时有效，不写回来源。范围和失败处理见[媒体信息提取](media-probe.md)。skip_scan 只跳过枚举，继续归纳；metadata_only 跳过扫描和归纳，只处理元数据。force_metadata 传递给刮削和媒体探测，不绕过修订、范围及人工保护。刮削须先启用 scraper；探测依赖外部 ffprobe。
 
 分项刷新商品资料与图片时使用 `metadata_only=true`、`scrape=true`、`probe=false`，不会执行扫描或归档。刮削阶段另支持 `skip_images`、`images_only`、`force_images`、`include_extras`、`locale` 和 `overwrite_mode`，含义与单作品刮削一致：资料操作传 `skip_images=true`；补图传 `images_only=true, force_images=false`；重下图片传 `images_only=true, force_images=true`。`include_extras` 省略时沿用设置；`locale` 为空或省略时沿用已启用的语言。强制获取资料使用 `force_metadata=true`，不会自动全面覆盖人工修改。
 
@@ -18,7 +18,11 @@ kikoeru 兼容来源已在入库时取得目录和媒体信息。对此类来源
 
 返回 id、state、input、created_at、finished_at、items；每个来源项包含 source_id、state、observed_nodes、skipped_works 和 stages。阶段含 kind、state、error（稳定代码）、job_ids、duration_ms 及可选 started_at/finished_at（RFC3339）。运行阶段可从 started_at 计算当前耗时，完成后 duration_ms 固定；旧记录缺少时间时不推断。child job_ids 可在扫描/刮削/探测原接口查询逐项错误。归纳直接在流程阶段执行，不产生单独归纳任务 ID。
 
+扫描阶段沿用[独立任务](scanning.md)的错误代码。例如 `{"kind":"scan","state":"failed","error":"folder_permission","job_ids":["scan-id"],"duration_ms":20}`。归档时区分来源不完整（`source_incomplete`）、保留未完整读取区域（`incomplete_regions_preserved`）、输入已更新（`stale_input`）和其他归档失败（`organization_failed`）。处理前置问题后，可按来源重试。
+
 状态为 queued/running/canceling/succeeded/partial/failed/canceled/interrupted。不存在或停用的来源只影响自身；扫描失败停止该来源后续步骤，部分扫描可继续；归纳失败停止依赖其结果的刮削阶段，独立媒体观察继续。刮削逐作品隔离，超过 1000 作品分批；取消会通知正在运行的子任务。重启先将未结束历史标记 interrupted。未被用户取消的手动流程在应用完成初始化后以原任务 ID 恢复：保留已完成来源，重算中断来源，复用已成功保存的观察；正常服务关闭也保存 resume_pending=true；显式取消不恢复。自动流程由来源持久策略与修订重新协调。
+
+同一个手动任务连续两次在自动恢复中异常中断时，下次启动暂停该任务并提示 `task_paused`。正常关闭不累计，手动继续会重置次数。单次启动最多恢复八个手动流程。无法解析或与实际 ID、目标不符的记录保留在原处，跳过恢复和列表展示。个别任务记录写入冲突时跳过该项，仍可启动并处理其余任务。`task_recovery` 提示管理员检查后台任务，无法继续的任务可按来源重新发起。
 
 扫描不完整时保护不确定区域：保留涉及未观察节点、读取失败目录及其所属作品的原归属，阻止跨作品转移。健康独立分支仍可发布。skipped_works 是此次计划中被跳过的提案数，不能当作失败文件总数。不完整结果不推进来源 applied_generation，也不推断删除；后续完整扫描收敛。原有严格归纳接口仍拒绝不完整索引。
 

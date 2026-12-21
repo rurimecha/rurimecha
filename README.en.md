@@ -10,13 +10,21 @@
 
 [Live Demo](https://asmr.rurimecha.top/) · [Download Stable](https://github.com/rurimecha/rurimecha/releases/latest) · [Website & Guide](https://rurimecha.top/en/) · [Installation & Usage](docs/i18n/en/USAGE.md) · [Full Feature List](docs/i18n/en/FEATURES.md)
 
-> **Current stable release** [v0.3.7](https://github.com/rurimecha/rurimecha/releases/tag/v0.3.7) · `0.3.7+69`
+> **Current stable release** [v0.4.0](https://github.com/rurimecha/rurimecha/releases/tag/v0.4.0) · `0.4.0+71`
 >
-> **Important fix. Please update as soon as possible.** This release fixes an issue on Android where playback in the original audio format sometimes failed to resume automatically after a brief connection drop. If playback still stops, check your connection and retry from where you left off.
+> **Explore audio works in the Ruri catalog.** Open it from Home or a work with an RJ code. Filter by performer and tags, explore voice traits and featured works, and see copies in your library. Voice traits open automatically on performer profiles, with scores on all eight axes. Long biographies appear in paragraphs. The current library needs a valid license. Guests cannot use the catalog. Work covers and ASMR creator avatars appear automatically when you open their details. Select the refresh icon to retry a failed image.
 >
-> With “Fetch work details” enabled, Ruri retrieves details and covers in the background for works added from the built-in DLsite and ASMR.one sources. Missing covers now trigger fewer requests and log warnings.
+> **Improved Android playback.** On slow connections, Ruri allows more time for buffering when you switch tracks or resume. The queue skips unplayable tracks and keeps them available for a retry.
 >
-> If you connect to a server from Android, update the app and server to the same version. Export a backup before upgrading. Install over the existing app on Windows and Android. Keep the same data directory or volume on Linux and Docker. Ruri upgrades the database on first launch. Do not open the upgraded database with an older version.
+> **Import subtitles and review a whole group**  Server administrators and Android local library owners can open More actions → Import subtitles on a work and choose a ZIP or a single subtitle file. Pick a track manually if the names differ. Once you confirm, Ruri saves subtitles beside the audio using its name, or in Ruri for read-only folders. Select Overwrite to replace an existing file. Otherwise Ruri skips it. Select a playback group under Included content and choose Edit group subtitles to listen to each track and adjust timing on the waveform. Manual editing requires no AI license.
+>
+> In Background tasks, choose Stop and keep progress to resume subtitle generation within 48 hours. Discard and clean up removes the task and temporary files. Saved drafts and published subtitles stay in place. ASMR.one audio can stay online. Once subtitles are saved, replay the same track on its own or as part of the work in the same library to use them again.
+>
+> Models are ready after download and verification. Choose **Test model** to check one. Clear the CPU, GPU or online queue separately to cancel pending requests from all users in that queue.
+>
+> Install over the existing app on Windows and Android. Update the server at the same time if you use one. Keep your data directory or volume on Linux and Docker. Ruri upgrades the database on first launch. Do not open it with an older version. The next time Ruri organizes a source, it reassesses folders previously marked as separate works or ordinary folders. Names, tags and exclusions stay in place.
+>
+> Windows keeps your data and models by default on uninstall. Optional cleanup deletes the entire `data` folder, including downloaded works and originals waiting to be imported. Move files you want to keep elsewhere first.
 
 Want to explore first? Open the [live demo](https://asmr.rurimecha.top/) and choose **Guest access** on the sign-in screen (guest favorites and progress are not saved). Ruri does not provide audio works—add media you own.
 
@@ -31,6 +39,8 @@ Want to explore first? Open the [live demo](https://asmr.rurimecha.top/) and cho
 - **Keep your original folders, browse two ways:** Add folders on your PC, NAS, or phone without moving or renaming original files. Switch freely between your original folder tree and the cover-based work library.
 - **Pick the exact edition and format:** SE, No-SE, bonus tracks, and MP3 / WAV / FLAC stay neatly separated so you can choose before hitting play. Save metadata in multiple languages and read descriptions in your language while hearing the original audio.
 - **Find works by whatever you remember:** Locate works quickly by title, partial RJ code, voice actor, circle, or tag combinations, plus rating and subtitle filters. Fetch DLsite details for RJ works or edit manually, and browse the built-in ASMR.one or Kikoeru-compatible sources.
+- **Follow new releases.** Select **Follow** on a performer or circle page, then open **Follows and releases**. The first check records existing works. Browsing does not add works to your library.
+- **Browse ASMRMoon.** Open **Folders → ASMRMoon** to select and play tracks. Shared library users can see the metadata and file names. Each listener still needs access to play the files.
 - **ASMR.one favorites and playlists.** View your favorites from the site under **Folders → ASMR.one → My favorites**. Add or remove favorites on the ASMR.one website. Under **Playlists**, you can add works to your own lists or remove them. Check visibility before confirming. Changes sync to ASMR.one and leave your Ruri collections unchanged.
 - **Stream DLsite purchases.** Server administrators and Android local library owners can open **Folders → DLsite → My purchases** and sign in with the purchasing account. Select tracks and choose **Add and play** to stream them. To save all original files, choose **Download package** separately. Your track selection does not limit the download.
 - **Sharing.** Your purchase list stays private. Once you add a work to a shared library, people with access can see file names and work details. Streaming requires your own purchasing account. Downloaded files follow library permissions, which may include guest and WebDAV access.
@@ -51,7 +61,7 @@ Ruri is for personal, non-commercial use. Everyday organization and playback wor
 | Scope | Overview |
 | --- | --- |
 | **No license required** | Android local library organization and playback; built-in administrator (`admin`) access on Web, Android, and read-only WebDAV for everyday organizing, search and filters, multi-edition/transcript playback, collections and stats, privacy mode, upload/extraction, offline downloads, and backup/migration. |
-| **Licensed enhancements** | **Multiple user accounts** and **Guest access** (server license), **Saved clips** (save favorite moments to replay; original media must remain available), **AI tools** (translating work details, transcripts, and display names; generating timed subtitles via speech recognition), and **Smart routing** (for DLsite and ASMR Online). |
+| **Licensed enhancements** | **Multiple user accounts** and **Guest access** (server license), **Saved clips** (save favorite moments to replay; original media must remain available), **AI tools** (translating work details, transcripts, and display names; generating timed subtitles via speech recognition), **Ruri catalog** (find works, performers and ASMR creators and follow new releases, unavailable to guests), and **Smart routing** (DLsite, ASMR.one and ASMRMoon). |
 
 > **Trial license** · Enter your name and email on the [Ruri website](https://rurimecha.top/en/#application-form) and select **Get trial license**. Your key will arrive by email. Activate it within 7 days of issue. The trial lasts 31 days from first activation. Once it expires, you can apply again with the same email address. Each license includes **2 device slots**. The server and the Android local library each use one slot when activated.
 
@@ -66,7 +76,7 @@ Ruri is for personal, non-commercial use. Everyday organization and playback wor
 | **Windows x64 PC** | Double-click the `.msi` installer (no command line needed), then open **Rurimecha** from Start | [User Guide](docs/i18n/en/USAGE.md) |
 | **Linux x86-64 / ARM64 PC or NAS** | Extract `amd64` or `arm64` and run `sudo ./install.sh` (requires systemd & glibc 2.35+) | [User Guide](docs/i18n/en/USAGE.md) |
 | **Docker (x86-64 / ARM64 NAS or host)** | Download [`compose.yaml`](https://raw.githubusercontent.com/rurimecha/rurimecha/main/packaging/docker/compose.yaml), set image version and media path in `.env`, then run `docker compose up -d` | [User Guide](docs/i18n/en/USAGE.md) |
-| **Android phone** | Install the matching `.apk` (most phones use `arm64-v8a`), then open **Local library** or **Connect to server** | [User Guide](docs/i18n/en/USAGE.md) |
+| **Android phone** | Install the matching `.apk` (most phones use `arm64-v8a`, 32-bit ARM devices use `armeabi-v7a`, and x86-64 devices use `x86_64`), then open **Local library** or **Connect to server** | [User Guide](docs/i18n/en/USAGE.md) |
 
 ### 2. Set Your Administrator Password (Server Only)
 

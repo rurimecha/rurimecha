@@ -6,6 +6,8 @@
 
 `GET /account/preferences` 返回 ETag 和 `{theme,cover_tint,compact,work_grid,work_sort,filter,directory_browse,resource_browse}`。默认 system、封面取色开启、非紧凑、网格、newest、空筛选。`PUT` 携带该 ETag 完整替换；保存已应用筛选，不保存表单草稿。filter 支持 `library_type=doujin|asmr` 和已应用的 `search_scope=all|title`；省略时网页默认同人音声，API 本身不限制分类。`work_sort` 可保存 newest、title、code 或 released。分类与最近入库等排序并行，切换重置分页；ASMR 隐藏作品编号排序和编号搜索提示。可选 smart_path、prefer_effects 控制智能目录与效果音偏好；audio_format_order、video_format_order 分别为音频、视频的不重复小写字母数字格式优先列表；未指定时使用客户端默认排序。偏好独立持久化，不改变媒体资料。过期修订为 412，不自动覆盖。
 
+`GET /info` 包含 `remote.cover_cards` 时，完整偏好对象中可带 `"asmr_view": "large"`。该字段仅控制 ASMR.one 全部作品、搜索结果、收藏及播放列表的作品显示。可选值为 `grid`（标准卡片）、`large`（大图卡片）和 `list`（紧凑列表），缺省或空字符串按 `grid` 处理。不影响本地 `work_grid`，其他值返回 400。与其他账号偏好使用同一修订和完整替换规则。
+
 目录和作品资源使用独立的偏好，不互相改变作品库网格与筛选：
 
 ```json
@@ -25,7 +27,7 @@
 
 目录默认列表、名称自然升序和空条件。directory_browse.filter 和 saved_filters[].filter 保存节点查询的已应用非空字符串条件，允许 q、sort、sort_order，禁止 parent_id、limit、offset；真实范围使用已保存条件外层的 source_id、parent_id。saved_filters 每项含独立 id、名称和原来源/目录范围，重新打开时按当前节点查询校验，不把失效目录替换成全库。resource_browse.view 为 media/all/audio/video/image/text/subtitle/document，mode 为 directories/categories；默认 media/directories。目录和资源两个对象在当前偏好格式中均为必需。每个账户最多保存 100 条；id 为 1..64 个 UTF-8 字节且在数组内唯一，name 必须非空白且至多 120 个 Unicode 字符，source_id、parent_id 和字符串映射 filter 均为必需。保存仍使用完整偏好对象和当前 ETag，不保存未应用草稿。
 
-GET 读取到不符合当前格式的已保存偏好时，返回 HTTP 409、error.code=preferences_format_mismatch；不返回缺失字段的旧对象，不填充旧值，不清理、迁移或重写数据与配置。未保存过偏好的账户正常返回当前默认对象。客户端保留错误状态和重试入口，不能把该错误显示成保存成功。
+GET 读取到不符合当前格式的已保存偏好时，返回 HTTP 200、当前默认偏好、只读字段 `needs_resave: true` 和原记录的 ETag。浏览和播放继续使用默认值。旧值保留至本人主动保存，客户端提交完整 PUT 前移除只读字段。保存成功后不再返回该标记。未保存过偏好的账户正常返回默认对象，不带标记。
 
 ## 资料语言和播放选择
 
@@ -75,7 +77,9 @@ GET 读取到不符合当前格式的已保存偏好时，返回 HTTP 409、erro
 
 `GET/HEAD /works/{work}/cover` 优先显示当前资料语言的封面引用，缺少时沿用作品默认封面。默认封面取作品共享 `cover_ref`，未设置时使用原资料语言已有封面。所选封面与已入库兼容来源的封面地址相同时读取该来源，限 15 秒、16 MiB。其他所选引用先尝试节点图片或已下载的商品图片，再尝试作品图片。未缓存的商品图片不会在读取时联网下载。无封面或作品不存在时返回 404。接受 `size=thumbnail`（最长边 512 像素 JPEG，省略取原图）及 `metadata_locale`（省略遵循账户资料显示偏好）。`scope=work` 直接读取默认封面，可用于编辑预览，不与 `metadata_locale` 同用。保留认证、根限制、Range、ETag 和私有缓存。明确的 node 封面引用仍可直接读取节点图片或内嵌封面。
 
-`GET /works/{work}/artwork` 返回作品图片文件。传 `include_cached=true` 另返回 `cached_images`，包含同一部作品所有资料语言中仍有引用的已下载图片，结构同作品图片列表中的 `WorkImage`；`GET /nodes/{node}/artwork` 返回当前音视频的播放图片。响应 items 的 path 是相对 `/api/v1/` 的认证读取地址。专属图片要求同来源、同直接父目录，匹配完整媒体文件名或不含扩展名的前缀，后续必须是明确分隔符；01 不匹配 010。专属图片优先，否则回退作品图片、缓存商品图片或附近图片，最后尝试已有观察中的内嵌封面；不抽取视频帧。
+`GET /works/{work}/artwork` 返回作品图片文件。传 `include_cached=true` 另返回 `cached_images`，包含同一部作品所有资料语言中仍有引用的已下载图片，结构同作品图片列表中的 `WorkImage`；`GET /nodes/{node}/artwork` 返回当前音视频的播放图片。响应 items 的 path 是相对 `/api/v1/` 的认证读取地址。专属图片要求同来源、同直接父目录，匹配完整媒体文件名或不含扩展名的前缀，后续必须是明确分隔符；01 不匹配 010。同名专属图优先。没有专属图时，优先返回已有提取图，接着列出本作品的图片文件，未归档时只查同目录。对归属明确的本地和已导入作品，在上述结果后追加同一作品各资料语言仍引用的已下载图片，按来源地址去重。即使目录图片存在也保留这些候选。列表只核对缓存文件是否存在和大小，不能保证每张都能解码。没有其他候选时可返回已观察到的内嵌封面。获取列表不下载图片，不抽取视频帧。
+
+例如 `GET /nodes/{node}/artwork` 的 `items` 可以同时包含 `{"node_id":"n1","path":"nodes/n1/image","alias":""}` 和 `{"path":"works/w1/images/i1","alias":""}`。用同一会话按需读取相对路径。某张图片无法读取时，可沿原方向继续切换。会话失效时停止请求。
 
 已有翻译的本地图片条目可返回 `localized_aliases`，图片匹配使用原名。
 
@@ -157,3 +161,11 @@ mode 为 combined/separate/existing；existing 增加 work_id、字符串 work_r
 资源汇总 source_name 是作品根的媒体来源名称。playback_formats[] 和 preferred_playback.formats[] 提供 duration_seconds（已知时长总和）及 duration_known_files（有时长的文件数），仅统计对应播放组、格式与目录。作品与文件的字幕标记不计单独的 TXT 文件，即使播放器可打开该文本；任一现存曲目有字幕即标记整部作品。
 
 作品文件浏览的格式筛选直接使用 `formats`，不通过自动跳入某个目录间接选择格式。批量移出文件按来源合并属性 edits，并仅创建一次整理任务；普通成员不能修改共享作品或删除媒体。
+
+## 音视频缩略图和 ASMR 作品文件
+
+管理员和成员可用当前会话读取 `GET /nodes/{node}/picture?size=small`，也支持 HEAD。能力标识为 `media.pictures`。`small` 用于列表，`thumbnail` 用于预览，本地缩略图长边上限分别为 128 和 512 像素。省略尺寸可取已有图片，提取图长边至多 960 像素。查找顺序为同名专属图、已提取图、目录封面和作品封面。远程作品可用已有来源封面。无图或节点不可用返回 404，尺寸无效返回 400。图片只读，不触发媒体下载、探测或截帧。
+
+`GET /works/{work}/resources?view=asmr&flat=true` 支持[音轨筛选](scanning.md)的 `author`、`topic`、`group_id`、`content_tags` 和常规分页，可返回 `topic_counts`。分组使用目录 ID，不能同时传 `playback_group_id`。不传格式时，同曲平行格式只展示首选项。编号作品沿用原有资源视图。
+
+ASMR 作品封面优先使用已指定封面，自动选择根目录封面或最多四张成员图片。无图时客户端可用作品名展示。选择封面时 `GET /works/{work}/artwork?include_cached=true` 还返回已缓存的音视频图片，使用条目的 `path` 获取预览。此类条目的 `node_id` 仍是媒体节点，不作为图片文件编辑角色。

@@ -1,15 +1,16 @@
 # 上传区、解压与移动导入
 
-这些接口仅供服务器管理员使用，沿用 Cookie/Origin 与 Bearer 认证，不需要额外产品授权。Android 本机资料库不注册这些路由；Android 连接服务器可使用。`/info` 的 `uploads.manage` 表示支持本接口。上传区内容仅管理员可见；移入本地来源后按共享媒体库现有权限可见。
+这些接口仅供服务器管理员使用，沿用 Cookie/Origin 与 Bearer 认证，不需要额外产品授权。Android 本机资料库不注册这些路由，Android 连接服务器可使用。`/info` 的 `uploads.manage` 表示支持上传区，`uploads.move` 表示支持区内移动与仅列目录。上传区内容仅管理员可见。移入本地来源后按共享媒体库现有权限可见。
 
-路径均为 slash 相对路径，空字符串表示根。上传区路径相对于服务器应用数据目录下的 uploads，不接受绝对路径、父目录穿越或链接。目标路径相对于所选本地来源，必须已存在；不提供来源目录创建接口。文件名保留用户输入，格式检测读取内容，不依据扩展名。
+路径均为 slash 相对路径，空字符串表示根。上传区路径相对于服务器应用数据目录下的 uploads，不接受绝对路径、父目录穿越或链接。区内移动的目标仍相对于上传区。仅导入媒体库时，目标相对于所选本地来源，必须已存在。没有创建来源目录的接口。文件名保留用户输入，格式检测读取内容，不依据扩展名。
 
 | 请求 | 输入与结果 |
 | --- | --- |
-| GET `/uploads` | `path`、`limit`（默认50，最多200）、`offset`；返回 path,parent,items,total。条目含 name,path,kind,size_bytes,modified_at。 |
+| GET `/uploads` | `path`、`limit`（默认 50，最多 200）、`offset`（默认 0）、`directories_only`（默认 false，true 时只统计和分页返回目录）。返回 path,parent,items,total。条目含 name,path,kind,size_bytes,modified_at。 |
 | POST `/uploads/files` | query `path`、`name`，正文 `application/octet-stream`；流式上传，单文件最大512 GiB，完成返回201条目。失败不发布未完成文件，不覆盖同名文件。 |
 | POST `/uploads/directories` | `{path,name}`，仅在上传区创建直接子目录，201条目。 |
 | POST `/uploads/rename` | `{path,name}`，修改所选项目名称，返回条目。 |
+| POST `/uploads/move` | `{paths,destination}`，将文件或目录移动到上传区内已有目录。返回 200 及 moved,failures。不会启动扫描。 |
 | DELETE `/uploads` | query `path`，递归删除上传区所选项目；不能删除根，成功204。 |
 | GET `/uploads/destinations` | `source_id`、`path`、分页；列本地来源现有子目录，返回 path,parent,items,total。 |
 | POST `/uploads/import` | `{paths,source_id,destination}`；返回 moved,failures，可附 scan_job_id 或 scan_error。 |
@@ -18,6 +19,16 @@
 | GET `/uploads/extraction` | `{task:Task|null}`；服务仅保留最后一个任务。 |
 | POST `/uploads/extraction/password` | `{task_id,waiting_id,password,skip}`；提交密码或 skip=true，返回 `{task:Task}`。 |
 | POST `/uploads/extraction/cancel` | `{task_id}`；返回 `{task:Task}`，以服务最终状态确认取消。 |
+
+## 浏览与区内移动
+
+目录优先，按名称排序。列举期间已消失的条目略过。原目录已消失或被普通文件替换时，读取返回 404 `uploads_not_found`。客户端可逐级读取上级，直到可用目录或根，并清除旧选择。末页超出 total 时重新读取最后一页。权限与连接错误应提供重试和返回。服务器可重新建立缺失的上传区根和私有暂存目录，用户目录及内容不会自动恢复。任何写请求都只对明确指定的位置生效，目标失效后不得自动改投其他位置。
+
+例如 `POST /uploads/move` 发送 `{"paths":["收件/作品","收件/说明.txt"],"destination":"待解压"}`，成功返回 `{"moved":["收件/作品","收件/说明.txt"],"failures":[]}`。路径为相对于上传区的原路径，项目保留原名。`destination` 必填，传空字符串表示移至上传区根目录。请求没有来源参数，响应没有扫描字段。
+
+每次 1–200 项。不能移动根、重复选择或同时选择目录及其后代。目标不能是原目录、所选目录本身或其子目录。禁止越界、链接、特殊文件和私有暂存目录。无效选择返回 400 `uploads_invalid`，缺失项返回 404 `uploads_not_found`，顶层同名冲突返回 409 `uploads_conflict`，预检失败整批不移动。移动和其他写操作串行，解压或处理下载包期间返回 409 `uploads_busy`。
+
+区内移动与移入媒体库均为同步请求。开始执行后逐项返回结果，已完成项目不回滚。目标已保存但源未完全删除时，同时列入 moved 和 failures（`delete_failed`）。执行期中止时，未完成项目列入 failures（`cancelled`）。请求中断且未收到响应时，先核对两处目录再重试。
 
 ## 解压任务
 

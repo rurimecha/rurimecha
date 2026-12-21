@@ -23,7 +23,16 @@ Authorization: Bearer <access-token>
 
 示例只列部分能力；实际以 `/info` 返回的完整列表为准。`version` 和正式包可返回的整数 `build_number` 仅管理员或本机媒体库所有者可读取；普通成员和游客响应省略这两个字段，仍返回 `api_version`、`capabilities`、`os` 和 `arch` 以供客户端核对兼容性。可选 `deployment_type` 取值为 `linux-systemd`、`linux-manual`、`windows` 或 `container`；未知时省略，客户端可提供官方发行说明。
 
-`GET /health` 正常返回 `200 {"status":"ok"}`；必要子系统不可用返回 503。`GET /info` 需要认证。
+`GET /health` 正常返回 `200 {"status":"ok"}`；主库正在打开、维护或无法打开时返回 503 和错误码 `library_unavailable`，其他业务请求也会暂时返回该错误。可在服务器原网址查看状态。`GET /info` 需要认证。
+
+重置过数据库的实例在 `GET /info` 向已登录账号及本机库所有者返回 `playback_generation`，例如 `"7f017ae5022a4535a253108f890fae56"`。这是 32 位小写十六进制字符串，正常重开或修复时不变，每次重置后更换。客户端按服务器、账号 ID 和该值分别保存播放队列与播放偏好，不读取其他代次或旧格式的记录。未重置过的库与游客省略此字段，旧库沿用原存储键，游客不持久化。原生宿主验证存储键时可从 `GET /auth/me` 响应头 `X-Ruri-Playback-Generation` 读取同一值。该字段不能用于授权。
+
+管理员或本机媒体库所有者可收到可选的 `startup_warnings` 字符串数组，如 `["task_paused","settings_defaults"]`。未出现问题时省略。成员和游客不接收这些提示。客户端根据代码显示操作建议，未知项不影响使用。启动提示记录本次打开的情况，重新打开时重新检查。
+
+- `task_paused`、`task_recovery` 表示自动继续暂停或有任务无法恢复。在后台任务重试，找不到任务时重新发起。
+- `settings_defaults` 表示部分队列、诊断、处理或缩略图设置暂用默认值。保留原修订，由管理员明确保存替换。`logs_memory_only` 表示磁盘日志不可用。
+- `maintenance_pending` 表示版本与完整性校验通过，尚未完成升级清理。检查空间和目录权限后重启。
+- `automation_paused`、`cache_unavailable`、`migration_unavailable`、`local_ai_unavailable`、`sites_unavailable`、`uploads_unavailable` 分别表示自动处理、媒体缓存、本机迁移、内置 AI、站点或上传功能启动异常。可手动扫描或尝试播放原文件，检查配置和目录权限后重启。
 
 `GET /updates/latest` 仅供管理员检查服务器更新，无查询或请求体；普通成员和游客返回 403 `forbidden`，不会向外请求发行信息。服务端从官方 GitHub 最新正式发行检查同一发布的版本、构建号、平台附件及校验清单。返回 `{"status":"current"}`、`{"status":"no_asset","version":"…"}`，或 `{"status":"available","version":"…","build_number":52,"asset_name":"…"}`。读取或校验失败返回 502 `update_check_failed`。该接口不下载或运行安装程序。正式版允许自动检查时，管理员的 `GET /info` 在 `capabilities` 中返回 `updates.startup`。桌面和网页客户端可在启动并确认管理员身份后调用一次，失败时保持静默。关闭自动检查不影响手动检查。Linux 按 amd64 或 arm64 选择对应附件。
 

@@ -56,15 +56,25 @@ Ruri 自动选择外部网关支持的连接方式。兼容 HTTP 的文字网关
 
 `GET /ai-gateway/local-models` 返回固定文字翻译、语音识别和语音检测模型及安装状态。每项必有只读整数 `recommended_memory_bytes`（CPU 推理推荐的可用系统内存）和 `recommended_gpu_memory_bytes`（GPU 推理推荐的可用显存），单位为字节，1 GiB = 1,073,741,824 字节。客户端用这两项显示模型资源建议，文字模型的 `description` 字段保留为空；音频模型用它说明适用音频和草稿语言。建议值用于选择模型，不作为启动检查门槛；安装状态载入时更新建议值，无需重新下载模型。
 
-语音模型以实际返回的支持状态和已安装目录为准。`本地-chickenrice-v2-q4` 固定输入日语、直接输出中文。`本地-whisper-ja-760m-q4` 在 Android ARM64 上输出日语原文。`本地-whisper-turbo-aligned` 在 Windows x64 的 NVIDIA 设备上按原语言转录，附加时间校准。未保存默认值时，已安装的 Whisper Turbo Q5 排在旧版 Kotoba Q5 之前，ASMR VAD 排在 Silero VAD 之前。显式保存的选择优先，旧模型 ID 可继续使用。
+目录中的只读 `environment` 由模型实际运行端采样。只有本机库使用手机数据。连接服务器时使用服务器或容器的可用量。仅授权管理员可访问，沿用原有安装和取消权限。每次打开或刷新均返回 `platform`、扣除已缓存部分的 `remaining_bytes`、包含分段合并、解压和复制的额外空间估计 `estimated_peak_bytes`。当前可用存储 `free_bytes`、可用内存 `available_memory_bytes` 及系统低内存标记 `low_memory` 无法取得时省略，不能按零处理。内存和额外空间估计用于提醒。实际可用存储连剩余下载都放不下时，`blocked_by=storage_full` 并返回下限差额 `short_bytes`。其他不可安装原因包括 `requires_android_arm64`、`requires_nvidia_windows`、`unsupported_platform`、`runtime_missing`。
+
+开始安装和继续安装时，`stage=preflight` 表示在模型运行端检查资源、启动程序和测试依赖。桌面端首次准备组件可能先下载运行文件，模型文件在测试通过后才请求。Android 识别优化程序测试失败后只尝试一次通用程序，成功后沿用并显示 `compatibility_mode=true`。不会因本地错误改用线上模型。文件与组件校验完毕后即为 installed，files_verified=true。安装完成不自动加载模型。继续安装复用校验通过的文件，只下载缺失或损坏的部分。任务取消保留可复用缓存。
+
+`error` 区分预检失败、超时或意外退出（`preflight_failed`、`preflight_timeout`、`preflight_exited`），组件缺失、加载失败、执行权限和启动问题（`runtime_missing`、`audio_dependency_failed`、`runtime_permission_denied`、`runtime_start_failed`），模型加载（`model_load_failed`、`model_load_timeout`、`model_load_exited`），样本运行（`model_test_failed`、`runtime_check_failed`、`model_test_timeout`、`model_test_exited`），以及存储、内存和进度写入（`storage_full`、`storage_permission_denied`、`system_memory_low`、`model_state_write_failed`）。程序意外退出不能据此推断内存不足。
+
+`deprecated:true` 只改变推荐顺序和展示分组。Kotoba Q5、三款 CT2 和两款 Hy-MT3 Q8 仍可手动安装、使用、修复和卸载，已保存的默认项和设备选择保留。模型的 `source` 是上游信息页。`download_sites` 为当前平台安装模型及可选运行组件可能使用的入口主机名。管理员可在安装前查看，实际下载可能跳转到站点的文件服务器。测速和下载站点接收公开文件请求和网络地址，不接收媒体、字幕或服务凭据。GitHub 发行组件只用官方 API 和 Release 入口。
+
+安装、修复和切换设备共用下载代理。多个站点提供同一文件时，`stage: selecting_source` 表示正在比较下载速度，不计入下载进度。小文件和近期选过的站点可能跳过测速。下载过程中 `download_source` 返回当前入口主机名，设备切换在 `change.download_source` 返回该值。字段缺省时隐藏站点信息。下载持续缓慢、无进展、HTTP 或分段错误时可尝试其他来源。支持分段的站点可以续传，测速数据不计入文件。最终核对文件长度和 SHA-256，校验失败不安装。
+
+语音模型以实际返回的支持状态和已安装目录为准。`本地-chickenrice-v2-q4` 固定输入日语、直接输出中文。`本地-whisper-ja-51m-q4` 与 `本地-whisper-ja-760m-q4` 在 Android ARM64 上输出日语原文。51M 直接下载自行量化的 Q4 文件，保留原先在手机生成的版本。`本地-firered-vad` 可在 Windows x64、Linux x64／ARM64 和 Android ARM64 上检测人声。`本地-whisper-turbo-aligned` 在 Windows x64 的 NVIDIA 设备上按原语言转录，附加时间校准。未保存默认值时，已安装的 Whisper Turbo Q5 排在旧版 Kotoba Q5 之前，人声检测按 ASMR VAD、Silero VAD、FireRedVAD 的顺序取首个已安装且可用的模型。显式保存的选择优先，旧模型 ID 可继续使用。
 
 | 模型 | 固定 ID | CPU 推荐可用内存 | GPU 推荐可用显存 | 模型文件字节数 |
 | --- | --- | --- | --- | --- |
 | Hy-MT2 1.8B 1.25Bit（仅 Android ARM64） | 本地-hy-mt2-1.8b-1.25bit | 2 GiB | 不支持 | 461,860,800 |
 | Hy-MT3 1.8B Q4_K_M | 本地-hy-mt3-1.8b-q4 | 4 GiB | 4 GiB | 1,348,432,160 |
-| Hy-MT3 1.8B Q8_0 | 本地-hy-mt3-1.8b-q8 | 6 GiB | 6 GiB | 1,908,528,448 |
+| Hy-MT3 1.8B Q8_0（已弃用） | 本地-hy-mt3-1.8b-q8 | 6 GiB | 6 GiB | 1,908,528,448 |
 | Hy-MT3 7B Q4_K_M | 本地-hy-mt3-7b-q4 | 10 GiB | 8 GiB | 5,145,531,232 |
-| Hy-MT3 7B Q8_0 | 本地-hy-mt3-7b-q8 | 16 GiB | 12 GiB | 8,725,748,608 |
+| Hy-MT3 7B Q8_0（已弃用） | 本地-hy-mt3-7b-q8 | 16 GiB | 12 GiB | 8,725,748,608 |
 
 表中下载大小只计模型文件；桌面平台的 `total_bytes` 还包含所需运行组件，安装前以返回值为准。Android ARM64 的 Hy-MT2 运行程序随 APK 携带，`total_bytes` 仅包含权重。Android 本机桥 `ai.gateway.local-models` 返回相同资源建议字段。Hy-MT2 1.25Bit 不出现在其他平台的目录中；Android ARMv7、x86-64 不支持该模型。
 
@@ -72,7 +82,7 @@ Ruri 自动选择外部网关支持的连接方式。兼容 HTTP 的文字网关
 
 状态示例（其余模型元数据省略）：
 ```json
-{"id":"本地-hy-mt3-1.8b-q4","kind":"text","state":"running","stage":"downloading","downloaded_bytes":536870912,"total_bytes":1500000000,"download_bytes_per_second":2097152,"download_proxy":"http://127.0.0.1:7890","download_threads":4,"has_download_cache":true}
+{"id":"本地-hy-mt3-1.8b-q4","kind":"text","state":"running","stage":"downloading","download_sites":["hf-mirror.com","huggingface.co","modelscope.cn"],"download_source":"modelscope.cn","downloaded_bytes":536870912,"total_bytes":1500000000,"download_bytes_per_second":2097152,"download_proxy":"http://127.0.0.1:7890","download_threads":4,"has_download_cache":true}
 ```
 
 
@@ -84,9 +94,12 @@ Linux、Windows 的 amd64/arm64 支持自动安装 Hy-MT3；Android ARM64 支持
 
 以下推理管理接口仅向网关管理员开放。硬件数据来自当前网关设备，只返回给当前管理会话。
 
-- `GET /ai-gateway/local-models/devices` 返回可用系统内存。仅 Windows x64 网关检测 NVIDIA GPU，其他平台返回空显卡列表。
-- `GET /ai-gateway/local-models/inference` 返回已保存设备、模型驻留状态、CUDA 下载量和设备测试进度，以及管理员专属的 `process` 和 `queue`。`process` 含模型、量化、设备、PID、`state` 和该推理进程的 `memory_bytes` / `gpu_memory_bytes`；无法读取时是 JSON null，不以系统总内存或整卡用量替代。状态为 loading/running/idle/stopping/released/failed。`queue` 含本地 waiting/running、online_waiting/online_running、paused/stopping、retained/acknowledged/unacknowledged 和 save_failed；普通调用令牌看不到进程、硬件或他人队列内容。`nvidia_supported` 为 `true` 表示网关运行在 Windows x64，显卡是否可用由设备检测和实际测试确认。
-- `PUT /ai-gateway/local-models/inference/device` 接收 `mode`（`cpu` 或 `nvidia`）。选 NVIDIA 时提供设备检测返回的 `gpu`，选 CPU 时省略。非 Windows x64 网关收到 NVIDIA 选择时返回 `409 gpu_unsupported`。已安装模型才可测试。响应为 `202`，之后轮询推理状态。新选择只在实际翻译测试成功后保存。并行安装、卸载或设备测试返回 `409 model_busy`。
+- `GET /ai-gateway/local-models/devices` 在网关所在设备重新检测，返回可用系统内存与 `gpus`。每项包含 `id`、`name`、`driver`、`total_mib`、`free_mib`、`supported`。`backend:vulkan` 表示 Vulkan，省略时为旧版 NVIDIA CUDA。`integrated:true` 表示核显，按共享系统内存检查。Vulkan 的 `free_mib:0` 表示无法获知。显卡选择使用返回的 ID，同一张卡的两种后端 ID 不通用。不要保存枚举序号。可选 `vulkan_error` 提示加载器缺失、驱动不支持或设备不可用。
+- `GET /ai-gateway/local-models/inference` 返回按模型保存的 `models`、`change`、`cpu`、`gpu`、`vad` 和兼容字段 `process`、`queue`。`vulkan_supported`、`nvidia_supported` 只表示平台能力，具体可选项取模型的 `supported_devices` 与检测通过的显卡交集。Windows 与 Linux x64 支持 Whisper Vulkan，Hy-MT3 还支持这两个平台的 ARM64 Vulkan。CUDA 仅 Windows x64。进程的 `memory_bytes`、`gpu_memory_bytes` 读不到时为 null。CPU 和 GPU 共享各自的任务队列，Vulkan 和 CUDA 使用同一 GPU 队列。普通调用令牌无法查询进程、硬件或他人队列。
+- `vulkan_audio_download_bytes`、`vulkan_text_download_bytes`、`cuda_download_bytes` 分别表示可选运行组件尚需下载的字节数。安装前的 `total_bytes` 只含必需文件。保留已选设备，安装后可手动测试当前设备或切换到其他设备。
+- 管理员使用 `POST /ai-gateway/local-models/inference/test` 传入 `{"model_id":"已安装模型 ID"}`，在当前设备上测试。收到 202 后轮询 `change`。当 `test_only=true` 时，`tested` 表示通过，`failed` 和 `canceled` 表示失败和取消，均不改变设备选择。CPU 或 GPU 有请求时返回 409 和 `cpu_inference_busy` 或 `gpu_inference_busy`。队列暂停时先恢复处理。
+- 管理员可向 `POST /ai-gateway/local-models/inference/clear` 传入 `{"device":"cpu"}`，也可指定 `nvidia`（GPU）或 `online`。返回 `{"canceled":2}`。仅取消该队列所有账号当时未开始的请求，调用方收到 `queue_cleared`，可手动重试。保留执行中请求、既有结果和暂停状态。
+- `PUT /ai-gateway/local-models/inference/device` 接收 `model_id` 与 `mode`（`cpu`、`vulkan`、`nvidia`）。选择显卡时附带对应的 `gpu`，选 CPU 时省略。省略模型 ID 时按原有规则选择已安装的文字模型。仅测试已安装且支持该设备的模型。不支持的组合返回 `409 gpu_unsupported`，与安装、卸载或其他测试冲突返回 `409 model_busy`。收到 `202` 后轮询 `change`，仅 `saved` 表示测试成功并已保存。`failed`、`canceled` 均保留原设置和已提交任务的设备。驱动或设备错误可重新检测，下载失败可重试。
 - `POST /ai-gateway/local-models/inference/cancel` 停止正在进行的设备测试或下载，保留已保存的选择及可续传资料。
 - `PUT /ai-gateway/local-models/inference/idle` 接收布尔值 `enabled`。默认开启，仅本地队列为空且未执行请求时，连续空闲 10 分钟后停止推理进程。下一次请求会重新加载，模型仍为已安装。
 - `POST /ai-gateway/local-models/inference/stop` 必须提交 `{"force":false}`。加载中或处理中返回 `409 local_inference_busy`，客户端可再次明确确认后提交 `force:true`；当前本地请求变为 interrupted，等待请求保留并持久暂停。停止真正完成前为 stopping，重复停止或恢复返回 `409 local_inference_stopping`。不会中断在线队列。
@@ -185,22 +198,47 @@ Linux、Windows 的 amd64/arm64 支持自动安装 Hy-MT3；Android ARM64 支持
 
 单节点使用同一个持久名称任务；成功后的 `alias` 是草稿，不自动写显示名。用户核对修改后，仍用原节点的别名 ETag 调用正常别名保存接口；保存前修订变化时重新读取。原 `/nodes/{node}/alias/translation` 和 Android `nodes.translate` 已移除。名称父任务允许游标、批大小等服务端恢复标记，客户端不提交或展示它们；截断后缩小批次仍保留稳定请求身份，避免重启重复调用。
 
+## 播放时直出字幕
+
+当 `GET /info` 含 `agent.live_captions`，有有效 AI 授权的管理员与成员可用以下两个接口。游客不可调用。无需管理权限，不公开网关凭据或供应商设置。使用服务器或本机媒体库当前启用的连接。在线模型由所选服务处理音频。
+
+- `GET /subtitle-generation/live` 返回 `gateway` 连接标识、`asr_models` 名称、仅含中文和日文输出的 `asr_profiles` 和 `default_asr_profile`。找不到已选配置时需重新选择，不能自动切换。
+- `POST /subtitle-generation/live` 请求一个覆盖播放位置的区间。每次打开媒体生成新的 12 至 96 字符 `session`。位置单位为秒，珍藏片段使用片段内的相对时间并携带 `clip_revision`。用 `audio_stream` 指定实际音轨索引，省略或 -1 使用第一条。选择跳过服务器下载、读取源站版本时传 `upstream:true`。手机播放本机副本仍请求服务器对应版本。
+- 原样重发同一序号和参数轮询 `pending`。新位置递增 `sequence`，旧位置失效，过期请求返回 412。切换文件、版本、配置或音轨要开新会话。停止时仅传 `session`、递增的 `sequence` 和 `stop:true`，返回 `stopped`。客户端停止轮询后在途工作自动过期。无分页。
+
+```json
+{"session":"example-player-1","sequence":1,"node_id":"audio1","gateway":"local","asr_profile":"ja>zh:speech","position":0}
+```
+
+```json
+{"sequence":1,"state":"ready","end":12,"cues":[{"start":1,"end":2,"text":"你好。"}]}
+```
+
+`ready` 表示覆盖 `[start,end)`，缺省起点 0，省略 `cues` 表示该段无台词。`final` 表示到达文件末尾，不代表前面没有缺口。`end` 表示位置已到结尾。`skip` 表示使用已有字幕或音轨语言不匹配，继续正常播放。同步模式只放行已就绪区间，排队超时或失败后停止，等用户再次播放。播放先行模式可继续收听。手选字幕后忽略迟到的结果。
+
+已关联可用字幕的条目不启动推理。完整、非空的识别结果在没有直接绑定该条目的同语言字幕时自动新增共享 SRT，不覆盖已有文件。`saved` 表示本次新增成功，`save_failed` 表示未能写入。部分进度按账号、媒体版本、音轨、网关和配置隔离，跳过的范围不会自动识别。珍藏片段仅在当前会话显示，不保存进度或字幕。
+
 ## 生成、复用、翻译和保存字幕
 
-`POST /subtitle-generation/preview` 按所选作品播放组与格式或明确节点返回可用文件。每项的 `origin` 优先取当前第一音频流的语言，其次是作品原始语言，缺失时用日语。可复用的带语言字幕和当前账号未改动的完整识别稿列在 `sources`。响应的 `preferences` 为该账号仍在保留期内最近一次自动流程的目标语言和双语选择，可能为空。
+`POST /subtitle-generation/preview` 按所选作品播放组与格式或明确节点返回可用文件。每项的 `origin` 优先取当前第一音频流的语言，其次是作品原始语言，缺失时用日语。可复用的带语言字幕和当前账号未改动的完整识别稿列在 `sources`。本人编辑过的完整识别稿另列在 `edited_drafts`，每种已知语言只提供最近一份。范围识别和仅保存部分片段的草稿不列入。响应的 `preferences` 为该账号仍在保留期内最近一次自动流程的目标语言和双语选择，可能为空。
 
-`GET /subtitle-generation/options` 返回 `automatic_output` 和默认 `translation_model`。已声明语言的识别模型返回 `language`、`output_language`。新建任务可传 `spoken_language`（ja、en、zh），省略时自动判断。多语言模型使用指定语言，固定输出的模型保持其输出语言。自动流程按有效语音时长和文字量判断主要语言，无法判断时使用 origin。自动选择不能将本地处理改为外发。
+`GET /subtitle-generation/options` 返回 `automatic_output`、默认 `translation_model`、`asr_profiles` 和 `default_asr_profile`。每项配置包含 `model`、`input`（auto、ja、zh、en）和 `output`（ja、zh、en）。以 `input>output:model` 组成键，作为 `asr_profile` 提交。已知模型拒绝不兼容的语言组合，在线模型按声明使用。配置指定草稿语言，输入为 auto 时不传语言提示。只有实际音轨语言标记与指定输入冲突时才跳过，子项为 succeeded，阶段为 language_skipped。预览的 origin 不作为跳过依据。旧客户端仍可传 `asr_model` 和可选的 `spoken_language`。
+
+管理员可在提供推理的网关上用 `GET /ai-gateway/settings` 读取 `audio_models.asr_profiles`，带 If-Match 完整 PUT 保存修改。首次未设置时为 null，提供已知模型的初始组合，显式空数组清空配置。重复或不支持的配置会被拒绝。外部服务由对应的管理员维护。
 
 例如为一个文件生成简体中文字幕，请将以下值替换为预览和模型选项中的实际值。
 
 ```json
-{"node_ids":["audio1"],"mode":"full","settings_revision":"7","asr_model":"speech","spoken_language":"ja","output":{"target":"zh-Hans","model":"translation","save":true},"request_key":"subtitles-1"}
+{"node_ids":["audio1"],"mode":"full","settings_revision":"7","asr_profile":"ja>ja:speech","output":{"target":"zh-Hans","model":"translation","save":true},"request_key":"subtitles-1"}
 ```
 
 - `output` 仅用于 full 且须携带 settings_revision。省略目标为原文，译文目标支持 ja、en、zh-Hans、zh-Hant，双语设 bilingual 为 true。翻译须提供已配置的文字模型。save 默认 false，true 表示通过自动位置保存新的 SRT。省略整个 output 沿用下方仅建草稿的流程。
 - 对已有内容，将预览返回的单个来源按节点 ID 原样放在 `output.sources`，例如 `{"audio1":{"track":"track1","language":"ja"}}`。指定来源失效时不会改发音频。符合需要的现有轨道会跳过。不同语言只处理文字，原始正文和时间保留。提交前告知处理位置、接收音频或字幕和上下文的服务及可能产生的费用，自动保存的字幕供能播放该文件的用户使用。
 - 任务返回 target、spoken_language、bilingual、automatic（自动保存）和 text_model，按需省略空值。子项 phase 包含 recognizing、preparing、translating、saving、saved、existing、review。翻译按 translation_done / translation_total 计数。成功项可带 saved 或 existing_track。需确认覆盖、损失或选择人工校对时返回 review。translation_failed、publish_failed 可手动重试，保留已完成阶段。输入、草稿修订或配置变化时停止并重新核对。取消保留已完成结果，已外发内容不能撤回。
 - 只复核单句时传 `"range":{"start":3.2,"end":6}`，单位秒，仅单节点 full，长度 0.05 至 30 秒，不能同时传 output。结果使用原媒体时间，供比较后手动采用。仅播放、拖动调时和手动编辑无需提交识别任务。
+
+- 当 `GET /info` 包含 `agent.subtitle_generation_batch` 时，可在用户核对后将 `edited_drafts` 的单项原样填入对应的 `output.sources`，例如 `{"audio1":{"draft":"d1","revision":"3","language":"ja","edited":true}}`。检查当前账号、文件、版本和语言后复制草稿，原件不变。不可自动选择编辑稿。
+- 单语目标为 `zh-Hans` 或 `zh-Hant` 且已有轨道仅标明 `zh` 时，可用 `GET /nodes/{node}/subtitle-editor?track=...` 显示字幕供用户核对。明确沿用时将读取到的 `revision` 加到该 `track` 描述中。匹配后返回 `phase=existing` 和 `language=zh`，原样使用，不转换文字或改标。仅指定 `track` 不表示用户接受未标简繁的译文。来源失效返回 412 或该项 `source_changed`。
 
 ### 仅生成字幕草稿
 
@@ -209,10 +247,14 @@ Linux、Windows 的 amd64/arm64 支持自动安装 Hy-MT3；Android ARM64 支持
 - `GET /subtitle-generation/options` 返回当前网关的 `asr_models`、`vad_models` 及 `default_asr`、`default_vad`。模型项含 `id`、`label` 和可选 `description`，说明适用音频和草稿语言。另返回 `gateway_mode`（`local` / `remote`）和 `gateway_label`（外部网关的主机与端口，本机为空），供提交前显示处理位置。返回的字符串 `settings_revision` 应随创建请求回传；设置变化返回 `audio_configuration_changed`，重新读取选项并确认处理位置后再提交，原请求不会发送音频。
 - `POST /subtitle-generation/preview` 接受一组 `node_ids`，或一个 `work_id` 及可选的 `group_id`、`format`。作品默认按当前账号的播放选择挑选一组与一种格式。返回 `items`，各项含 `node_id`、`label`、`kind` 及已知的 `duration`（秒）。 包含已索引的本地音视频与兼容来源媒体；远程媒体优先使用完整下载副本，否则通过来源受控读取在线音频，无需额外本地来源。预览只核对节点，不保证后续上游读取成功；来源不可用时该项失败，可手动重试。`job` 返回当前账户与预览文件重叠的最新 queued、running、segmented、interrupted、partial 或 failed 任务或 null。客户端直接打开仍在处理或等待确认的任务，失败、中断或部分完成时可选择继续原任务或重新配置；其他账户的任务不可见。
 - 单条音轨完整生成字幕时，可在请求中传入 `priority_seconds`（整数，0–86399），优先识别播放位置附近的内容，再补齐全轨。0 或省略时按原顺序处理。非零值不能与多条音轨、仅分割、指定范围或复用已有文本同时使用。只有内置网关的本机识别模型使用此位置，时长未知或位置超出时按原顺序处理。该值参与请求去重，不传给线上供应商或远程网关。
-- `POST /subtitle-generation/jobs` 接受最多 200 个 `node_ids`，可选 `asr_model` 和 `use_vad`。启用 VAD 时可传 `vad_model` 和 `skip_no_speech`。全部使用已有字幕或识别稿时关闭 `use_vad`，不传检测模型和跳过静音选项。未指定模型时使用已就绪的网关默认值，无需指定音频语言。海南鸡 v2 生成的中文正文直接进入 `zh` 草稿。关闭 VAD 保留全部音频；开启 VAD 且不跳过时优先在停顿切分并保留全部音频；开启跳过时，自动分割保留短停顿与人声边缘原音，较长的无人声区间会缩短或分窗。线上识别收到的片段也包含保留的原音。字幕按原媒体时间排序。线上模型只返回逐词时间时，按句末、停顿和长度组合字幕，使用首尾词原始时间。响应为 `202`，包含任务数据和 `Location`。同一账号、同一 `request_key` 与相同输入返回原任务，使用相同键提交不同输入返回 `409`。
+- `POST /subtitle-generation/jobs` 接受最多 200 个 `node_ids`，可选 `asr_profile` 和 `use_vad`。启用 VAD 时可传 `vad_model` 和 `skip_no_speech`。全部使用已有字幕或识别稿时关闭 `use_vad`，不传检测模型和跳过静音选项。未指定模型时使用已就绪的网关默认值，无需指定音频语言。海南鸡 v2 生成的中文正文直接进入 `zh` 草稿。关闭 VAD 保留全部音频；开启 VAD 且不跳过时优先在停顿切分并保留全部音频；开启跳过时，自动分割保留短停顿与人声边缘原音，较长的无人声区间会缩短或分窗。线上识别收到的片段也包含保留的原音。字幕按原媒体时间排序。线上模型只返回逐词时间时，按句末、停顿和长度组合字幕，使用首尾词原始时间。响应为 `202`，包含任务数据和 `Location`。同一账号、同一 `request_key` 与相同输入返回原任务，使用相同键提交不同输入返回 `409`。
 - `GET /subtitle-generation/jobs` 按创建时间倒序返回当前账号的 `items`、`total`、`limit`、`offset`，默认 `limit=50`，上限 500。`GET /subtitle-generation/jobs/{job}` 查询具体任务。其他账号的任务返回 `404`。
+- 支持 `agent.subtitle_generation_batch` 时，详情可传 `?segments_node_id=<本任务节点>`，仅展开对应文件的片段，其他文件保留计数。省略时仍展开全部，传入任务外节点返回 400。列表及详情中仍存在的草稿提供当前 `draft_revision`。已完成项的 `draft_translation_state` 表示当前草稿修订最近一次翻译的状态，采用译文或编辑后旧结果不再标记。任务顶层按 running、queued、failed、interrupted、partial、ready 的先后顺序汇总，已取消项仅在文件上显示。生成任务自身状态、结束时间和停止操作仍只针对原生成任务。
 - 任务含 `id`、`state`、`created_at` 和子项 `items`。子项状态为 `queued`、`running`、`segmented`、`succeeded`、`no_speech`、`failed`、`partial`、`interrupted` 或 `canceled`，并可含 `draft_id` 或 `error_code`。运行项的 `segments_done` / `segments_total` 在总量已知时报告识别进度，只读已有快照，不发起网关请求。任务另有 `partial`，表示同一批次既有已完成项又有失败项。单个文件识别全部成功且有字幕条目后才生成草稿，成功项可独立打开草稿。所有文件都无字幕条目时任务为 `no_speech`。
-- `POST /subtitle-generation/jobs/{job}/retry` 重新处理失败与中断项，返回 `202`，保留已完成项的草稿。媒体或网关设置变化时按错误提示重新发起任务。`POST /subtitle-generation/jobs/{job}/cancel` 返回 `200`，停止未完成项并保留已有草稿。
+- `POST /subtitle-generation/jobs/{job}/retry` 重新处理失败与中断项，返回 `202`，保留已完成项的草稿。媒体或网关设置变化时按错误提示重新发起任务。`POST /subtitle-generation/jobs/{job}/cancel` 返回 `200`，停止未完成项并保留已有分段、可用识别结果和草稿。可继续未完成的工作。
+- `POST /subtitle-generation/jobs/{job}/translations` 需管理员、有效 AI 授权和 `agent.subtitle_generation_batch`。从本人生成任务选择 1–200 份不同的草稿，不分页。提交所选草稿的当前修订、目标、模型、确认接收服务时 `GET /agent/settings` 的 `revision` 和请求键。只发送需要翻译且未锁定的原文和相邻上下文给确认的服务及其所选模型供应商。不会重新发送语音、自动采用或发布。
+- 例如 `{"items":[{"draft_id":"d1","revision":"3"},{"draft_id":"d2","revision":"2"}],"target_language":"zh-Hans","model":"selected-model","settings_revision":"7","request_key":"drafts-1"}`。其他账号任务返回 404，普通成员返回 403，重复或任务外草稿返回 400，整组选项校验失败时不提交。选项通过后逐份受理，响应 202，例如 `{"items":[{"draft_id":"d1","proposal_id":"p1","state":"queued"},{"draft_id":"d2","error_code":"stale_revision"}]}`。必须按项检查是否有 `proposal_id`。
+- 重发原请求时，同一草稿的同一个 `request_key` 返回已存在的翻译。更改目标、修订或模型需新键。遇到 `stale_revision`、`not_found` 或 `audio_configuration_changed` 重新读取并确认。遇到 `unknown_language` 先保存原文语言，`same_language` 跳过，`conflict` 检查请求身份和是否仍有待译内容，`transcript_busy` 稍后手动重试。其他失败沿用台本错误码。只重试未受理项。已排队的翻译在页面关闭后继续，通过 `GET /transcript-proposals/{proposal}` 查看，在同一路径追加 `/cancel`、`/resume` 或 `/apply` 发送 POST 以停止、手动继续或采用。每次采用仍须核对草稿的 If-Match。停止生成任务不会取消之后单独提交的翻译。
 - 生成后仍用现有台本草稿入口检查、编辑、发起翻译和保存字幕。未确定片段不覆盖其他片段一致的已知语言；已知语言冲突或全部未确定时，保留 `language=und` 的完整草稿，需在客户端选择原文语言后保存、翻译或导出。本地识别有正文但起止时间相等的条目归入相邻有效条目，保留文字顺序及有效时间；没有任何有效时间的结果仍拒绝，不伪报无语音。见[台本编辑](subtitle-editing.md)。
 
 ## 保留资料与旧音频能力
@@ -236,4 +278,11 @@ Linux、Windows 的 amd64/arm64 支持自动安装 Hy-MT3；Android ARM64 支持
 
 `DELETE /agent/jobs/{job}` 与 `DELETE /agent/node-name-jobs/{job}` 仅删除已结束记录，成功返回 204。运行中的任务返回 409。尚待确认的结果默认拒绝删除；显式传 `?discard=true` 才会在同一事务中放弃尚未采用的结果并删除记录。若结果已被采用，带 discard=true 的请求返回冲突，不撤销已保存资料。删除普通历史不删除独立保存的资料或候选项。
 
-`DELETE /subtitle-generation/jobs/{job}` 仅删除当前登录账户的已结束任务；排队、执行中及等待开始识别的任务返回 409，其他账户的任务返回 404。已生成草稿、保存的字幕和原媒体保留。字幕生成记录提供可选 `finished_at`，与其他已结束记录一样保留 48 小时；早期没有结束时间的历史在首次纳入清理时保留完整的 48 小时。待确认译文和字幕草稿不会因记录过期而被清理。
+### 字幕任务清理
+
+有 `agent.subtitle_generation_cleanup` 能力时，管理员可删除自己的字幕生成任务，不要求有效 AI 授权。确认前应提示用户将删除整批音轨的任务记录、分段、识别结果和临时音频，清理后无法继续。原媒体、已保存的完整和不完整草稿、待确认译文和正式字幕保留。
+
+- `DELETE /subtitle-generation/jobs/{job}` 默认只接受已结束任务。排队、执行中或等待识别的任务返回 409。其他账号的任务返回 404。
+- 用户明确放弃整个任务时使用 `DELETE /subtitle-generation/jobs/{job}?discard=true`，可同时停止尚未完成的处理。只接受布尔字面值 `true`、`false`。无请求体。清理与同一任务的重试、片段修改互斥。
+- 按原连接清理，远程 AI 服务收到媒体库和任务标识以删除临时资料，不重新发送媒体。完成返回 204。未获原服务删除确认时返回 503 `subtitle_cleanup_pending`。列表和详情保留 `{"state":"canceled","cleanup_pending":true}`，不能继续识别。恢复或更新原服务后重复 DELETE 即可，已确认的音轨无需再次清理。已删除的任务再查或再删返回 404。
+- 已结束任务按 `finished_at` 保留 48 小时。早期没有结束时间的记录从首次纳入清理起计时。到期或批量清理也删除识别临时资料。无法确认时保留待清理记录，后续维护会重试已过期的任务。

@@ -7,7 +7,7 @@
 ## 查询与替换策略
 
 - `GET /sources/{source}/automation`：200，返回 `policy`、字符串 `revision` 和 `status`，携带 ETag。
-- `PUT /sources/{source}/automation`：带上 GET 返回的 `If-Match`，请求体为完整 policy，200 返回相同结构。省略的布尔值为 false；这是覆盖而非局部更新。缺少前提返回 428，修订过期返回 412；完全相同的规范化策略不增加修订，也不触发扫描。
+- `PUT /sources/{source}/automation`：带上 GET 返回的 `If-Match`，请求体为完整 policy，200 返回相同结构。除 `video_pictures` 默认为 true 外，省略的布尔值为 false；这是覆盖而非局部更新。缺少前提返回 428，修订过期返回 412；完全相同的规范化策略不增加修订，也不触发扫描。
 
 例如启用监听、每小时全量核对，并自动归纳：
 
@@ -19,6 +19,8 @@
   "reconcile_seconds": 300,
   "auto_scan": true,
   "auto_organize": true,
+  "auto_probe": true,
+  "video_pictures": true,
   "mark_missing": true
 }
 ```
@@ -31,6 +33,7 @@
 | reconcile_seconds | 300；省略或 0 采用默认值，允许 1..86400 秒；watch=true 时即使没有事件也定期全量核对 |
 | auto_scan | false；独立控制自动扫描，监听和周期仅指定触发方式，不会绕过该开关 |
 | auto_organize | false；按持久输入代次自动归纳，覆盖完整扫描、节点属性/决定修改、规则变化和恢复分类。仅启用此项不会扫描目录；已有可信完整索引时可独立工作 |
+| video_pictures | true。运行媒体信息提取时允许为没有专属配图的视频取帧。关闭保留已有图片和内嵌配图，不会单独启动任务 |
 | mark_missing | false；只有完整成功的扫描才按扫描范围标记消失节点。自动核对删除通常需显式设 true |
 
 同时启用两个周期时，实际全量核对周期取较短值，从全量扫描结束计算；子树重扫不会不断推迟全量兜底。默认 mark_missing=false 保守保留旧 present 节点；若扫描发现未确认的旧记录，归纳可能报 `source_incomplete`，需显式允许缺失核对后重扫。根离线或部分失败，即使 true 也不能推断整个来源被删除。
@@ -48,7 +51,7 @@
 | watched_directories | 当前覆盖的目录注册数，可能包含监视根重建所需的父目录 |
 | watch_error | 空或降级代码：watch_backend_unavailable、watch_limit、watch_add_failed、watch_index_unavailable、watch_backend_closed、watch_event_error、event_overflow |
 | scan_job_id / organize_job_id | 最近由协调器创建的任务 ID，尚无任务时为空字符串 |
-| last_error | 最近任务错误或协调器启动错误；正常为空。部分扫描为 scan_partial，归纳可返回已有领域错误代码 |
+| last_error | 最近任务错误或协调器启动错误；正常为空。部分扫描为 scan_partial，失败时沿用扫描任务的 folder_permission、folder_read、scan_save_failed 或 scan_failed；归纳可返回已有领域错误代码 |
 | next_scan_at / last_finished_at | RFC3339 时间或 null |
 
 状态是后台快照，通常一个调度周期内更新；来源可见性也可能短暂滞后。策略 ETag 仅保护策略编辑，不随状态跳动。扫描和归纳的详细结果、取消及错误沿用现有任务接口；归纳任务的预览/应用结果还返回 `analysis`，详见 [整理接口](organization.md)。

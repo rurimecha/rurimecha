@@ -118,7 +118,7 @@ unpack ffmpeg ffmpeg-d4070a14ce.tar.gz
     --disable-protocols --enable-protocol=file,fd,pipe,http,tcp \
     --disable-muxers --enable-muxer=adts,asf,avi,flac,matroska,mov,mp3,mp4,ogg,opus,wav,webm,image2pipe,webvtt,null \
     --disable-encoders --enable-encoder=libx264,libmp3lame,aac,alac,flac,libopus,libvorbis,ac3,eac3,pcm_s16be,pcm_s24be,pcm_s32be,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_f64le,pcm_u8,adpcm_ima_wav,wmav2,png,mjpeg,webvtt,movtext,srt \
-    --disable-filters --enable-filter=abuffer,abuffersink,buffer,buffersink,aformat,anull,aresample,atrim,format,loudnorm,null,pan,scale,setsar,trim,anullsrc,sine,testsrc2,color \
+    --disable-filters --enable-filter=abuffer,abuffersink,buffer,buffersink,aformat,anull,aresample,atrim,format,loudnorm,null,pan,scale,setsar,trim,anullsrc,sine,testsrc2,color,thumbnail \
     --enable-indev=lavfi \
     --disable-shared --enable-static --enable-gpl --enable-version3 \
     --enable-libx264 --enable-libmp3lame --enable-libopus --enable-libvorbis --enable-zlib || { tail -n 100 ffbuild/config.log; exit 1; }

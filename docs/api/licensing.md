@@ -1,6 +1,6 @@
 # 产品授权管理
 
-单档授权按安装实例绑定。服务器和 Android 本机库分别向授权中心激活和验证，服务器实例内的账户共享该服务器授权。证书表示产品 `rurimecha` 在有限期内已获授权，不携带功能清单、程序版本或数据库结构摘要。调整功能范围不会导致既有证书失效。服务器上的珍藏片段、AI 和智能选路需要有效服务器授权。Android 本机库的珍藏片段、AI 和智能选路需要有效本机授权。普通媒体播放与下载、多用户和更多声优依照现有账号访问规则。
+单档授权按安装实例绑定。服务器和 Android 本机库分别向授权中心激活和验证，服务器实例内的账户共享该服务器授权。证书表示产品 `rurimecha` 在有限期内已获授权，不携带功能清单、程序版本或数据库结构摘要。调整功能范围不会导致既有证书失效。服务器上的珍藏片段、AI 和智能选路需要有效服务器授权。Android 本机库的珍藏片段、AI 和智能选路需要有效本机授权。访问 Ruri 资料站需当前实例的有效授权及非游客身份，检查 `capabilities.catalog_access`。普通播放、下载和账号权限见对应接口。
 
 ## Core 管理接口
 
@@ -32,8 +32,8 @@
 
 - `GET /health` 检查发行密钥和结构；`GET /public-key` 返回公开的 product/issuer_url/public_key，用于发行配置，不代替客户端固定的信任根。
 - 云端管理接口仅接受独立的 `Authorization: Bearer` 凭据。本机管理台负责管理员登录和云端调用。
-- `GET|POST /admin/customers`、`PUT /admin/customers/{customer}` 维护购买用户资料；不表示已完成邮箱身份验证。
-- `GET|POST /admin/licenses`、`PUT /admin/licenses/{license}` 管理单档许可证；创建时可选 order_ref 仅作人工登记，重复编号整体回滚，不执行付款确认或发邮件。
+- `GET|POST /admin/customers`、`PUT /admin/customers/{customer}` 维护授权用户资料；不表示已完成邮箱身份验证。
+- `GET|POST /admin/licenses`、`PUT /admin/licenses/{license}` 管理许可证。创建时可用 `order_ref` 登记外部编号，重复编号会使创建操作整体回滚。该接口不发送邮件。
 - `GET /admin/licenses/{license}/key` 需要管理员身份，返回当前 `{id, license_key}`，包括已停用或到期的许可证。许可证列表省略密钥。
 - `POST /admin/licenses/{license}/key` 接受空对象并返回新密钥。原密钥此后不能激活，许可身份、证书和绑定保持不变。
 - `GET /admin/activations?license_id=…` 分页读取历史，`POST /admin/activations/{activation}/release` 接受空对象并幂等释放指定绑定。`GET /admin/events` 分页读取事件，可选 license_id。
@@ -45,6 +45,6 @@
 
 创建和使用账号依照 [账号与会话](accounts.md)。产品授权失效时保留资料、账号和播放队列。
 
-付费通行证在创建后七天内且从未激活时可办理退款，超过七天仍可激活。测试通行证在发放后七天内激活。同一许可证首次激活开始计算31天，重复激活及换机沿用原期限。激活期限已过返回 `license_activation_window_expired`，退款处理中返回 `license_refund_pending`，已退款返回 `license_refunded`，均为403。云端 `rate_limited` 由Core以429传递。
+测试授权须在发放后 7 天内首次激活。使用期限从首次激活时算起，手动创建许可证时可用 `duration_months` 指定月数，未指定时为 31 天。重复激活或换机沿用原期限。首次激活超时返回 `license_activation_window_expired`，暂停或禁止激活时可能返回 `license_refund_pending` 或 `license_refunded`，以上状态均为 HTTP 403。云端 `rate_limited` 由 Core 以 HTTP 429 传递。
 
 管理员可通过 `PUT /api/v1/license/server` 提交 `{"server_url":"https://license.rurimecha.top"}` 修改授权服务地址；仅接受无凭据、路径、查询或片段的 HTTPS 地址，空字符串恢复默认值。成功返回 LicenseStatus，新增 `server_url` 为当前地址。保存后立即生效并持久化，优先于启动参数 `-license-server`；不联网、不修改现有证书、身份及固定验签公钥。按成功保存顺序覆盖，无 ETag；普通用户禁止修改，沿用会话及同源写入校验。无效地址返回 400/license_server_invalid，保存失败返回 503/license_storage_error。

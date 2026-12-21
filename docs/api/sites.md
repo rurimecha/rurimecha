@@ -1,12 +1,12 @@
-# 连接 ASMR.one 和 DLsite Play
+# 连接 ASMR.one、ASMRMoon 和 DLsite Play
 
 接口路径相对于 `/api/v1`。先按[账号与会话](accounts.md)登录 Ruri。网页使用同源 Cookie，写请求须带匹配的 Origin 或 Referer。原生客户端使用 Ruri Bearer。外部站点认证与 Ruri 登录彼此独立。
 
 ## 身份、连接与资料范围
 
 - `GET /info` 中的 `sites.asmr` 和 `sites.asmr_favourites` 供管理员、成员和 Android 本机库所有者使用。`sites.dlsite`、`sites.dlsite_connection_test`、`sites.dlsite_play` 和 `sites.dlsite_download` 仅供管理员和本机库所有者使用。游客不提供上述能力。下载能力只表示安装环境支持任务，具体作品仍需站点授权。
-- `{site}` 只接受 `asmr` 或 `dlsite`。先读取连接状态。仅 HTTPS、受信任代理还原的 HTTPS、直接连接到本机回环地址或 localhost 的本机请求，以及 Android 本机应用内通道可读取个人资料、提交凭据或执行操作。远程 HTTP 的状态返回 `{"secure":false,"connected":false,"name":""}`。客户端必须在发送密码前检查安全连接，拒绝降级跳转和未验证的证书。
-- 用户主动登录时将站点账号和密码交给当前 Ruri 主机，由该主机提交给选择的官方站点。Android 本机库直接在手机处理。ASMR.one 读取内置来源的代理，DLsite 优先使用内置来源的代理，留空时使用作品资料代理。两者均使用实例已有的智能选路设置。更换代理后断开再连接。不能向自建来源发送凭据。客户端不得把站点密码、上游 Cookie、授权头、完整下载地址写入日志或备份。
+- `{site}` 在连接接口中接受 `asmr`、`dlsite` 或 `asmrmoon`。先读取连接状态。仅 HTTPS、受信任代理还原的 HTTPS、直接连接到本机回环地址或 localhost 的本机请求，以及 Android 本机应用内通道可读取个人资料、提交凭据或执行操作。远程 HTTP 的状态返回 `{"secure":false,"connected":false,"name":""}`。客户端必须在发送密码前检查安全连接，拒绝降级跳转和未验证的证书。
+- 用户主动登录时将站点账号和密码交给当前 Ruri 主机，由该主机提交给选择的官方站点。Android 本机库直接在手机处理。ASMR.one 与 ASMRMoon 各自读取对应内置来源的代理，DLsite 优先使用内置来源的代理，留空时使用作品资料代理。DLsite 和 ASMR.one 各自使用实例中对应的智能选路开关。ASMRMoon 浏览、登录和获取播放地址沿用来源代理或默认网络。ASMRMoon 智能选路默认关闭，开启后仅对音视频优先尝试直连，连接失败再使用可用代理。更换代理后断开再连接。不能向自建来源发送凭据。客户端不得把站点密码、上游 Cookie、授权头、完整下载地址写入日志或备份。
 - 网页、Windows 桌面版和 Android 连接服务器时，站点登录状态保存在服务器上，按 Ruri 账号、当前 Ruri 会话和站点隔离。其他管理员和同一账号的其他会话无法使用这份登录状态。Android 本机媒体库仅在本机应用内保存和使用。重启服务器或重新打开本机库后，仍有效的连接可以继续使用。
 - Ruri 不保存站点密码。已购列表仅在内存中缓存，重启后需重新查询。站点登录状态不随迁移包转移。断开站点会清除该连接，保留站点收藏和已保存媒体。退出 Ruri 账号、会话被撤销或到期时，服务器清除该会话的所有站点连接。检测到站点授权失效时清除对应连接，返回 409 `site_expired`，由用户重新登录。
 - 选择下载的作品编号、目标、进度、已完成包由同一实例的管理员共同管理。移入后按现有共享库权限可见，包括已启用的游客播放和账号 WebDAV。选择前确认目标和可见范围。外部登录、整份已购清单、订单资料不进入共享任务或媒体资料。
@@ -19,14 +19,34 @@
 | POST `/sites/dlsite/test-connection` | 要求 `GET /info` 提供 `sites.dlsite_connection_test`。管理员或 Android 本机库所有者主动测试时提交空对象 `{}`，不接受查询参数。返回 `{"connected":true}` 仅表示当前配置可以读取并识别 DLsite 公开登录表单。 |
 | POST `/sites/{site}/login` | 提交 `{username,password}`。账号和密码非空，分别最多 512 与 4096 个 UTF-8 字节。新连接替换当前 Ruri 会话同站点的旧连接，核验本人身份后保存并返回连接状态。 |
 | POST `/sites/{site}/logout` | 正文 `{}`。清除当前 Ruri 会话保存的该站点登录状态，取消依赖该授权的网络操作，返回断开状态。 |
-| GET `/sites/{site}/works` | `page` 默认 1，范围 1..1000000。`page_size` 默认 20，范围 1..100。返回 `{items,page,page_size,total}`，采用实际页大小。 |
+| GET `/sites/{site}/works` | 仅 `asmr` 和 `dlsite`。`page` 默认 1，范围 1..1000000。`page_size` 默认 20，范围 1..100。返回 `{items,page,page_size,total}`，采用实际页大小。 |
 | GET `/sites/dlsite/cover/{code}` | 仅管理员或本机所有者。对本次已购列表中 `cover=true` 的编号读取图片。重启后先重新读取已购列表。仅返回已验证的图片，不接受任意网址。 |
 
-测试连接使用与新登录相同的已保存代理及选路设置。每次创建独立的临时会话，只读取公开登录页和必要的站内跳转，不发送站点账号、密码或已有站点会话。成功或失败均不改变当前连接，不查询购买记录、播放或下载权限。登录页读取限时 30 秒。测试失败时由用户手动重试。
+DLsite 测试连接使用与新登录相同的已保存代理及选路设置。每次创建独立的临时会话，只读取公开登录页和必要的站内跳转，不发送站点账号、密码或已有站点会话。成功或失败均不改变当前连接，不查询购买记录、播放或下载权限。登录页读取限时 30 秒。测试失败时由用户手动重试。
 
 ASMR.one 查询网站收藏时传 `collection=favourites`，查询播放列表时传 `list_id`，二选一。DLsite 不接受 `collection` 或非空 `list_id`，可用 `q` 搜索商品编号、标题和社团，最多 1024 个 UTF-8 字节。DLsite 拉取 Play 返回的购买编号和日期，按购买日期倒序、编号升序排列。通常只补所选页的资料，主动按文字搜索时可能批量请求更多编号的资料。缺少标题时保留编号。结果不保证涵盖站点全部订单，列表可见不代表站点允许下载。遇到验证或不支持的页面时应提示前往官网处理，浏览器登录不会自动连接 Ruri。
 
 作品项为 `{id,code,title,circle,cover,purchased_at,local_work_id,local_works,online_work_id,downloaded}`。`id` 为站点标识，`code` 为商品编号，未知时为空。`purchased_at` 为 RFC3339 时间，未知或不适用时为空。每页按 RJ、BJ、VJ 完整编号查找本库有效作品，保留所有同号副本。仅唯一匹配时给出 `local_work_id`。`local_works` 元素为 `{id,title,source_name,media_present}`，媒体标志仅说明索引有音视频，不能证明已有完整本地副本。浏览列表不自动入库。
+
+## ASMRMoon 在线目录
+
+`remote.asmrmoon` 允许成员、管理员和 Android 本机库所有者浏览。游客不能调用该组站点接口。`sites.asmrmoon` 仅向管理员及本机库所有者提供，允许测试连接、连接和断开站点账号、查看选择及入库。成员始终按公开访问处理。管理员未连接或从非安全连接浏览时只使用公开身份。
+
+- 登录时 `username` 为邮箱。仅支持邮箱和密码。断开只撤销当前 Ruri 会话保存的连接，不改变官网其他设备的登录状态。
+- `POST /sites/asmrmoon/test-connection` 提交 `{}`，匿名读取公开根目录，成功返回 `{"connected":true}`。未提交账号或密码，不影响登录，不表示对某个目录有权限。
+- `POST /sites/asmrmoon/browse` 提交 `{"path":"/","q":"","page":1,"per_page":100}`。示例即默认值，页号最多 10000，每页最多 200。路径以单个斜杠起始，最长 4096 字节、64 层，不允许相对跳转。仅用户主动搜索时发送非空 `q`（最多 512 个 UTF-8 字节），在当前目录内向站点搜索。返回 `{items,page,per_page,total,has_more}`。站点搜索计数可能不完整，按 `has_more` 翻页。
+- 每项包含 `path,name,is_dir,size,modified,kind`。时间使用 RFC3339，未知时为空字符串。`node_id` 表示库中已存在对应节点，父目录存在不能推断所有后代都已加入。能搜到名字不能证明可进入或播放。
+- `GET /sites/asmrmoon/selections` 只读本库，返回 `{"items":[...]}`，按路径列出之前明确选择的刷新范围。父目录覆盖其中的公开文件和子目录，先后顺序不限。单独确认过的受限文件和分段视频保留独立刷新入口。只合并显示范围，不删除历史选择、文件或收听进度。刷新前重新核对当前状态。
+- `POST /sites/asmrmoon/import` 需要确认所选资料、文件名和上级路径将在库内共享。提交 1 至 100 个互不包含、无重复的选择。直接复制每项的 `path,is_dir,size,modified`。可选择站点首页列出的一级目录（例如 `/English`），不能选择站点根 `/`。单选文件时路径至少包含分区、子目录和文件名。先选子项再勾选父目录时客户端只提交父目录。接口仍拒绝在同一请求中提交互相包含的路径。例子为 `{"items":[{"path":"/中文音声/示例/雨声.mp3","is_dir":false,"size":2048,"modified":"2026-12-16T12:00:00Z"}],"confirm_shared":true}`。返回 `{node_ids,work_ids}`，其中节点供 [播放解析](playback.md) 使用。入库不会自动下载或播放。
+- 文件按路径追加。目录按完整的公开目录树更新该范围，最多 200 个目录、共 5000 个条目。受限目录需展开后单选有权访问的文件。再次确认时重新核对权限和变更，读取不完整或并发修订过期时不替换原范围。索引发布后再归档。调用中断时先读取已选范围再决定是否重试。保留本地副本，不转移播放权限。仅公开普通文件可按来源下载，受限文件和分段视频仅支持有权限的在线播放。
+
+## ASMR.one 作品卡片
+
+收藏和播放列表里的作品可额外带有 `voice_actors`、`tags`（仅含 `name` 的对象数组）、`duration_seconds`、`rating`（公开评分）、`site_has_subtitle` 和 `age_rating`。站点未提供的可选信息留空或省略。不会为了补齐卡片逐个请求音轨。私有列表不返回站点封面地址，按作品编号使用来源封面接口。示例为某部作品可能包含的部分字段。
+
+```json
+{"voice_actors":[{"name":"晴音"}],"tags":[{"name":"雨声"}],"duration_seconds":900,"rating":4.7,"site_has_subtitle":true,"age_rating":"all_ages"}
+```
 
 ## ASMR.one 收藏
 
@@ -81,6 +101,12 @@ ASMR.one 查询网站收藏时传 `collection=favourites`，查询播放列表�
 |---|---|---|
 | 400 | site_invalid | 检查站点、编号、选择范围及目标目录。 |
 | 403 | site_insecure、site_rejected | 使用可信 HTTPS 或本机入口，或到站点确认权限。 |
+| 400 | moon_too_large | 减少选择项或改选较小的子目录。 |
+| 403 | moon_select_files | 打开目录后单独确认文件。 |
+| 403 | site_membership_required | 读取 `error.details.required_tier` 显示站点所需等级。保留现有登录，未连接的管理员可以登录重试。 |
+| 403 | site_access_verification_required | 网站要求网页验证。更换网络或配置可用的来源代理后重试。保持当前登录。 |
+| 412 | stale_revision | 重新读取目录，核对最新内容后再次确认。 |
+| 422 | site_login_extra_verification | 当前账号要求额外验证。前往官网，Ruri 不支持该登录方式。 |
 | 403 | site_login_verification_required | 公开登录页要求浏览器验证。Ruri 尚未向站点提交账号或密码，无法在应用内完成此步骤。浏览器的登录状态不会传给 Ruri。 |
 | 403 | site_login_blocked | DLsite 拒绝访问登录页，账号和密码尚未发给站点。前往官网确认或检查来源代理。 |
 | 404 | site_download_missing | 刷新任务列表。 |
@@ -90,6 +116,8 @@ ASMR.one 查询网站收藏时传 `collection=favourites`，查询播放列表�
 | 422 | site_login_failed、site_unsupported | 检查站点账号或前往官网查看支持的操作。 |
 | 422 | site_login_unsupported | 无法识别 DLsite 登录表单，尚未向站点提交凭据。前往官网查看是否需要额外验证。 |
 | 429 | site_limited | 等待后手动重试。 |
+| 502 | site_login_proxy_unavailable | 通过代理打开 DLsite 登录页失败，尚未向站点提交凭据。检查来源代理、作品资料代理或系统代理后重试。 |
+| 502 | site_proxy_unavailable | 站点请求或媒体请求的代理连接失败。保留 Ruri 会话和已有资料。管理员检查代理后重试，成员联系管理员。此错误无法说明是否提交过凭据。 |
 | 502、504 | site_login_unavailable、site_login_timeout | 无法读取 DLsite 登录页或读取超时，尚未向站点提交凭据。检查网络和来源代理后重试。 |
 | 502 | site_play_unavailable | 已提交登录请求，但无法在 DLsite Play 确认登录状态。检查网络和来源代理后重新登录。 |
 | 502、503 | site_unavailable | 保留最近结果，稍后重试。 |

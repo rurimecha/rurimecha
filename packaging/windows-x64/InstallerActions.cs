@@ -1,7 +1,5 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Text.RegularExpressions;
 using WixToolset.Dtf.WindowsInstaller;
 using FileAttributes = System.IO.FileAttributes;
 
@@ -36,99 +34,101 @@ public static class InstallerActions
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Rurimecha", "data");
     }
 
-    // Only these Core-owned locations are eligible for removal. Additional files
-    // in the data directory may belong to the user, even inside a cache folder.
-    private static readonly Regex CoreDataFolders = new Regex(
-        @"\A(?:ai-gateway|audio-preparation|images|license|logs|tls|transcodes|" +
-        @"voice-catalog(?:/(?:covers|profiles))?|media-tools(?:/(?:ffmpeg-[\w.-]+|\.preparing-\d+))?|" +
-        @"core\.db\.before-v\d+-\d+)\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-
-    private static readonly Regex CoreDataFiles = new Regex(@"\A(?:" +
-        @"core\.lock|(?:core|scrape-results|media-results)\.db(?:-wal|-shm|-journal)?|" +
-        @"network\.json|desktop-startup\.log|default-admin-password\.txt|api-token|setup-code|\.(?:network|default-admin-password)-\d+|" +
-        @"core\.db\.before-v\d+-\d+/core\.db(?:-wal|-shm|-journal)?|" +
-        @"ai-gateway/(?:settings\.json|\.gateway-settings-\d+)|" +
-        @"audio-preparation/(?:\.lock|format|clip-[a-f0-9]{24}\.wav)|" +
-        @"images/(?:[a-f0-9]{64}-[a-f0-9]{64}|\.(?:image|ruri)-\d+)|" +
-        @"license/(?:identity\.json|license\.lock|\.identity-\d+)|" +
-        @"logs/(?:core\.jsonl(?:\.\d+)?|\.log-retention-\d+)|" +
-        @"tls/[a-f0-9]{32}\.(?:crt|key)|" +
-        @"transcodes/(?:[a-f0-9]{64}\.audio|ruri-\d+\.part)|" +
-        @"voice-catalog/(?:catalog\.json|profiles/[a-f0-9]{32}\.json|covers/[a-f0-9]{32}\.img|(?:(?:profiles|covers)/)?\.voice-\d+)|" +
-        @"media-tools/(?:ffmpeg-[\w.-]+|\.preparing-\d+)/(?:ffmpeg\.exe|ffprobe\.exe|LICENSE\.txt|download)" +
-        @")\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-
-    private sealed class UnsafeDataException : IOException
+    // Only the fixed application data root is removable. Never take its path
+    // from MSI properties, a media source, or the selected install directory.
+    private static void CheckDirectoryLinks(string directory)
     {
-        public UnsafeDataException(string message) : base(message) {}
+        // Only inspect directory boundaries. Model file names and package layouts
+        // do not determine whether a store can be removed.
+        foreach (string child in Directory.EnumerateDirectories(directory))
+        {
+            if ((File.GetAttributes(child) & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("Linked directory inside application data.");
+            CheckDirectoryLinks(child);
+        }
     }
 
-    public static void ClearDataDirectory(string directory)
+    private static string ExtendedPath(string directory)
+    {
+        string path = Path.GetFullPath(directory);
+        return path.StartsWith(@"\\", StringComparison.Ordinal)
+            ? @"\\?\UNC\" + path.Substring(2)
+            : @"\\?\" + path;
+    }
+
+    private static bool CheckDataDirectory(string directory)
     {
         var root = new DirectoryInfo(directory);
-        FileAttributes rootAttributes;
-        try { rootAttributes = File.GetAttributes(root.FullName); }
-        catch (FileNotFoundException) { return; }
-        catch (DirectoryNotFoundException) { return; }
-        RejectLink(rootAttributes);
-        if ((rootAttributes & FileAttributes.Directory) == 0)
-            throw new UnsafeDataException("应用数据路径不是文件夹。请检查数据位置后重试，或取消勾选数据清理。");
-        for (DirectoryInfo parent = root.Parent; parent != null; parent = parent.Parent)
-            RejectLink(parent.Attributes);
+        for (DirectoryInfo current = root; current != null; current = current.Parent)
+        {
+            FileAttributes attrs;
+            try { attrs = File.GetAttributes(current.FullName); }
+            catch (FileNotFoundException) { return false; }
+            catch (DirectoryNotFoundException) { return false; }
+            if ((attrs & FileAttributes.ReparsePoint) != 0 || (attrs & FileAttributes.Directory) == 0)
+                throw new IOException("Unsafe application data directory.");
+        }
 
-        var entries = new List<FileSystemInfo>();
-        InspectDataEntries(root, "", entries);
+        // Never create a lock or modify the profile during MSI preflight.
         string lockPath = Path.Combine(root.FullName, "core.lock");
-        using (File.Open(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+        try
         {
-            foreach (FileSystemInfo entry in entries)
-            {
-                if (string.Equals(entry.FullName, lockPath, StringComparison.OrdinalIgnoreCase)) continue;
-                RejectLink(File.GetAttributes(entry.FullName));
-                entry.Delete();
-            }
+            if ((File.GetAttributes(lockPath) & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("Unsafe application lock.");
+            using (File.Open(lockPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
         }
-        File.Delete(lockPath);
-        root.Delete();
+        catch (FileNotFoundException) { }
+        CheckDirectoryLinks(ExtendedPath(root.FullName));
+        return true;
     }
 
-    private static void RejectLink(FileAttributes attributes)
+    public sealed class DataRemoval : MarshalByRefObject
     {
-        if ((attributes & FileAttributes.ReparsePoint) != 0)
-            throw new UnsafeDataException("数据目录包含链接，未清除数据。请检查该目录后重试，或取消勾选数据清理。");
+        public bool Run(bool clear)
+        {
+            string directory = DataDirectory();
+            if (!CheckDataDirectory(directory)) return false;
+            if (clear) Directory.Delete(ExtendedPath(directory), true);
+            return true;
+        }
     }
 
-    private static void InspectDataEntries(DirectoryInfo directory, string prefix, List<FileSystemInfo> entries)
+    private static bool RunRemoval(bool clear)
     {
-        foreach (FileSystemInfo entry in directory.GetFileSystemInfos())
+        // msiexec can cache legacy path handling before the custom action loads.
+        // Use the same isolated CLR settings for preflight and deletion so both
+        // accept extended paths, including deeply nested models from older builds.
+        Type action = typeof(DataRemoval);
+        string dir = Path.GetDirectoryName(action.Assembly.Location);
+        var domain = AppDomain.CreateDomain("Ruri data removal", null, new AppDomainSetup {
+            ApplicationBase = dir,
+            TargetFrameworkName = ".NETFramework,Version=v4.8",
+            ConfigurationFile = Path.Combine(dir, "CustomAction.config")
+        });
+        try
         {
-            RejectLink(entry.Attributes);
-            string relativePath = prefix + entry.Name;
-            var child = entry as DirectoryInfo;
-            if (!(child != null ? CoreDataFolders : CoreDataFiles).IsMatch(relativePath))
-                throw new UnsafeDataException("数据目录含有额外文件或文件夹。请先将额外资料移出数据目录再重试，或取消勾选数据清理。");
-            if (child != null) InspectDataEntries(child, relativePath + "/", entries);
-            entries.Add(entry);
+            var worker = (DataRemoval)domain.CreateInstanceFromAndUnwrap(action.Assembly.Location, action.FullName);
+            return worker.Run(clear);
         }
+        finally { AppDomain.Unload(domain); }
     }
 
     [CustomAction]
     public static ActionResult PrepareRemoveData(Session session)
     {
-        if (session["RollbackDisabled"] != "")
-            return Fail(session, "当前的 Windows 安装设置不支持同时清理数据。请取消勾选数据清理后卸载。", null);
-        var data = new CustomActionData();
-        data.Add("Directory", DataDirectory());
-        session["RemoveUserData"] = data.ToString();
-        return ActionResult.Success;
+        try
+        {
+            if (RunRemoval(false)) session["RuriClearChecked"] = "1";
+            return ActionResult.Success;
+        }
+        catch (Exception error) { return Fail(session, "未开始卸载。请从系统托盘退出 Ruri，确认数据目录可读写，且该目录及其中的子目录都不是链接。请重试，或取消勾选数据清理。", error); }
     }
 
     [CustomAction]
     public static ActionResult RemoveUserData(Session session)
     {
-        try { ClearDataDirectory(session.CustomActionData["Directory"]); return ActionResult.Success; }
-        catch (UnsafeDataException error) { return Fail(session, error.Message, null); }
-        catch (Exception error) { return Fail(session, "无法完成应用数据清理。请退出 Ruri、确认数据目录可写后重试，或取消勾选数据清理。", error); }
+        try { RunRemoval(true); return ActionResult.Success; }
+        catch (Exception error) { return Fail(session, @"程序已卸载，但未能清除全部数据。请按 Win+R 打开 %LOCALAPPDATA%\Rurimecha\data，核对剩余文件并保留需要的资料。", error); }
     }
 
     private static ActionResult Fail(Session session, string message, Exception error)

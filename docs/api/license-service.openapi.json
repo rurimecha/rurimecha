@@ -211,7 +211,7 @@
       },
       "post": {
         "operationId": "createCustomer",
-        "description": "Create purchase contact metadata; this does not create an email-authenticated customer account.",
+        "description": "Create customer contact information; this does not create an email-authenticated customer account.",
         "responses": {
           "200": {
             "description": "Success",
@@ -285,7 +285,7 @@
     "/admin/customers/{customer}": {
       "put": {
         "operationId": "updateCustomer",
-        "description": "Full replacement of purchase contact metadata.",
+        "description": "Full replacement of customer contact information.",
         "responses": {
           "200": {
             "description": "Success",
@@ -484,7 +484,7 @@
       },
       "post": {
         "operationId": "createLicense",
-        "description": "Issue a 31-day pass. Paid passes can activate indefinitely and support manual refunds within seven days of creation while never activated. Trial passes are limited to one per customer and must activate within seven days. Creation confirms payment for paid passes. First activation atomically starts the duration. No payment is executed here.",
+        "description": "Issue a license. Its term starts on first activation. Set duration_months for calendar months or omit it for 31 days. Trial licenses must be activated within seven days. A customer can receive another trial after the previous one expires.",
         "responses": {
           "200": {
             "description": "Success",
@@ -577,6 +577,12 @@
                     "minimum": 1,
                     "maximum": 100,
                     "description": "The number of devices that can be bound. Defaults to 2 for a trial when omitted."
+                  },
+                  "duration_months": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1200,
+                    "description": "Calendar months from first activation in UTC+08:00, clamped to the last day of the target month. Omission preserves the 31-day term."
                   },
                   "order_ref": {
                     "type": "string",
@@ -1283,7 +1289,7 @@
     "/v1/self": {
       "post": {
         "operationId": "customerSelfServiceUnavailable",
-        "description": "Intentionally disabled until purchase-email verification is configured; license key alone is insufficient.",
+        "description": "This endpoint is disabled. A license key alone cannot verify the account.",
         "responses": {
           "503": {
             "$ref": "#/components/responses/Unavailable"
@@ -1294,7 +1300,7 @@
     "/v1/release": {
       "post": {
         "operationId": "customerReleaseUnavailable",
-        "description": "Intentionally disabled until purchase-email verification is configured. Use Core instance deactivation or an authenticated administrator.",
+        "description": "This endpoint is disabled. Use Core instance deactivation or an authenticated administrator.",
         "responses": {
           "503": {
             "$ref": "#/components/responses/Unavailable"
@@ -1305,7 +1311,7 @@
     "/admin/licenses/{license}/refund": {
       "post": {
         "operationId": "refundLicense",
-        "description": "Manual refund transition. request locks a never-activated paid pass within seven days of creation. complete records money already returned and permanently blocks activation. cancel reopens activation after a confirmed refund failure or cancellation. request and complete are idempotent.",
+        "description": "For an eligible license that has never been activated, request blocks activation within seven days of creation. Use complete to permanently disable activation or cancel to release the block. The request and complete actions are idempotent.",
         "responses": {
           "200": {
             "description": "Success",
@@ -2546,6 +2552,222 @@
           }
         }
       }
+    },
+    "/v1/catalog/ticket": {
+      "post": {
+        "operationId": "catalogTicket",
+        "description": "Check the current activation and return a read credential for up to five minutes. The license center records the activation, device and public IP for seven UTC dates. This does not activate or replace a device.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "certificate": {
+                    "type": "string"
+                  },
+                  "proof": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "certificate",
+                  "proof"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Short-lived catalog credential",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ticket": {
+                      "type": "string"
+                    },
+                    "expires_at": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "ticket",
+                    "expires_at"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Activation rejected, including license_device_changed when the binding already has a different target.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/admin/catalog-access": {
+      "get": {
+        "operationId": "catalogAccessHistory",
+        "description": "License administrator only. View recent catalog exchanges by activation and IP. Network changes alone do not establish a device count.",
+        "responses": {
+          "200": {
+            "description": "Daily access per activation and IP",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total": {
+                      "type": "integer"
+                    },
+                    "devices": {
+                      "type": "integer"
+                    },
+                    "limit": {
+                      "type": "integer"
+                    },
+                    "offset": {
+                      "type": "integer"
+                    },
+                    "capacity": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "suffix": {
+                            "type": "string"
+                          },
+                          "host_id": {
+                            "type": "string"
+                          },
+                          "activation_id": {
+                            "type": "string"
+                          },
+                          "device_name": {
+                            "type": "string"
+                          },
+                          "device_type": {
+                            "type": "string"
+                          },
+                          "ip": {
+                            "type": "string"
+                          },
+                          "first_seen": {
+                            "type": "string"
+                          },
+                          "last_seen": {
+                            "type": "string"
+                          },
+                          "requests": {
+                            "type": "integer"
+                          },
+                          "overlaps": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "license_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -2612,6 +2834,13 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "duration_months": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1200,
+            "nullable": true,
+            "description": "Calendar months from first activation in UTC+08:00, clamped to the last day of the target month. Null preserves the 31-day term."
           },
           "order_ref": {
             "type": "string",

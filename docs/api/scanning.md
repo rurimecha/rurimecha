@@ -10,19 +10,20 @@
 | --- | --- | --- |
 | GET / POST | /sources | 来源分页/创建 |
 | GET / PUT / DELETE | /sources/{source} | 详情/修改名称/移除根目录并删除其媒体元数据 |
+| GET | /sources/{source}/access | 仅检查已登记的本地来源根目录能否打开 |
 | GET | /sources/{source}/nodes | 节点分页及子目录浏览 |
 | GET | /nodes/{node} | 单个节点，包括保留的缺失记录 |
 | GET | /sources/{source}/remote-works | 浏览来源作品；支持 page、page_size、q、search_field 和 sort |
 | GET | /sources/{source}/remote-facets | 读取来源已有的社团、声优或标签；使用 field= circle、voice 或 tag |
 | GET | /sources/{source}/remote-works/{code} | 查看在线作品资料和音轨树 |
-| GET | /sources/{source}/remote-works/{code}/cover | 查看来源原始封面，或用 `?size=thumbnail` 读取列表缩略图 |
+| GET | /sources/{source}/remote-works/{code}/cover | 查看来源原始封面，或用 `?size=thumbnail` 和 `?size=card` 分别读取列表和卡片缩略图 |
 | GET | /works/{work}/remote-cover | 读取已入库作品的来源封面 |
 | POST | /sources/{source}/remote-works/{code}/import | 收录所选在线作品文件 |
 | GET | /works/{work}/remote-download | 管理员查看作品可选目录树、完整副本状态及最近一次保存任务 |
 | POST | /works/{work}/remote-download | 管理员按选中的文件批量保存作品，保留目录结构 |
 | GET | /nodes/{node}/remote-download | 查看远端文件在服务器上的实际保存状态及最近一次任务 |
 | POST | /nodes/{node}/remote-download | 将远端文件保存到来源的下载目录 |
-| GET | /remote-download-jobs | 管理员分页查看保存任务，可用 `source_id` 限定 ASMR.one 或自建兼容来源 |
+| GET | /remote-download-jobs | 管理员分页查看保存任务，可用 `source_id` 限定 ASMR.one、ASMRMoon 或自建兼容来源 |
 | GET | /remote-download-jobs/{job} | 查看保存进度 |
 | POST | /remote-download-jobs/{job}/cancel | 停止保存并保留已下载内容 |
 | POST | /remote-download-jobs/{job}/resume | 沿用原任务 ID 继续失败或中断任务的未完成文件，复用可续传内容 |
@@ -31,9 +32,13 @@
 | POST | /scan-jobs/{job}/cancel | 请求取消，无请求体 |
 | GET | /scan-jobs/{job}/issues | 扫描问题分页 |
 
-来源作品列表中的 `cover_url` 默认返回原图。列表可请求 `GET /sources/{source}/remote-works/{code}/cover?size=thumbnail`，返回保持比例、最长边不超过 192 像素的 JPEG。原图与缩略图的 ETag 独立；未知尺寸返回 400。
+来源作品列表中的 `cover_url` 默认返回原图。紧凑列表使用 `?size=thumbnail`，最长边 192 像素。`GET /info` 包含 `remote.cover_cards` 时，卡片可用 `GET /sources/builtin-asmr-one/remote-works/RJ123456/cover?size=card`，最长边 512 像素。两个尺寸都返回等比 JPEG，不放大较小的原图。客户端仅在用户查看大图时请求原图。原图和两档缩略图分别使用独立 ETag。未知尺寸返回 400。三种尺寸沿用来源封面的读取权限。
 
 ## 来源
+
+支持 `sources.access` 的服务器允许已登录的管理员和成员调用 `GET /sources/{source}/access`。访客无权调用。只接受来源 ID，无请求体、查询参数、分页或写入。返回 200 和 `{"state":"available"}`（此刻可以打开本地根目录）、`{"state":"unavailable"}`（打不开）或 `{"state":"unknown"}`（在线来源等不适用的来源）。来源不存在返回 404。不会列出文件、访问在线站点、重扫、变更修订或返回路径。检查在读取来源配置后进行，不保证单个文件存在，不能据此删除索引。
+
+作品列表和详情的 `WorkDisplay` 可带 `local_source_id`，表示作品根目录所属的本地来源。客户端先展示索引，再按来源合并检查请求。Android 本机文档库不声明此能力，按系统文件夹权限处理。
 
 ```json
 {"name":"睡眠","path":"/mnt/data/睡眠","enabled":true}
@@ -44,6 +49,8 @@
 内置 ASMR.one 来源使用固定 ID `builtin-asmr-one`，`kind=kikoeru_compatible`、`builtin=true`，站点为`https://asmr.one`、接口为`https://api.asmr.one`、契约为`one`。Core启动时只补建缺失记录，不联网探测、不覆盖已有名称、代理、下载目录或修订，不自动浏览、入库或下载。它与用户添加的同网址来源独立共存；自行添加的来源`builtin=false`，站点与接口地址不要求唯一。声优页面的兼容来源入口固定使用内置来源；社团和画师仍可选择已配置来源。
 
 内置 DLsite 来源使用固定 ID `builtin-dlsite`、`kind=kikoeru_compatible`、`builtin=true` 和保留的 `remote_dialect=dlsite_play`。启动不登录站点，不移动同名本地来源及其文件。已购列表、选择追加和整包操作见[站点账号](sites.md)。下载目录留空恢复默认目录，代理留空沿用资料获取的设置。自建来源不能使用此契约。
+
+内置 ASMRMoon 使用固定 ID `builtin-asmrmoon`，`builtin=true`、`kind=kikoeru_compatible` 和专用的 `remote_dialect=asmrmoon`。仅通过[在线目录](sites.md#asmrmoon-在线目录)浏览和选取条目。列出来源、启动或刷新本地文件均不抓取远端目录。
 
 内置来源允许按既有ETag修改名称、代理和下载目录；不能停用或移除。DELETE返回409 `builtin_source`，在停任务或清理任何资料前拒绝。普通来源仍沿用原移除流程。返回DTO的`builtin`为只读标记，不能在POST/PUT中赋值。ASMR.one 作品继续通过该来源的既有`remote-works`接口浏览和显式入库，已入库作品保持原有来源身份，不迁移或合并至内置来源。
 
@@ -123,9 +130,13 @@ queued → running → succeeded / partial / failed
 
 任务公共字段：id、state、phase、source_ids、mark_missing、request_id、observed_nodes、issue_count、error、created_at、started_at、finished_at。时间尚未发生为 null，error 正常为 null，failed/interrupted 时提供 code 和 message。列表返回摘要；详情及启动/取消响应还提供 roots 数组，每项 source_id、complete、observed_nodes、issue_count。
 
+失败时 `error.code` 可为 `folder_permission`（重新授权原文件夹）、`folder_read`（文件夹读取失败）、`scan_save_failed`（未能写入扫描结果）或 `scan_failed`（其他原因）。例如 `{"code":"folder_permission","message":"Choose the same folder again and allow Ruri to read it."}`。中断仍为 `interrupted`。不要向用户显示原始错误。多来源任务仅在某个来源明确关联错误时才对该来源发起授权。按来源继续使用 `POST /scan-jobs/{job}/items/{source}/retry`，已完成来源不重扫。
+
 phase 为 queued/enumerating/publishing/finished。详情查询在枚举批次间更新 observed_nodes/issue_count（含根），无需等待数据库写连接；发布后返回最终精确计数。枚举没有预知总数，不提供虚假百分比；roots 仍在发布结束后提供。活动取消信号同样不等待写连接，取消或失败保留已统计计数，不发布部分索引。进程异常中止可能丢失最后一段内存进度。
 
 日志记录扫描开始、阶段/批次进度、取消请求和结束；可通过认证日志接口按 job_id 或 request_id 检索。普通扫描不启动媒体读取；音视频信息提取是独立可取消任务，参见 media-probe.md。问题接口按分页返回 id、source_id、path、path_base64、operation、message。partial 的单项错误在此查询，不能只看 error 是否为空。
+
+Android 本机一次扫描多个文件夹时，单个文件夹授权失效或无法读取会使任务部分完成。问题项按 `source_id` 指明具体来源，`operation` 为 `folder_permission` 或 `folder_read`。其余来源继续扫描，未读取来源不标记文件缺失。
 
 挂载文件系统的阻塞调用可能延迟取消：canceling 不等于 canceled。前端应持续展示当前状态，不把关闭页面、停止轮询或网络超时当作任务已停止。
 
@@ -215,16 +226,33 @@ mark_missing=true 只核对被扫描子树的缺失，兄弟节点不改变 pres
 
 ## 前端媒体与未归档视图
 
-`GET /nodes` 跨来源分页，参数与 `/sources/{source}/nodes` 相同。两者提供 `view=all|media|unarchived`（默认 all）和上述完整筛选。media 保留目录和音视频文件；unarchived 仅返回 present 音视频文件，并排除已移除或正在移除的来源、拥有 active 作品 included 归属的文件、任一祖先或自身 ignored=true / boundary=exclude 的节点。被假删除作品的直属文件及普通子目录同样排除，独立子作品不受父作品假删除影响。该视图不创建作品、不触发探测，以有效已有观察及节点属性/扩展名作为类型线索，不保证媒体可解码。过滤在分页前执行，total/items 在同一只读快照取得。已归档展示仍使用 `/works`，不以 identification_state 区分归档。
+`GET /nodes` 跨来源分页，参数与 `/sources/{source}/nodes` 相同。两者提供 `view=all|media|unarchived|asmr`（默认 all）和上述完整筛选。media 保留目录和音视频文件；unarchived 仅返回 present 音视频文件，并排除已移除或正在移除的来源、拥有 active 作品 included 归属的文件、任一祖先或自身 ignored=true / boundary=exclude 的节点。被假删除作品的直属文件及普通子目录同样排除，独立子作品不受父作品假删除影响。该视图不创建作品、不触发探测，以有效已有观察及节点属性/扩展名作为类型线索，不保证媒体可解码。过滤在分页前执行，total/items 在同一只读快照取得。已归档展示仍使用 `/works`，不以 identification_state 区分归档。
+
+### 无编号音轨
+
+管理员和成员可使用 `GET /nodes?view=asmr&limit=30&offset=0`。只返回已启用来源中有已发布无编号归属、当前存在且可播放的文件，按原有节点分页和排序。来源限定版、收藏集文件子集和播放查询沿用各自范围。可叠加原有筛选和以下精确条件，参数均要做 URL 编码。其他 view 传以下任一参数返回 400。
+
+| 查询参数 | 作用 |
+| --- | --- |
+| author | 作者名。目录作者可跨来源和已知别名检索，也可匹配音频作者 |
+| topic | 内容标签、栏目、日期、合集或音频专辑 |
+| content_tags | 逗号分隔的内容标签，归一去重后 1 到 24 项。每条音轨须同时符合所有标签 |
+| group_id | 最近的作品、合集、栏目或日期目录 ID |
+
+`q` 搜索文件名、音轨标题、作者、分组与标签。限定某个作品根可用 `parent_id=根节点ID&recursive=true`。列表和计数在同一读快照计算。全库或递归浏览时，同一播放组、同一目录或平行格式目录下同名的不同音频格式默认只列首选可用文件。显式传 `formats` 可查找其他格式。原始目录仍列出全部文件。
+
+节点可选的 `asmr` 对象包含 `role`，按需附带 `title`、`authors`、`tags`、`group`、`group_id` 和 `alternative_of`（另一个格式的首选节点 ID）。其中作者和标签为字符串数组。可另有 `collections`、`sections`、`dates`、`album`、`tags_fixed`。返回的可选 `topic_counts` 按分页前的匹配音轨计数，相同标签每条只计一次，最多 256 项。示例为 `{"name":"掏耳","kind":"trigger","count":2}`，已知标签可附 `labels` 语言映射。媒体信息缺失时仍使用归档结果。点播使用 `POST /playback/resolve` 和有序 `node_ids`。
+
+验收时可在两个来源分别放入 `夏栀/雨夜.mp3` 与 `旧包/茶室/01.mp3`，另放入 `夏栀/RJ123456/01.wav`。把旧包的名称含义保存为作者夏栀并归档，按作者查询应得到两首，分页每页一首无重复。成员能播放，写属性返回 403。旧 ETag 写入返回 412，不应覆盖新值。
 
 ## 新增路径的默认自动处理
 
-`POST /sources` 使用 `automation` 对象分别设置 `auto_scan`、`auto_organize`、`auto_scrape`、`auto_probe`；提供对象时，省略的项目为 false。省略整个对象时，新来源默认开启这四项。来源和策略在同一事务保存，不会先按默认策略运行再更新；已有来源的策略不受影响。指定对象时默认使用 600 秒核对、3 秒合并等待及完整成功后的缺失核对，并在自动扫描或媒体信息提取开启时监听目录变化。后续可通过自动化策略接口分别调整。
+`POST /sources` 使用 `automation` 对象分别设置 `auto_scan`、`auto_organize`、`auto_scrape`、`auto_probe`；提供对象时，省略的项目为 false。省略整个对象时，新来源默认开启这四项。另有独立的 `video_pictures`，省略为 true，仅在提取媒体信息时使用。来源和策略在同一事务保存，不会先按默认策略运行再更新；已有来源的策略不受影响。指定对象时默认使用 600 秒核对、3 秒合并等待及完整成功后的缺失核对，并在自动扫描或媒体信息提取开启时监听目录变化。后续可通过自动化策略接口分别调整。
 
 例如只自动归档和提取已有文件：
 
 ```json
-{"name":"媒体目录","path":"/media","automation":{"auto_scan":false,"auto_organize":true,"auto_scrape":false,"auto_probe":true}}
+{"name":"媒体目录","path":"/media","automation":{"auto_scan":false,"auto_organize":true,"auto_scrape":false,"auto_probe":true,"video_pictures":true}}
 ```
 
 关闭自动扫描后，可由手动扫描提供数据；没有可处理内容时不创建后续自动任务。未知字段明确拒绝。
@@ -248,7 +276,7 @@ mark_missing=true 只核对被扫描子树的缺失，兄弟节点不改变 pres
 
 ### 兼容来源连接测试
 
-`POST /sources/test-connection`（管理员）接受 `{remote_site_url, proxy_url?}`，测试尚未保存的网站地址和可选代理。成功返回 `{connected:true,elapsed_ms}`；30 秒超时，输入错误 400，未知站点 422/remote_source_unsupported，访问受限 422/remote_source_access_denied，网络故障 502/remote_source_unavailable。与创建来源共用兼容性探测，不修改数据库，不导入作品；成功仅说明可浏览，不保证所有音频文件可播放或下载速度。
+`POST /sources/test-connection`（管理员）接受 `{remote_site_url, proxy_url?}`，测试尚未保存的网站地址和可选代理。成功返回 `{connected:true,elapsed_ms}`；30 秒超时，输入错误 400，未知站点 422/remote_source_unsupported，访问受限 422/remote_source_access_denied，代理连接失败 502/site_proxy_unavailable，其他网络故障 502/remote_source_unavailable。与创建来源共用兼容性探测，不修改数据库，不导入作品；成功仅说明可浏览，不保证所有音频文件可播放或下载速度。
 
 `POST /sources/test-download-directory`（管理员）接受 `{"download_path":"/media/downloads"}`，可在保存来源前检查服务器绝对目录。服务器按需创建目标与下载暂存目录，以运行服务的身份实际创建、写入、完成保存并清理专用测试文件。成功返回 204。无效路径返回 400 `download_folder_invalid`，目标与应用数据重叠返回 400 `media_data_overlap`。无法写入返回 422 `download_folder_unwritable`，无法完成硬链接发布返回 422 `download_folder_publish_failed`。创建或更新来源时，每次显式提交非空下载目录都重新测试，失败时不保存配置。清空目录不做写入测试。开始单文件或作品下载时再次检查当前目录。
 
@@ -289,3 +317,11 @@ Finishing a compatible-source download starts the same local-refresh workflow wi
 Android uses its selected download destination or app download directory without registering a new local source. Existing independently registered download sources remain untouched. Changing destinations withdraws the previous local projection without deleting files.
 
 If Android folder access has been revoked, the scan fails without withdrawing prior observations. The workflow's scan stage reports `folder_permission`; clients can offer download-location settings and retry after the user grants access again.
+
+## 重新关联应用下载目录
+
+仅服务器管理员和 Android 本机媒体库所有者可用，`GET /info` 提供 `sources.download_folders`。成员和游客无权列出或关联。客户端应告知服务器管理员，关联后共享库用户可以查看和播放其中的文件。
+
+- `GET /download-folders` 无参数，不分页。返回 `{"items":[{"id":"src-builtin-dlsite","samples":["RJ123456"]}]}`，每项最多列三个子文件夹名称。仅检查应用管理的下载文件夹，忽略链接、已关联的目录和其他应用数据。用户自选下载位置沿用添加本地来源的入口。
+- 选中后提交 `POST /download-folders`，正文如 `{"id":"src-builtin-dlsite","name":"DLsite · 已下载"}`。名称为非空白显示名，最多 256 个 UTF-8 字节。服务端重新核对候选，不接受路径。成功返回 201、来源对象、Location 和 ETag。重复关联、目录已失效或目录冲突返回 409，请刷新列表。不会移动、删除文件或恢复原站点账号。
+- 新增的本地来源不启用自动处理。客户端单独调用 `POST /library-jobs`，仅传新来源 ID，保留默认的 `mark_missing=false`、`scrape=false` 和 `probe=false`。扫描进度、取消和重试沿用[串联任务接口](library-jobs.md)。扫描未启动时来源仍保留，先查看已有任务，按需重新发起。

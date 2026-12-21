@@ -1,6 +1,6 @@
 # Rurimecha FFmpeg 构建
 
-`9.0.2-rurimecha.3` 包含独立运行的 `ffmpeg` 和 `ffprobe`。六个目标共用同一份源码。
+`9.0.2-rurimecha.4` 包含独立运行的 `ffmpeg` 和 `ffprobe`。六个目标共用同一份源码。
 
 | 目标 | 打包用途 | 运行要求 |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ Android 工具为独立的 PIE 可执行文件。它们的 ELF 加载段支持 1
 桌面目标使用 Docker Buildx。Android 目标需要 Linux x86-64、`make`、`pkg-config`、`nasm` 和固定版本的 Android NDK。脚本通过 `ANDROID_HOME` 或 `ANDROID_SDK_ROOT` 定位 SDK，也可用 `RURI_FFMPEG_NDK` 指定完整 NDK 目录。具备 Buildx 的环境也可为 Dockerfile 选择 `--target android`，并用 `--build-context ndk=<NDK 目录>` 提供同一版本的 NDK。
 
 ```sh
-out=releases/ffmpeg/9.0.2-rurimecha.3
+out=releases/ffmpeg/9.0.2-rurimecha.4
 mkdir -p "$out"
 for target in linux-amd64 linux-arm64 windows-amd64 android-arm64-v8a android-armeabi-v7a android-x86_64; do
   third_party/ffmpeg/build-tools.sh "$target" "$out/$target"
@@ -69,7 +69,7 @@ third_party/ffmpeg/pack-prebuilt.sh "$out" releases/ffmpeg/package-input
 
 Rurimecha 打包脚本接收六个目标工具归档、对应源码归档和 `SHA256SUMS`。每个分架构 APK 使用对应的两个工具和通知。Windows 安装包同时附上 [MinGW-w64 与 Winpthreads 8.0.0 声明](redistribution/windows-amd64)。Docker 选与镜像架构一致的 Linux 工具，基础镜像须有兼容的 glibc。
 
-公开发行时，在二进制下载入口同时提供 `ruri-ffmpeg-9.0.2-rurimecha.3-sources.tar.gz`。发布容器镜像时，在镜像的说明页链接到对应发行版的源码。[GNU GPLv3 第 6 节](https://www.gnu.org/licenses/gpl-3.0.html#section6)
+公开发行时，在二进制下载入口同时提供 `ruri-ffmpeg-9.0.2-rurimecha.4-sources.tar.gz`。发布容器镜像时，在镜像的说明页链接到对应发行版的源码。[GNU GPLv3 第 6 节](https://www.gnu.org/licenses/gpl-3.0.html#section6)
 
 ## 本地验证记录
 

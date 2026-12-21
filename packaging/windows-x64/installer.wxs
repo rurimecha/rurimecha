@@ -31,16 +31,16 @@
     <Binary Id="RuriInstallerActions" SourceFile="$(var.ActionsDll)" />
     <CustomAction Id="NormalizeInstallFolder" BinaryKey="RuriInstallerActions" DllEntry="NormalizeInstallFolder" />
     <CustomAction Id="PrepareRemoveData" BinaryKey="RuriInstallerActions" DllEntry="PrepareRemoveData" />
-    <CustomAction Id="RemoveUserData" BinaryKey="RuriInstallerActions" DllEntry="RemoveUserData"
-                  Execute="commit" Impersonate="yes" />
+    <CustomAction Id="RemoveUserData" BinaryKey="RuriInstallerActions" DllEntry="RemoveUserData" />
     <InstallUISequence>
       <Show Dialog="PrepareDlg" Before="AppSearch">0</Show>
       <Show Dialog="RuriRemoveDlg" Before="ProgressDlg">Installed AND REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE AND NOT RuriRemovalConfirmed</Show>
     </InstallUISequence>
     <InstallExecuteSequence>
       <Custom Action="NormalizeInstallFolder" After="CostFinalize">NOT Installed AND NOT (REMOVE~="ALL")</Custom>
-      <Custom Action="PrepareRemoveData" Before="RemoveUserData">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE AND RURI_REMOVE_DATA="1"</Custom>
-      <Custom Action="RemoveUserData" Before="InstallFinalize">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE AND RURI_REMOVE_DATA="1"</Custom>
+      <!-- Refuse unsafe cleanup before MSI changes component registrations. -->
+      <Custom Action="PrepareRemoveData" Before="InstallInitialize">Installed AND REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE AND RURI_REMOVE_DATA="1"</Custom>
+      <Custom Action="RemoveUserData" After="InstallFinalize">RuriClearChecked="1" AND REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE AND RURI_REMOVE_DATA="1"</Custom>
     </InstallExecuteSequence>
     <UI>
       <!-- Skip WiX's placeholder license agreement. -->
@@ -81,11 +81,11 @@
         <Control Id="Title" Type="Text" X="15" Y="15" Width="340" Height="25"
                  Text="{\WixUI_Font_Title}选择是否保留应用数据" />
         <Control Id="Description" Type="Text" X="20" Y="50" Width="330" Height="42"
-                 Text="默认只卸载程序，保留数据以便重新安装。请先从系统托盘退出 Ruri。" />
+                 Text="请先从系统托盘退出 Ruri。默认只卸载程序，保留媒体库和本地模型，重新安装后可以继续使用。" />
         <Control Id="RemoveData" Type="CheckBox" X="20" Y="100" Width="330" Height="20"
                  Property="RURI_REMOVE_DATA" CheckBoxValue="1" Text="同时清除本机 Ruri 应用数据" />
-        <Control Id="Warning" Type="Text" X="20" Y="135" Width="330" Height="45"
-                 Text="勾选后将永久删除账户、媒体库资料（含收藏、进度和台本）、设置和本机授权信息。媒体来源目录中的音视频原文件不会删除。" />
+        <Control Id="Warning" Type="Text" X="20" Y="125" Width="330" Height="70"
+                 Text="勾选后点“卸载”将永久删除 %LOCALAPPDATA%\Rurimecha\data 内的全部文件，包括已下载的作品、待导入的原件、旧版和当前模型、账户、收藏、进度、台本、设置和本机授权信息。请先移出要保留的文件。目录外的媒体不受影响。" />
         <Control Id="Remove" Type="PushButton" X="225" Y="203" Width="65" Height="17" Default="yes" Text="卸载">
           <Publish Event="Remove" Value="ALL" Order="1">1</Publish>
           <Publish Property="REMOVE" Value="ALL" Order="2">1</Publish>

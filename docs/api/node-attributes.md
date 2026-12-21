@@ -15,7 +15,10 @@
 | category | none / main / bonus / video / other | 播放内容类别 |
 | effect | none / se / no_se | 效果版本；none 在播放分类中对应 default |
 | transparent | true / false | 目录是透明包装，不增加章节名称 |
-| collection | true / false | 集合容器提示，用于结构判断；完整归档时同步生成归档收藏集 |
+| collection | true / false | 归档收藏集的发布提示。显式设为 true 可保留单根合集 |
+| name_role | infer / author / compilation / work / section / tag / date / wrapper | 默认 auto:infer。作者、合集、作品、栏目、标签、日期或跳过这一层名称。文件只可指定 infer、author、work、tag、wrapper |
+| content_tags | infer / none / 逗号分隔的标签 | 默认 auto:infer。显式列表最多 24 项，每项 1 到 128 个 UTF-8 字节，不接受空白、换行和 NUL |
+| name_value | none 或有效文本 | 默认 auto:none。用作名称含义的取值，最多 512 个 UTF-8 字节，禁止空白值、换行和 NUL |
 | ignore | true / false | 忽略节点，目录会阻断整个子树 |
 
 默认 boundary 为 auto:infer；编号/格式/媒体类型/类别/效果均为 auto:none，三个布尔属性为 auto:false。扫描根据规则更新自动值。`auto:infer` 不说明这个目录最终不是作品根：标准 RJ 目录可由编号和结构推导为作品，最终边界用作品归属查询确认。root 属性表达显式边界指令，而非复制一份最终关系。
@@ -41,7 +44,9 @@
       "effect": "auto:none",
       "transparent": "auto:false",
       "collection": "auto:false",
-      "ignore": "auto:false"
+      "ignore": "auto:false",
+      "name_role": "auto:infer",
+      "name_value": "auto:none"
     }
   }
 }
@@ -54,6 +59,7 @@
 ```json
 {
   "edits": [
+    {"node_id":"channel","fields":{"name_role":"manual:author","name_value":"manual:夏栀"}},
     {"node_id":"bonus-directory","fields":{"category":"manual:main","effect":"manual:no_se"}},
     {"node_id":"one-file","fields":{"effect":"manual:none"}},
     {"node_id":"other-directory","fields":{"category":null}}
@@ -68,6 +74,14 @@ root/assign 必须配合已有目标 work_id；目标先用作品接口创建。
 成功返回 revision、pending=true、edit_count 和新 ETag，完全相同的请求不改变修订。ETag 使用来源输入代次，该来源扫描、规则和节点属性变化会使它失效；普通作品描述编辑与关系发布不会使它失效。直接执行归纳或开启 auto_organize 后由后台切换成员和分组；保存属性本身不改变已发布关系。归纳若遇锁定或索引不完整，属性仍保留，原关系整体保留。
 
 原 `/decisions`、`/decisions/batch`、根迁移、作品 release 和显式文件归属接口操作同一个 boundary 字段，不存在另一份优先级更高的决定。解除边界不会清除 category/effect 等人工字段。已有作品成员/默认组的显式播放覆盖仍独立保留；若希望节点属性接管其分类，先按 [纠正接口](curation.md) 撤销相应播放覆盖。
+
+## 无编号音频的名称含义
+
+人工修正优先于 AI 值。已有人工名称字段不可被同字段的 AI 写入覆盖，冲突返回 409。将两个名称字段都设为 null 恢复自动判断。自动判断时，先用已配置的字段规则，再处理格式层和完整日期，其他目录采用本地分类结果。同字段正则按 priority 从高到低、同分按 id 升序。用户无需另选作品根。已排除的子树和编号作品仍按原边界处理。
+
+来源根和子目录均可修改。单独提交 `{"content_tags":"manual:雨声,按摩"}` 可替换该层内容标签。目录的结果向下继承，后代可增加自己的标签。文件的显式列表覆盖继承和媒体信息补充，`manual:none` 表示清空，`null` 恢复自动。人工值受同一修订及字段保护。文件身份、播放组和个人收藏集不受标签编辑影响。
+
+保存后可提交 `POST /library-jobs`，正文为 `{"source_ids":["source-id"],"skip_scan":true}`。按[任务契约](library-jobs.md)查看、取消或重试。重试归档无需再次写入名称。对索引不完整的范围保留上次可用结果。已归档成员的 `asmr` 表示当前已发布的含义，可能与接下来要应用的输入不同。
 
 ## 正则按目标字段分组
 
@@ -90,7 +104,7 @@ root/assign 必须配合已有目标 work_id；目标先用作品接口创建。
 }
 ```
 
-组名就是被赋值的字段，共上述九组。规则字段 id、target、scope、pattern、value、priority、enabled；id 全配置唯一，最多 128 条，pattern 最多 4096 字节。scope 为 any/file/directory，省略或空为 any；target 为 name/label/extension。匹配副本执行 NFKC/小写，label 额外处理前导序号和下划线，extension 无点；不改原名。
+组名就是被赋值的字段，共上述十二组。规则字段 id、target、scope、pattern、value、priority、enabled；id 全配置唯一，最多 128 条，pattern 最多 4096 字节。scope 为 any/file/directory，省略或空为 any；target 为 name/label/extension。匹配副本执行 NFKC/小写，label 额外处理前导序号和下划线，extension 无点；不改原名。
 
 同组按 priority 降序、id 升序，采用首个有效匹配；identifier 收集边界合法的匹配、转大写并去重排序。identifier、format 可展开捕获，枚举字段使用合法字面值。boundary 正则允许 infer/root/not_work/exclude，不允许 assign；assign 需要人工目标作品。规则值不写 auto: 前缀，由分类器添加。
 
