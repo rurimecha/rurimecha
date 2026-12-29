@@ -55,7 +55,7 @@
     },
     {
       "name": "sites",
-      "description": "ASMR.one favourites and playlists for members and administrators, public ASMRMoon browsing for members and administrators, and administrator access to ASMRMoon connections, shared imports and DLsite Play purchases. No guest access. Servers, including those used by Windows desktop clients, save site connections separately for each Ruri account, Ruri session and site. An Android local library stores its connections only on that device. Valid connections survive restarts. Disconnecting, signing out, revocation or expiry clears the affected connections. Migration packages exclude site sessions. Use HTTPS or a direct loopback connection for server access."
+      "description": "ASMR.one favourites and playlists for members and administrators, public ASMRMoon browsing for members and administrators, and administrator access to ASMRMoon connections, shared imports and DLsite Play purchases. No guest access. Servers, including those used by Windows desktop clients, save site connections separately for each Ruri account, Ruri session and site. An Android local library stores its connections only on that device. Valid connections survive restarts. Disconnecting, signing out, revocation or expiry clears the affected connections. Migration packages exclude site sessions. Site accounts are available over HTTPS, LAN HTTP and direct loopback connections."
     }
   ],
   "paths": {
@@ -171,7 +171,7 @@
           "system"
         ],
         "summary": "getInfo",
-        "description": "Discover the API version and supported capabilities. Release version and build_number are returned only to administrators or the local device owner. Member and guest responses omit them while retaining API compatibility fields. The playback.android_account_session capability indicates Android media routes use normal account session authorization for ordinary media. The playback.clip_names capability indicates support for optional custom names on authorized saved clips. When the remote source service is available, server administrators and Android local library owners receive remote.download_jobs_by_source to indicate that GET /remote-download-jobs accepts source_id. The remote.cover_cards capability enables size=card on remote source covers and asmr_view in account preferences. The remote.import_audio_nodes capability lets server administrators and local library owners append selected files with keep_existing and obtain the selected audio nodes from remote work imports. Members, administrators and Android local library owners with sites.asmr_favourites can read ASMR.one website favourites independently of playlists. Server administrators and Android local library owners with DLsite support receive sites.dlsite_connection_test for the anonymous login page check. Members and administrators with remote.asmrmoon can browse ASMRMoon. Administrators and Android local library owners with sites.asmrmoon can connect an account, check the public directory, view confirmed selections and import files.",
+        "description": "Discover the API version and supported capabilities. Release version and build_number are returned only to administrators or the local device owner. Member and guest responses omit them while retaining API compatibility fields. The playback.android_account_session capability indicates Android media routes use normal account session authorization for ordinary media. The playback.clip_names capability indicates support for optional custom names on authorized saved clips. When the remote source service is available, server administrators and Android local library owners receive remote.download_jobs_by_source to indicate that GET /remote-download-jobs accepts source_id. The remote.cover_cards capability enables size=card on remote source covers and asmr_view in account preferences. The remote.import_audio_nodes capability lets server administrators and local library owners append selected files with keep_existing and obtain the selected audio nodes from remote work imports. Members, administrators and Android local library owners with sites.asmr_favourites can read ASMR.one website favourites independently of playlists. Server administrators and Android local library owners with DLsite support receive sites.dlsite_connection_test for the anonymous login page check. Members and administrators with remote.asmrmoon can browse ASMRMoon. Administrators and Android local library owners with sites.asmrmoon can connect an account, check the public directory, view confirmed selections and import files. The media.display_images capability enables size=display (up to 2048 px) on work covers, work images, node images, embedded artwork, and node pictures. The media.player_artwork_sizes capability adds small and player-1024/1536/2560 sizes to the same image routes.",
         "responses": {
           "200": {
             "description": "Success",
@@ -4088,13 +4088,23 @@
             "description": "media includes navigation directories and audio/video files. unarchived includes present unowned media, excluding ignored/excluded ancestors and disabled sources. asmr returns present playable tracks from organized unnumbered roots."
           },
           {
+            "name": "focus_node",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "File ID. Return the page containing this file under the requested filters and ordering. Read offset from the response. Requires zero or omitted offset. Requires parent_id and excludes recursive and matching_directories modes. Returns 404 if the file is outside the result."
+          },
+          {
             "name": "q",
             "in": "query",
             "required": false,
             "schema": {
               "type": "string"
             },
-            "description": "Case-insensitive literal name substring in a directory, relative path without parent_id; also matches protected manual titles and current observed titles."
+            "description": "Literal substring of the original name, a translated name or the current media title. Global and recursive file searches also match paths relative to the source or selected folder and translated folder names."
           },
           {
             "name": "sort",
@@ -12325,7 +12335,7 @@
           "sites"
         ],
         "summary": "Connect a personal site account",
-        "description": "ASMR.one for members and administrators, DLsite and ASMRMoon for administrators or Android local library owners. ASMRMoon accepts an email and password over HTTPS or direct loopback. If the site requests an extra verification step, 422 site_login_extra_verification directs the user to the site. Incorrect credentials return 422 site_login_failed. A successful login does not grant access to all directories. A site browser challenge returns 403 site_access_verification_required. Submits credentials via this host to the selected official site. Saves the verified site connection for this Ruri session. The upstream password is never saved. A site login error does not log out of Ruri. The initial DLsite page check may fail with site_login_verification_required (403, browser verification required before credentials are sent), site_login_blocked (403), site_login_unsupported (422), site_limited (429), site_login_proxy_unavailable (502, proxy failed before credentials were sent), site_login_unavailable (502) or site_login_timeout (504). Later proxy failures return site_proxy_unavailable (502). Other failures reaching Play for verification return site_play_unavailable (502).",
+        "description": "ASMR.one for members and administrators, DLsite and ASMRMoon for administrators or Android local library owners. ASMRMoon accepts an email and password over HTTPS, LAN HTTP or direct loopback. If the site requests an extra verification step, 422 site_login_extra_verification directs the user to the site. Incorrect credentials return 422 site_login_failed. A successful login does not grant access to all directories. A site browser challenge returns 403 site_access_verification_required. Submits credentials via this host to the selected official site. Saves the verified site connection for this Ruri session. The upstream password is never saved. A site login error does not log out of Ruri. The initial DLsite page check may fail with site_login_verification_required (403, browser verification required before credentials are sent), site_login_blocked (403), site_login_unsupported (422), site_limited (429), site_login_proxy_unavailable (502, proxy failed before credentials were sent), site_login_unavailable (502) or site_login_timeout (504). Later proxy failures return site_proxy_unavailable (502). Other failures reaching Play for verification return site_play_unavailable (502).",
         "responses": {
           "200": {
             "description": "Success",
@@ -14996,11 +15006,16 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "thumbnail requests a JPEG scaled to fit 512 pixels; omitted returns the original image.",
+            "description": "thumbnail requests an EXIF-oriented JPEG scaled to fit 512 pixels; display requests a bounded display image up to 2048 pixels when GET /info includes media.display_images (passing through animated images and smaller local/cached originals up to 1.5 MiB with X-Ruri-Image-Variant: original, or scaling to an EXIF-oriented JPEG with X-Ruri-Image-Variant: display); omitted returns the original image. With media.player_artwork_sizes, small caps the JPEG at 128 px and player-1024, player-1536 and player-2560 use display rules at the indicated long edge.",
             "schema": {
               "type": "string",
               "enum": [
-                "thumbnail"
+                "small",
+                "thumbnail",
+                "display",
+                "player-1024",
+                "player-1536",
+                "player-2560"
               ]
             }
           }
@@ -15164,11 +15179,16 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "thumbnail requests a JPEG scaled to fit 512 pixels; omitted returns the original image.",
+            "description": "thumbnail requests an EXIF-oriented JPEG scaled to fit 512 pixels; display requests a bounded display image up to 2048 pixels when GET /info includes media.display_images (passing through animated images and smaller local/cached originals up to 1.5 MiB with X-Ruri-Image-Variant: original, or scaling to an EXIF-oriented JPEG with X-Ruri-Image-Variant: display); omitted returns the original image. With media.player_artwork_sizes, small caps the JPEG at 128 px and player-1024, player-1536 and player-2560 use display rules at the indicated long edge.",
             "schema": {
               "type": "string",
               "enum": [
-                "thumbnail"
+                "small",
+                "thumbnail",
+                "display",
+                "player-1024",
+                "player-1536",
+                "player-2560"
               ]
             }
           }
@@ -16619,13 +16639,23 @@
             "description": "media includes navigation directories and audio/video files. unarchived includes present unowned media, excluding ignored/excluded ancestors and disabled sources. asmr returns present playable tracks from organized unnumbered roots."
           },
           {
+            "name": "focus_node",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "File ID. Return the page containing this file under the requested filters and ordering. Read offset from the response. Requires zero or omitted offset. Requires parent_id and excludes recursive and matching_directories modes. Returns 404 if the file is outside the result."
+          },
+          {
             "name": "q",
             "in": "query",
             "required": false,
             "schema": {
               "type": "string"
             },
-            "description": "Case-insensitive literal name substring in a directory, relative path without parent_id; also matches protected manual titles and current observed titles."
+            "description": "Literal substring of the original name, a translated name or the current media title. Global and recursive file searches also match paths relative to the source or selected folder and translated folder names."
           },
           {
             "name": "sort",
@@ -18037,7 +18067,7 @@
           "presentation"
         ],
         "summary": "List playback artwork and downloaded alternatives for the current track",
-        "description": "Track-specific images take priority. Otherwise, an existing extracted picture may precede work or nearby files. Downloaded images still referenced by the same work in any metadata language follow these candidates, including for imported works. The list does not fetch or decode images. Use each authenticated path on demand and skip unreadable candidates. See presentation.md.",
+        "description": "Track-specific images take priority. Otherwise, when an audio track has an extracted picture and a readable embedded picture with FFmpeg available, embedded-artwork precedes work or nearby files; otherwise the existing extracted picture is listed first. Downloaded full-size images still referenced by the work follow, deduplicated by URL; thumbnail-only downloaded images are included only when no other candidate exists. When no other candidate exists, observed embedded artwork is returned. Listing never downloads images or extracts video frames.",
         "responses": {
           "200": {
             "description": "Success",
@@ -18331,13 +18361,23 @@
             "description": "Return included files directly instead of projecting their ancestor directories."
           },
           {
+            "name": "focus_node",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "File ID. Return the page containing this file under the requested filters and ordering. Read offset from the response. Requires zero or omitted offset. Returns 404 if the file is outside the result."
+          },
+          {
             "name": "q",
             "in": "query",
             "required": false,
             "schema": {
               "type": "string"
             },
-            "description": "Case-insensitive literal name substring in a directory, relative path without parent_id; also matches protected manual titles and current observed titles."
+            "description": "Literal substring of the original name, a translated name or the current media title. Global and recursive file searches also match paths relative to the source or selected folder and translated folder names."
           },
           {
             "name": "sort",
@@ -18786,8 +18826,8 @@
         "tags": [
           "presentation"
         ],
-        "summary": "Authenticated root-confined image access with Range/conditional requests. Embedded artwork uses a bounded FFmpeg process; no video-frame extraction.",
-        "description": "Authenticated root-confined image access with Range/conditional requests. Embedded artwork uses a bounded FFmpeg process; no video-frame extraction. Optional size=thumbnail returns a generated, bounded 512-pixel JPEG cached in server memory.",
+        "summary": "Read an image from the selected source version",
+        "description": "Compatible sources prefer the local copy unless version=server is requested. The selected file determines the 16 MiB limit, ETag and preview cache key.",
         "responses": {
           "200": {
             "description": "Success",
@@ -18862,11 +18902,16 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "thumbnail requests a JPEG scaled to fit 512 pixels; omitted returns the original image.",
+            "description": "thumbnail requests an EXIF-oriented JPEG scaled to fit 512 pixels; display requests a bounded display image up to 2048 pixels when GET /info includes media.display_images (passing through animated images and smaller local/cached originals up to 1.5 MiB with X-Ruri-Image-Variant: original, or scaling to an EXIF-oriented JPEG with X-Ruri-Image-Variant: display); omitted returns the original image. With media.player_artwork_sizes, small caps the JPEG at 128 px and player-1024, player-1536 and player-2560 use display rules at the indicated long edge.",
             "schema": {
               "type": "string",
               "enum": [
-                "thumbnail"
+                "small",
+                "thumbnail",
+                "display",
+                "player-1024",
+                "player-1536",
+                "player-2560"
               ]
             }
           },
@@ -18888,8 +18933,8 @@
         "tags": [
           "presentation"
         ],
-        "summary": "Authenticated root-confined image access with Range/conditional requests. Embedded artwork uses a bounded FFmpeg process; no video-frame extraction.",
-        "description": "Authenticated root-confined image access with Range/conditional requests. Embedded artwork uses a bounded FFmpeg process; no video-frame extraction. Optional size=thumbnail returns a generated, bounded 512-pixel JPEG cached in server memory.",
+        "summary": "Read an image from the selected source version",
+        "description": "Compatible sources prefer the local copy unless version=server is requested. The selected file determines the 16 MiB limit, ETag and preview cache key.",
         "responses": {
           "200": {
             "description": "Success",
@@ -18950,11 +18995,16 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "thumbnail requests a JPEG scaled to fit 512 pixels; omitted returns the original image.",
+            "description": "thumbnail requests an EXIF-oriented JPEG scaled to fit 512 pixels; display requests a bounded display image up to 2048 pixels when GET /info includes media.display_images (passing through animated images and smaller local/cached originals up to 1.5 MiB with X-Ruri-Image-Variant: original, or scaling to an EXIF-oriented JPEG with X-Ruri-Image-Variant: display); omitted returns the original image. With media.player_artwork_sizes, small caps the JPEG at 128 px and player-1024, player-1536 and player-2560 use display rules at the indicated long edge.",
             "schema": {
               "type": "string",
               "enum": [
-                "thumbnail"
+                "small",
+                "thumbnail",
+                "display",
+                "player-1024",
+                "player-1536",
+                "player-2560"
               ]
             }
           },
@@ -19245,8 +19295,8 @@
         "tags": [
           "presentation"
         ],
-        "summary": "Authenticated root-confined image access with Range/conditional requests. Embedded artwork uses a bounded FFmpeg process; no video-frame extraction.",
-        "description": "Authenticated root-confined image access with Range/conditional requests. Embedded artwork uses a bounded FFmpeg process; no video-frame extraction. Optional size=thumbnail returns a generated, bounded 512-pixel JPEG cached in server memory.",
+        "summary": "Read an observed embedded picture",
+        "description": "If extraction fails, is busy or exceeds 10 seconds when a cached picture exists, the service tries the cached JPEG with its own ETag. No video frames are extracted.",
         "responses": {
           "200": {
             "description": "Success",
@@ -19321,11 +19371,16 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "thumbnail requests a JPEG scaled to fit 512 pixels; omitted returns the original image.",
+            "description": "thumbnail requests an EXIF-oriented JPEG scaled to fit 512 pixels; display requests a bounded display image up to 2048 pixels when GET /info includes media.display_images (passing through animated images and smaller local/cached originals up to 1.5 MiB with X-Ruri-Image-Variant: original, or scaling to an EXIF-oriented JPEG with X-Ruri-Image-Variant: display); omitted returns the original image. With media.player_artwork_sizes, small caps the JPEG at 128 px and player-1024, player-1536 and player-2560 use display rules at the indicated long edge.",
             "schema": {
               "type": "string",
               "enum": [
-                "thumbnail"
+                "small",
+                "thumbnail",
+                "display",
+                "player-1024",
+                "player-1536",
+                "player-2560"
               ]
             }
           }
@@ -19336,8 +19391,8 @@
         "tags": [
           "presentation"
         ],
-        "summary": "Authenticated root-confined image access with Range/conditional requests. Embedded artwork uses a bounded FFmpeg process; no video-frame extraction.",
-        "description": "Authenticated root-confined image access with Range/conditional requests. Embedded artwork uses a bounded FFmpeg process; no video-frame extraction. Optional size=thumbnail returns a generated, bounded 512-pixel JPEG cached in server memory.",
+        "summary": "Read an observed embedded picture",
+        "description": "If extraction fails, is busy or exceeds 10 seconds when a cached picture exists, the service tries the cached JPEG with its own ETag. No video frames are extracted.",
         "responses": {
           "200": {
             "description": "Success",
@@ -19398,11 +19453,16 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "thumbnail requests a JPEG scaled to fit 512 pixels; omitted returns the original image.",
+            "description": "thumbnail requests an EXIF-oriented JPEG scaled to fit 512 pixels; display requests a bounded display image up to 2048 pixels when GET /info includes media.display_images (passing through animated images and smaller local/cached originals up to 1.5 MiB with X-Ruri-Image-Variant: original, or scaling to an EXIF-oriented JPEG with X-Ruri-Image-Variant: display); omitted returns the original image. With media.player_artwork_sizes, small caps the JPEG at 128 px and player-1024, player-1536 and player-2560 use display rules at the indicated long edge.",
             "schema": {
               "type": "string",
               "enum": [
-                "thumbnail"
+                "small",
+                "thumbnail",
+                "display",
+                "player-1024",
+                "player-1536",
+                "player-2560"
               ]
             }
           }
@@ -26056,11 +26116,16 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "thumbnail requests a JPEG scaled to fit 512 pixels; omitted returns the original image.",
+            "description": "thumbnail requests an EXIF-oriented JPEG scaled to fit 512 pixels; display requests a bounded display image up to 2048 pixels when GET /info includes media.display_images (passing through animated images and smaller local/cached originals up to 1.5 MiB with X-Ruri-Image-Variant: original, or scaling to an EXIF-oriented JPEG with X-Ruri-Image-Variant: display); omitted returns the original image. With media.player_artwork_sizes, small caps the JPEG at 128 px and player-1024, player-1536 and player-2560 use display rules at the indicated long edge.",
             "schema": {
               "type": "string",
               "enum": [
-                "thumbnail"
+                "small",
+                "thumbnail",
+                "display",
+                "player-1024",
+                "player-1536",
+                "player-2560"
               ]
             }
           },
@@ -26235,11 +26300,16 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "thumbnail requests a JPEG scaled to fit 512 pixels; omitted returns the original image.",
+            "description": "thumbnail requests an EXIF-oriented JPEG scaled to fit 512 pixels; display requests a bounded display image up to 2048 pixels when GET /info includes media.display_images (passing through animated images and smaller local/cached originals up to 1.5 MiB with X-Ruri-Image-Variant: original, or scaling to an EXIF-oriented JPEG with X-Ruri-Image-Variant: display); omitted returns the original image. With media.player_artwork_sizes, small caps the JPEG at 128 px and player-1024, player-1536 and player-2560 use display rules at the indicated long edge.",
             "schema": {
               "type": "string",
               "enum": [
-                "thumbnail"
+                "small",
+                "thumbnail",
+                "display",
+                "player-1024",
+                "player-1536",
+                "player-2560"
               ]
             }
           },
@@ -38830,12 +38900,16 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "small requests a 128 px preview and thumbnail a 512 px preview.",
+            "description": "small requests an EXIF-oriented 128 px preview, thumbnail a 512 px preview, and display a bounded display image up to 2048 px (with X-Ruri-Image-Variant: original|display) when GET /info includes media.display_images. With media.player_artwork_sizes, small caps the JPEG at 128 px and player-1024, player-1536 and player-2560 use display rules at the indicated long edge.",
             "schema": {
               "type": "string",
               "enum": [
                 "small",
-                "thumbnail"
+                "thumbnail",
+                "display",
+                "player-1024",
+                "player-1536",
+                "player-2560"
               ]
             }
           }
@@ -38908,12 +38982,16 @@
             "name": "size",
             "in": "query",
             "required": false,
-            "description": "small requests a 128 px preview and thumbnail a 512 px preview.",
+            "description": "small requests an EXIF-oriented 128 px preview, thumbnail a 512 px preview, and display a bounded display image up to 2048 px (with X-Ruri-Image-Variant: original|display) when GET /info includes media.display_images. With media.player_artwork_sizes, small caps the JPEG at 128 px and player-1024, player-1536 and player-2560 use display rules at the indicated long edge.",
             "schema": {
               "type": "string",
               "enum": [
                 "small",
-                "thumbnail"
+                "thumbnail",
+                "display",
+                "player-1024",
+                "player-1536",
+                "player-2560"
               ]
             }
           }
@@ -39416,6 +39494,897 @@
             }
           }
         }
+      }
+    },
+    "/openlist/check": {
+      "post": {
+        "operationId": "checkOpenList",
+        "tags": [
+          "scan"
+        ],
+        "summary": "checkOpenList",
+        "description": "Administrator only. checkOpenList",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "description": "Remote site is unavailable."
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "folders": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "site": {
+                    "type": "string"
+                  },
+                  "proxy_url": {
+                    "type": "string"
+                  },
+                  "username": {
+                    "type": "string"
+                  },
+                  "root": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string",
+                    "writeOnly": true
+                  }
+                },
+                "required": [
+                  "site",
+                  "root"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/openlist/sources": {
+      "post": {
+        "operationId": "createOpenList",
+        "tags": [
+          "scan"
+        ],
+        "summary": "createOpenList",
+        "description": "Administrator only. createOpenList",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "description": "Remote site is unavailable."
+          },
+          "201": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestID"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Relative canonical resource URL."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Source"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "site": {
+                    "type": "string"
+                  },
+                  "proxy_url": {
+                    "type": "string"
+                  },
+                  "username": {
+                    "type": "string"
+                  },
+                  "root": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "download_path": {
+                    "type": "string"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "selected",
+                      "all"
+                    ]
+                  },
+                  "depth": {
+                    "type": "integer"
+                  },
+                  "refresh_seconds": {
+                    "type": "integer"
+                  },
+                  "interval_ms": {
+                    "type": "integer"
+                  },
+                  "remote_metadata": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Remote sources only. Automatically look up newly imported works with the configured providers."
+                  }
+                },
+                "required": [
+                  "site",
+                  "root",
+                  "name",
+                  "mode",
+                  "depth"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/openlist/index": {
+      "post": {
+        "operationId": "manageOpenListIndex",
+        "tags": [
+          "scan"
+        ],
+        "summary": "manageOpenListIndex",
+        "description": "Administrator only. status uses local data. test checks the saved connection and root folder. password validates the replacement with the original site before saving.",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "408": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "description": "Remote site is unavailable."
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "mode": {
+                      "type": "string"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "path": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "failure": {
+                            "type": "string"
+                          },
+                          "listed": {
+                            "type": "boolean"
+                          },
+                          "selected": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    },
+                    "running": {
+                      "type": "boolean"
+                    },
+                    "cached": {
+                      "type": "boolean"
+                    },
+                    "more": {
+                      "type": "boolean"
+                    },
+                    "done": {
+                      "type": "integer"
+                    },
+                    "failed": {
+                      "type": "integer"
+                    },
+                    "cache": {
+                      "type": "object",
+                      "properties": {
+                        "audio": {
+                          "type": "boolean"
+                        },
+                        "limit_mib": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1048576
+                        }
+                      },
+                      "required": [
+                        "audio",
+                        "limit_mib"
+                      ]
+                    },
+                    "revision": {
+                      "type": "string"
+                    },
+                    "policy": {
+                      "type": "object",
+                      "required": [
+                        "mode",
+                        "depth",
+                        "interval_ms",
+                        "refresh_seconds"
+                      ],
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "selected",
+                            "all"
+                          ]
+                        },
+                        "depth": {
+                          "type": "integer"
+                        },
+                        "refresh_seconds": {
+                          "type": "integer"
+                        },
+                        "interval_ms": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "login": {
+                      "type": "boolean"
+                    },
+                    "root": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "source": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "filter": {
+                    "type": "string"
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "extract",
+                      "import",
+                      "list",
+                      "continue",
+                      "discover",
+                      "refresh",
+                      "tree",
+                      "confirm",
+                      "retry",
+                      "stop",
+                      "open",
+                      "cache",
+                      "clear_cache",
+                      "configure",
+                      "password",
+                      "status",
+                      "test"
+                    ]
+                  },
+                  "offset": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "cache": {
+                    "type": "object",
+                    "properties": {
+                      "audio": {
+                        "type": "boolean"
+                      },
+                      "limit_mib": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1048576
+                      }
+                    },
+                    "required": [
+                      "audio",
+                      "limit_mib"
+                    ]
+                  },
+                  "policy": {
+                    "type": "object",
+                    "required": [
+                      "mode",
+                      "depth",
+                      "interval_ms",
+                      "refresh_seconds"
+                    ],
+                    "properties": {
+                      "mode": {
+                        "type": "string",
+                        "enum": [
+                          "selected",
+                          "all"
+                        ]
+                      },
+                      "depth": {
+                        "type": "integer"
+                      },
+                      "refresh_seconds": {
+                        "type": "integer"
+                      },
+                      "interval_ms": {
+                        "type": "integer"
+                      }
+                    }
+                  },
+                  "password": {
+                    "type": "string",
+                    "writeOnly": true
+                  }
+                },
+                "required": [
+                  "source",
+                  "action"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "Required for configure and password. Use the current source ETag.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/openlist/preview": {
+      "get": {
+        "operationId": "getOpenListPreview",
+        "tags": [
+          "scan"
+        ],
+        "description": "Administrator preview of a file within the indexed root. Supports Range.",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File"
+          },
+          "206": {
+            "description": "Partial file"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "head": {
+        "operationId": "headOpenListPreview",
+        "tags": [
+          "scan"
+        ],
+        "description": "Administrator preview of a file within the indexed root. Supports Range.",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File"
+          },
+          "206": {
+            "description": "Partial file"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/sources/{source}/remote-metadata": {
+      "get": {
+        "operationId": "getRemoteMetadata",
+        "tags": [
+          "library"
+        ],
+        "summary": "getRemoteMetadata",
+        "description": "Administrator only. Read local settings and last lookup progress without contacting a provider.",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestID"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Resource revision, when returned. See the corresponding integration document."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteMetadataStatus"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "operationId": "setRemoteMetadata",
+        "tags": [
+          "library"
+        ],
+        "summary": "setRemoteMetadata",
+        "description": "Administrator only. Save source lookup settings. Set history only with explicit consent to include existing works.",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestID"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Resource revision, when returned. See the corresponding integration document."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteMetadataStatus"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "images": {
+                    "type": "boolean"
+                  },
+                  "extras": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
+                  "history": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "images"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "runRemoteMetadata",
+        "tags": [
+          "library"
+        ],
+        "summary": "runRemoteMetadata",
+        "description": "Administrator only. Start a fill, retry failed items or cancel the current job for this source.",
+        "responses": {
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestID"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Resource revision, when returned. See the corresponding integration document."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteMetadataStatus"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "fill",
+                      "retry",
+                      "cancel"
+                    ]
+                  }
+                },
+                "required": [
+                  "action"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     }
   },
@@ -41139,7 +42108,8 @@
               "one",
               "number178",
               "dlsite_play",
-              "asmrmoon"
+              "asmrmoon",
+              "openlist"
             ],
             "description": "Remote catalog type. dlsite_play is reserved for builtin-dlsite and asmrmoon for builtin-asmrmoon. Local sources return an empty string."
           },
@@ -41213,6 +42183,11 @@
           "remote_site_url": {
             "type": "string",
             "format": "uri"
+          },
+          "remote_metadata": {
+            "type": "boolean",
+            "default": false,
+            "description": "Remote sources only. Automatically look up newly imported works with the configured providers."
           }
         },
         "required": [
@@ -41256,6 +42231,18 @@
           "id": {
             "type": "string",
             "description": "Opaque identifier; never interpret as a filesystem path."
+          },
+          "source_name": {
+            "type": "string",
+            "description": "Source label for global file matches, omitted for guests."
+          },
+          "work_title": {
+            "type": "string",
+            "description": "Display title of the containing work when available on a global file match."
+          },
+          "playback_group_id": {
+            "type": "string",
+            "description": "Playback group of the included file when available on GET /nodes/{node}."
           },
           "source_id": {
             "type": "string",
@@ -45665,6 +46652,10 @@
           "remote_available": {
             "type": "boolean",
             "description": "Whether the compatible-source item also has an available remote file. Local-only compatible-source files have no upstream version."
+          },
+          "openlist": {
+            "type": "boolean",
+            "description": "True for OpenList playback items."
           }
         },
         "required": [
@@ -45944,6 +46935,30 @@
       "SubtitleList": {
         "type": "object",
         "properties": {
+          "matching_copies": {
+            "type": "array",
+            "description": "Administrator-only suggestions for manual copying. Paths are relative to the source.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "node_id",
+                "source_name",
+                "path"
+              ],
+              "properties": {
+                "node_id": {
+                  "type": "string"
+                },
+                "source_name": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            }
+          },
           "tracks": {
             "type": "array",
             "items": {
@@ -48519,6 +49534,11 @@
               "$ref": "#/components/schemas/Node"
             }
           },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Actual page offset after locating the requested file."
+          },
           "total": {
             "type": "integer"
           },
@@ -48541,6 +49561,7 @@
         },
         "required": [
           "items",
+          "offset",
           "total",
           "file_total",
           "directory_total",
@@ -49636,6 +50657,16 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "shared_copies": {
+            "type": "boolean"
+          },
+          "copy_values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {}
+            }
+          },
           "revision": {
             "type": "string"
           },
@@ -50213,7 +51244,7 @@
           },
           "q": {
             "type": "string",
-            "description": "Case-insensitive literal name substring in a directory, relative path without parent_id; also matches current observed media titles.",
+            "description": "Literal substring of the original name, a translated name or the current media title. Global and recursive file searches also match paths relative to the source or selected folder and translated folder names.",
             "minLength": 1
           },
           "sort": {
@@ -50509,7 +51540,7 @@
           },
           "q": {
             "type": "string",
-            "description": "Case-insensitive literal name substring in a directory, relative path without parent_id; also matches current observed media titles.",
+            "description": "Literal substring of the original name, a translated name or the current media title. Global and recursive file searches also match paths relative to the source or selected folder and translated folder names.",
             "minLength": 1
           },
           "sort": {
@@ -53254,6 +54285,18 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "shared_copies": {
+            "type": "boolean"
+          },
+          "copy_aliases": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
           "node_id": {
             "type": "string"
           },
@@ -59267,7 +60310,8 @@
             "type": "string"
           },
           "secure": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the current connection permits site account operations. LAN HTTP is allowed. Check before submitting credentials."
           }
         },
         "required": [
@@ -60024,6 +61068,13 @@
               "type": "string"
             }
           },
+          "topic_details": {
+            "type": "array",
+            "description": "Displayed work tags in priority order with localized labels and matching track counts. Manual replacement and clearing apply. A manually added tag can have zero matches. Broad parents may be omitted when a subtype is shown. Use topics for full filter totals.",
+            "items": {
+              "$ref": "#/components/schemas/AsmrTopicCount"
+            }
+          },
           "topics": {
             "type": "object",
             "additionalProperties": {
@@ -60062,12 +61113,14 @@
       },
       "AsmrTopicCount": {
         "type": "object",
+        "description": "One filter in the complete pre-pagination result. Counts include matching subtypes once per track. The list is not capped at 256.",
         "additionalProperties": false,
         "properties": {
           "name": {
             "type": "string"
           },
           "kind": {
+            "description": "Display group: role, relationship, adult, interaction, trigger, persona, preference, scene, warning, performance, style, recording or other. Treat unfamiliar groups as other.",
             "type": "string"
           },
           "labels": {
@@ -60400,6 +61453,68 @@
           "unread",
           "follows",
           "updates"
+        ]
+      },
+      "RemoteMetadataStatus": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "images": {
+            "type": "boolean"
+          },
+          "extras": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "revision": {
+            "type": "string"
+          },
+          "job_id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "direct": {
+            "type": "boolean"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "done": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "batches": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "global": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "images",
+          "extras",
+          "revision",
+          "job_id",
+          "state",
+          "direct",
+          "total",
+          "done",
+          "failed",
+          "batches",
+          "global"
         ]
       }
     }

@@ -78,3 +78,13 @@
 
 
 无变化的全量/子树核对仍完成扫描任务并更新 `last_finished_at`，但不因此推进 `desired_generation` 或新增归档、刮削/提取流程。已有待办、人工输入/规则变化、文件写事件失效以及稳定等待重试继续独立执行，不受此优化抑制。
+
+## 远程来源资料
+
+仅管理员使用，能力为 `remote.source_settings`。在 `POST /sources` 创建兼容来源或 `POST /openlist/sources` 时可传 `"remote_metadata":true` 开启，默认关闭。ASMRMoon 默认关闭。内置 ASMR.one、DLsite 未单独设置时沿用入库时自动获取。全局关闭时不提交。升级不会自动补齐旧库。
+
+- `GET /sources/{source}/remote-metadata` 读取设置和最近任务，不访问外部站点。无分页。记录 ETag，以下两项写请求均用 If-Match 传回。缺少时返回 428，设置或任务已更新时返回 412，重新读取。成功均返回 200 和最新状态。
+- `PUT` 同一路径，示例 `{"enabled":true,"images":true,"extras":null,"history":false}`。enabled 与 images 必填。images 关闭时不下载图片，extras 省略或为 null 跟随全局，布尔值指定是否下载样图和介绍图片。开启后只处理新增或编号变化的已入库作品。history 为 true 时也在后台补齐已有作品，需同时开启来源和全局获取。获取前征得同意，说明按需向启用的资料来源发送商品编号和语言并向图片站请求所选图片，不发送媒体、路径或登录凭据。服务器库内共享结果。
+- `POST` 同一路径，示例 `{"action":"fill"}`，一次补齐本来源已有且有可用编号的作品，不改变自动开关。无可用作品返回 400。retry 重试上次任务未完成的条目，cancel 请求停止，已完成的结果保留。活动任务期间请等待或先取消。获取失败不撤销入库，不覆盖手动修改。
+
+状态示例为 `{"enabled":true,"images":true,"extras":null,"global":true,"revision":"3","state":"running","job_id":"j1","direct":false,"total":120,"done":30,"failed":2,"batches":["b1"]}`。global 是全局开关。idle 表示暂无任务，pending 表示已保存补齐请求、正在等待调度，empty 表示没有可用编号的作品，expired 表示记录已清理。其他状态沿用对应任务。direct 为 true 时 job_id 指向资料任务，否则指向媒体库任务，batches 列出资料任务 ID。每批最多 100 部，done 包含失败和部分完成项，failed 为其中未完全成功的数量。轮询 GET 查看进度。停止后未提交的部分可重新补齐。

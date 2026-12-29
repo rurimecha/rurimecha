@@ -63,7 +63,8 @@ GET 读取到不符合当前格式的已保存偏好时，返回 HTTP 200、当�
 
 - `GET /filesystem?path=/&q=&limit=50&offset=0`：服务器目录选择器，返回 path/parent/items/total；不列文件或符号链接，不读取文件内容。Linux 默认从 `/` 浏览；Windows 未指定路径或传 `/` 时返回可用盘符，`path` 和 `parent` 均为空字符串。进入盘符根目录后，`parent` 为空字符串，表示返回盘符列表。普通目录仅接受服务器上的绝对路径。
 - 节点查询支持 sort=name/modified/size/duration 和 sort_order=asc/desc，默认名称自然升序，修改时间/大小未指定方向时默认降序；目录始终优先，未知资料后置。指定 parent_id 时 q 搜索名称，其他查询搜索路径及有效媒体标题。完整筛选及计数先于分页，见 [目录查询契约](scanning.md)。
-- `GET /works/{work}/resources?parent_id=&view=media&flat=false&limit=50&offset=0`：仅浏览当前作品 included 文件。默认投影其真实祖先目录；手工组合从真实来源根进入。`flat=true` 直接列出文件。`view=media/all/audio/video/image/text/subtitle/document`；`q`、`formats`、`media_kinds`、大小、时长、修改时间、字幕、语言、收听状态及关联作品筛选沿用节点浏览词汇，筛选在目录投影和分页前执行。`sort=name/modified/size/duration/play_order`，支持 `sort_order=asc/desc`；平铺音视频默认按成员播放顺序，其余默认自然名称顺序。返回完整 Node 条目和 `items/total/file_total/directory_total/parent_id/root_node_id`；不再要求客户端逐个查询节点补齐来源、可播状态、译名和时长。
+- `GET /works/{work}/resources?parent_id=&view=media&flat=false&limit=50&offset=0`：仅浏览当前作品 included 文件。默认投影其真实祖先目录；手工组合从真实来源根进入。`flat=true` 直接列出文件。`view=media/all/audio/video/image/text/subtitle/document`；`q`、`formats`、`media_kinds`、大小、时长、修改时间、字幕、语言、收听状态及关联作品筛选沿用节点浏览词汇，筛选在目录投影和分页前执行。`sort=name/modified/size/duration/play_order`，支持 `sort_order=asc/desc`；平铺音视频默认按成员播放顺序，其余默认自然名称顺序。返回完整 Node 条目和 `items/total/offset/file_total/directory_total/parent_id/root_node_id`；不再要求客户端逐个查询节点补齐来源、可播状态、译名和时长。
+- `GET /works/{work}/resources?parent_id={folder}&view=all&focus_node={file}&limit=50` 在当前作品内按筛选和排序定位文件。省略 `offset` 或传 0，响应中的 `offset` 为目标页起点。传空 ID 或非零偏移返回 400。目标不属于该作品、不是文件或不在当前结果内时返回 404。继续翻页时移除 `focus_node`。
 - `GET /nodes/{node}/file-information?force=false`：独立、按需读取文本预览或图片/PDF 属性。文本最多读取 2 MiB、预览 64 KiB；UTF-8/UTF-16，GB18030 回退标注推测。失败保留说明。缓存校验实际文件属性、内容失效代次和当前工具配置，不更改扫描或归属。工具可用性以接口返回为准。
   此辅助接口读取本地实际文件；兼容来源在客户端使用 `GET /nodes/{node}` 的基本文件资料及 remote-download 状态。文件详情应先取得节点的权威 source_kind、kind、present、大小与完整相对路径。`GET /nodes/{node}/media-info` 是可选媒体观察，存在的普通文件没有观察记录时也可返回404；非音视频也不保证有字幕。不得把这些可选资源的404解释为真实文件不存在、离线或不可用。
 
@@ -75,9 +76,9 @@ GET 读取到不符合当前格式的已保存偏好时，返回 HTTP 200、当�
 
 ## 图片与播放背景
 
-`GET/HEAD /works/{work}/cover` 优先显示当前资料语言的封面引用，缺少时沿用作品默认封面。默认封面取作品共享 `cover_ref`，未设置时使用原资料语言已有封面。所选封面与已入库兼容来源的封面地址相同时读取该来源，限 15 秒、16 MiB。其他所选引用先尝试节点图片或已下载的商品图片，再尝试作品图片。未缓存的商品图片不会在读取时联网下载。无封面或作品不存在时返回 404。接受 `size=thumbnail`（最长边 512 像素 JPEG，省略取原图）及 `metadata_locale`（省略遵循账户资料显示偏好）。`scope=work` 直接读取默认封面，可用于编辑预览，不与 `metadata_locale` 同用。保留认证、根限制、Range、ETag 和私有缓存。明确的 node 封面引用仍可直接读取节点图片或内嵌封面。
+`GET/HEAD /works/{work}/cover` 优先显示当前资料语言的封面引用，缺少时沿用作品默认封面。默认封面取作品共享 `cover_ref`，未设置时使用原资料语言已有封面。所选封面与已入库兼容来源的封面地址相同时读取该来源，限 15 秒、16 MiB。其他所选引用先尝试节点图片或已下载的商品图片，再尝试作品图片。未缓存的商品图片不会在读取时联网下载。无封面或作品不存在时返回 404。接受 `size=thumbnail`（最长边 512 像素 JPEG）、`size=display`（最长边 2048 像素展示图，需要 `GET /info` 包含 `media.display_images`，省略取原图）及 `metadata_locale`（省略遵循账户资料显示偏好）。`scope=work` 直接读取默认封面，可用于编辑预览，不与 `metadata_locale` 同用。保留认证、根限制、Range、ETag 和私有缓存。明确的 node 封面引用仍可直接读取节点图片或内嵌封面。
 
-`GET /works/{work}/artwork` 返回作品图片文件。传 `include_cached=true` 另返回 `cached_images`，包含同一部作品所有资料语言中仍有引用的已下载图片，结构同作品图片列表中的 `WorkImage`；`GET /nodes/{node}/artwork` 返回当前音视频的播放图片。响应 items 的 path 是相对 `/api/v1/` 的认证读取地址。专属图片要求同来源、同直接父目录，匹配完整媒体文件名或不含扩展名的前缀，后续必须是明确分隔符；01 不匹配 010。同名专属图优先。没有专属图时，优先返回已有提取图，接着列出本作品的图片文件，未归档时只查同目录。对归属明确的本地和已导入作品，在上述结果后追加同一作品各资料语言仍引用的已下载图片，按来源地址去重。即使目录图片存在也保留这些候选。列表只核对缓存文件是否存在和大小，不能保证每张都能解码。没有其他候选时可返回已观察到的内嵌封面。获取列表不下载图片，不抽取视频帧。
+`GET /works/{work}/artwork` 返回作品图片文件。传 `include_cached=true` 另返回 `cached_images`，包含同一部作品所有资料语言中仍有引用的已下载图片，结构同作品图片列表中的 `WorkImage`；`GET /nodes/{node}/artwork` 返回当前音视频的播放图片。响应 items 的 path 是相对 `/api/v1/` 的认证读取地址。专属图片要求同来源、同直接父目录，匹配完整媒体文件名或不含扩展名的前缀，后续必须是明确分隔符；01 不匹配 010。RJ 作品优先展示候选中匹配的作品封面；没有专属图时，首张作品图片排在内嵌图前。其余情况同名专属图优先。没有专属图时，存在已提取图且当前轨道有可读取的内嵌附图，若为 RJ 作品或有可用 FFmpeg 则返回 `embedded-artwork`，否则返回已有提取图，接着列出本作品的图片文件，未归档时只查同目录。对归属明确的本地和已导入作品，在上述结果后追加同一作品各资料语言仍引用的已下载完整图片，按来源地址去重；仅含 `*_thumbnail` 角色的已下载缩略图只在没有其他候选时作为兜底。即使目录图片存在也保留这些候选。列表只核对缓存文件是否存在和大小，不能保证每张都能解码。没有其他候选时可返回已观察到的内嵌封面。获取列表不下载图片，不抽取视频帧。
 
 例如 `GET /nodes/{node}/artwork` 的 `items` 可以同时包含 `{"node_id":"n1","path":"nodes/n1/image","alias":""}` 和 `{"path":"works/w1/images/i1","alias":""}`。用同一会话按需读取相对路径。某张图片无法读取时，可沿原方向继续切换。会话失效时停止请求。
 
@@ -85,7 +86,7 @@ GET 读取到不符合当前格式的已保存偏好时，返回 HTTP 200、当�
 
 `GET /nodes/{node}/image-roles` 返回 ETag 与 roles；`PUT` 带 ETag 和 `{roles:[cover,track,other],reset:false}`。分类可重叠；reset 恢复自动分类。人工分类独立存储，重扫不删除。使用元数据编辑接口中的 `cover_ref` 修改作品默认封面，使用 `localized/{locale}/cover_ref` 单独修改某种资料语言的封面。
 
-`GET/HEAD /nodes/{node}/image` 提供不超过 16 MiB 的 JPEG/PNG/GIF/WebP；兼容来源已知大小超过上限时不发起下载，远程附件读取总时限为 15 秒，包含响应正文。`GET/HEAD /nodes/{node}/embedded-artwork` 有界提取已观察附图。根限制、来源状态和会话每次重查；支持 Range/条件请求，缓存 private。内嵌附图按节点文件快照和内容失效代次缓存到独立存储，单图最多 8 MiB；提取共享已有播放处理上限；工具缺失不阻止浏览和原文件播放。
+`GET/HEAD /nodes/{node}/image` 提供不超过 16 MiB 的 JPEG/PNG/GIF/WebP；兼容来源优先读取本地副本，指定 `version=server` 时只读取上游。按实际选中的文件校验大小和 ETag，各版本的缩略图和展示图分别缓存。上游已知大小超过上限时不发起下载。上游缩放请求读取限时 15 秒，原图流式读取限时 65 秒。`GET/HEAD /nodes/{node}/embedded-artwork` 有界提取已观察附图。已有提取图时，高清提取繁忙、失败或超过 10 秒会尝试返回已有的 JPEG，使用独立 ETag，不替换高清缓存。根限制、来源状态和会话每次重查；支持 Range/条件请求，缓存 private。内嵌附图按节点文件快照和内容失效代次缓存到独立存储，单图最多 8 MiB；提取共享已有播放处理上限；工具缺失不阻止浏览和原文件播放。
 
 ## 人工文件组合
 
@@ -142,9 +143,11 @@ mode 为 combined/separate/existing；existing 增加 work_id、字符串 work_r
 
 ### 封面缩略图
 
-`GET/HEAD /nodes/{node}/image`、`/nodes/{node}/embedded-artwork` 和 `/works/{work}/images/{image}` 接受 `size=thumbnail`，返回最长边不超过 512 像素的 JPEG；省略参数返回原图（内嵌封面返回提取图）。缩略图保持比例，透明区域合成白色。超出 4000 万像素的图片拒绝解码。使用独立 ETag 和私有缓存重新验证。
+`GET/HEAD /nodes/{node}/image`、`/nodes/{node}/embedded-artwork` 和 `/works/{work}/images/{image}` 接受 `size=thumbnail`（最长边不超过 512 像素 JPEG）和 `size=display`（`GET /info` 包含 `media.display_images` 时可用，最长边不超过 2048 像素的展示图）；省略参数返回原图（内嵌封面返回提取图）。本地、已缓存和内嵌来源在 `size=display` 下，若为动图（多帧 GIF、动态 WebP 或 APNG），或原图长边不超过 2048 像素且体积不超过 1.5 MiB，则直接返回原图并携带响应头 `X-Ruri-Image-Variant: original`，否则等比缩放并编码为 JPEG（响应头 `X-Ruri-Image-Variant: display`）；远程来源 `size=display` 对动图及已符合条件且体积不超过 1.5 MiB 的 JPEG 原样返回（`X-Ruri-Image-Variant: original`），其余返回最长边不超过 2048 像素的 JPEG（`X-Ruri-Image-Variant: display`）。缩略图与缩放图保持比例、按 EXIF Orientation 旋转像素方向，透明区域合成白色。超出 4000 万像素的图片拒绝解码。各尺寸使用独立 ETag 和私有缓存重新验证；兼容来源已知版本信息时，原图也返回 ETag 并支持 `If-None-Match` 条件校验。
 
-`GET /settings/thumbnails` 返回 `max_bytes` 和 ETag，默认 20971520 字节；`PUT` 携带 If-Match 完整替换，取值 0..1073741824，0 禁用缓存。配置立即生效，缩容按最近最少使用淘汰；缓存只驻留服务进程内，重启后为空。
+当 `GET /info` 返回 `media.player_artwork_sizes` 时，上述三种图片、`/nodes/{node}/picture` 和 `/works/{work}/cover` 均支持 `size=small`（最长边 128 像素的 JPEG）、`player-1024`、`player-1536` 和 `player-2560`。例如 `GET /api/v1/nodes/{node}/image?size=player-1024` 用 1024 像素替代 2048 像素上限，沿用 `display` 的动图、原图直通、方向、权限和缓存规则。2048 档继续使用 `size=display`。未声明新能力时只请求已有档位。未列出的尺寸返回 400。
+
+`GET /settings/thumbnails` 返回 `max_bytes` 和 ETag，默认 20971520 字节；`PUT` 携带 If-Match 完整替换，取值 0..1073741824，0 禁用缓存。配置立即生效，缩容按最近最少使用淘汰；高清展示派生图与常规缩略图使用独立的生成并发池，且在内存缓存中至多占用总上限的一半，避免挤占列表缩略图，并在启用缓存时复用进程私有磁盘预览缓存。
 
 ## 账户范围
 
@@ -164,7 +167,7 @@ mode 为 combined/separate/existing；existing 增加 work_id、字符串 work_r
 
 ## 音视频缩略图和 ASMR 作品文件
 
-管理员和成员可用当前会话读取 `GET /nodes/{node}/picture?size=small`，也支持 HEAD。能力标识为 `media.pictures`。`small` 用于列表，`thumbnail` 用于预览，本地缩略图长边上限分别为 128 和 512 像素。省略尺寸可取已有图片，提取图长边至多 960 像素。查找顺序为同名专属图、已提取图、目录封面和作品封面。远程作品可用已有来源封面。无图或节点不可用返回 404，尺寸无效返回 400。图片只读，不触发媒体下载、探测或截帧。
+管理员和成员可用当前会话读取 `GET /nodes/{node}/picture?size=small`，也支持 HEAD。能力标识为 `media.pictures`。`small` 用于列表，`thumbnail` 用于预览，`display` 用于大尺寸展示（需 `media.display_images`），长边上限分别为 128、512 和 2048 像素。省略尺寸可取已有图片，提取图长边至多 960 像素。RJ 作品优先尝试作品封面。未找到或没有 RJ 号时，查找顺序为同名专属图、已提取图、目录封面和作品封面。远程作品可用已有来源封面。无图或节点不可用返回 404，尺寸无效返回 400。图片只读，不触发媒体下载、探测或截帧。
 
 `GET /works/{work}/resources?view=asmr&flat=true` 支持[音轨筛选](scanning.md)的 `author`、`topic`、`group_id`、`content_tags` 和常规分页，可返回 `topic_counts`。分组使用目录 ID，不能同时传 `playback_group_id`。不传格式时，同曲平行格式只展示首选项。编号作品沿用原有资源视图。
 

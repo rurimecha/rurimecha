@@ -5,7 +5,7 @@
 ## 身份、连接与资料范围
 
 - `GET /info` 中的 `sites.asmr` 和 `sites.asmr_favourites` 供管理员、成员和 Android 本机库所有者使用。`sites.dlsite`、`sites.dlsite_connection_test`、`sites.dlsite_play` 和 `sites.dlsite_download` 仅供管理员和本机库所有者使用。游客不提供上述能力。下载能力只表示安装环境支持任务，具体作品仍需站点授权。
-- `{site}` 在连接接口中接受 `asmr`、`dlsite` 或 `asmrmoon`。先读取连接状态。仅 HTTPS、受信任代理还原的 HTTPS、直接连接到本机回环地址或 localhost 的本机请求，以及 Android 本机应用内通道可读取个人资料、提交凭据或执行操作。远程 HTTP 的状态返回 `{"secure":false,"connected":false,"name":""}`。客户端必须在发送密码前检查安全连接，拒绝降级跳转和未验证的证书。
+- `{site}` 在连接接口中接受 `asmr`、`dlsite` 或 `asmrmoon`。先读取连接状态。局域网 HTTP、HTTPS、直接通过回环地址或 localhost 访问的本机请求和 Android 本机应用内通道均可使用站点账号。局域网按[网络设置](network.md)的有效范围判断，经过可信代理时使用还原的客户端地址和协议。远程 HTTP 的状态返回 `{"secure":false,"connected":false,"name":""}`。客户端提交密码前须确认当前连接返回 `secure:true`，该字段表示允许使用站点账号，拒绝降级跳转和未验证的证书。
 - 用户主动登录时将站点账号和密码交给当前 Ruri 主机，由该主机提交给选择的官方站点。Android 本机库直接在手机处理。ASMR.one 与 ASMRMoon 各自读取对应内置来源的代理，DLsite 优先使用内置来源的代理，留空时使用作品资料代理。DLsite 和 ASMR.one 各自使用实例中对应的智能选路开关。ASMRMoon 浏览、登录和获取播放地址沿用来源代理或默认网络。ASMRMoon 智能选路默认关闭，开启后仅对音视频优先尝试直连，连接失败再使用可用代理。更换代理后断开再连接。不能向自建来源发送凭据。客户端不得把站点密码、上游 Cookie、授权头、完整下载地址写入日志或备份。
 - 网页、Windows 桌面版和 Android 连接服务器时，站点登录状态保存在服务器上，按 Ruri 账号、当前 Ruri 会话和站点隔离。其他管理员和同一账号的其他会话无法使用这份登录状态。Android 本机媒体库仅在本机应用内保存和使用。重启服务器或重新打开本机库后，仍有效的连接可以继续使用。
 - Ruri 不保存站点密码。已购列表仅在内存中缓存，重启后需重新查询。站点登录状态不随迁移包转移。断开站点会清除该连接，保留站点收藏和已保存媒体。退出 Ruri 账号、会话被撤销或到期时，服务器清除该会话的所有站点连接。检测到站点授权失效时清除对应连接，返回 409 `site_expired`，由用户重新登录。
@@ -100,7 +100,7 @@ ASMR.one 查询网站收藏时传 `collection=favourites`，查询播放列表�
 | HTTP | code | 客户端操作 |
 |---|---|---|
 | 400 | site_invalid | 检查站点、编号、选择范围及目标目录。 |
-| 403 | site_insecure、site_rejected | 使用可信 HTTPS 或本机入口，或到站点确认权限。 |
+| 403 | site_insecure、site_rejected | 从局域网连接 Ruri、改用 HTTPS，或到站点确认权限。 |
 | 400 | moon_too_large | 减少选择项或改选较小的子目录。 |
 | 403 | moon_select_files | 打开目录后单独确认文件。 |
 | 403 | site_membership_required | 读取 `error.details.required_tier` 显示站点所需等级。保留现有登录，未连接的管理员可以登录重试。 |

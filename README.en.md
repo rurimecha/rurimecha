@@ -10,19 +10,19 @@
 
 [Live Demo](https://asmr.rurimecha.top/) · [Download Stable](https://github.com/rurimecha/rurimecha/releases/latest) · [Website & Guide](https://rurimecha.top/en/) · [Installation & Usage](docs/i18n/en/USAGE.md) · [Full Feature List](docs/i18n/en/FEATURES.md)
 
-> **Current stable release** [v0.4.0](https://github.com/rurimecha/rurimecha/releases/tag/v0.4.0) · `0.4.0+71`
+> **Current stable release** [v0.4.1](https://github.com/rurimecha/rurimecha/releases/tag/v0.4.1) · `0.4.1+72`
 >
-> **Explore audio works in the Ruri catalog.** Open it from Home or a work with an RJ code. Filter by performer and tags, explore voice traits and featured works, and see copies in your library. Voice traits open automatically on performer profiles, with scores on all eight axes. Long biographies appear in paragraphs. The current library needs a valid license. Guests cannot use the catalog. Work covers and ASMR creator avatars appear automatically when you open their details. Select the refresh icon to retry a failed image.
+> **Choose what to share from OpenList**  As an administrator, add a source under Folders and sources and choose OpenList. Connecting and saving send your credentials to that site. Use HTTPS and a read-only account. Check the root folder, then add works manually or import the entire root automatically. Members can access imported works. Choose Update OpenList password on the source card. After verification, Ruri retries failed folders.
 >
-> **Improved Android playback.** On slow connections, Ruri allows more time for buffering when you switch tracks or resume. The queue skips unplayable tracks and keeps them available for a retry.
+> **Open online sources from Home**  Browse ASMR.one and ASMRMoon from Home. Server administrators and Android local library owners can also open their DLsite purchases. Open Source settings → Lookup settings to fetch details and covers by product code for new imports. Choose to include existing works if you want to update them too.
 >
-> **Import subtitles and review a whole group**  Server administrators and Android local library owners can open More actions → Import subtitles on a work and choose a ZIP or a single subtitle file. Pick a track manually if the names differ. Once you confirm, Ruri saves subtitles beside the audio using its name, or in Ruri for read-only folders. Select Overwrite to replace an existing file. Otherwise Ruri skips it. Select a playback group under Included content and choose Edit group subtitles to listen to each track and adjust timing on the waveform. Manual editing requires no AI license.
+> **Manage cached tracks and attachments**  Use Source cache to set a limit or clear temporary copies. Automatic track caching is off by default. Enabling it may download an entire track again. Download files separately to keep them.
 >
-> In Background tasks, choose Stop and keep progress to resume subtitle generation within 48 hours. Discard and clean up removes the task and temporary files. Saved drafts and published subtitles stay in place. ASMR.one audio can stay online. Once subtitles are saved, replay the same track on its own or as part of the work in the same library to use them again.
+> **Zoom in to load the original**  Open an attachment or sample image for a preview. Zoom in for the original. If loading fails, the preview stays visible. Return to normal size and zoom in again to retry. The player loads covers at a size suited to the display to reduce memory use.
 >
-> Models are ready after download and verification. Choose **Test model** to check one. Clear the CPU, GPU or online queue separately to cancel pending requests from all users in that queue.
+> **Android installation and subtitle fixes**  Fixed a missing certificate error during installation on some Android devices. Scanning folders on your phone is faster, and playback supports more LRC timestamp formats.
 >
-> Install over the existing app on Windows and Android. Update the server at the same time if you use one. Keep your data directory or volume on Linux and Docker. Ruri upgrades the database on first launch. Do not open it with an older version. The next time Ruri organizes a source, it reassesses folders previously marked as separate works or ordinary folders. Names, tags and exclusions stay in place.
+> Back up your data and settings before upgrading to v0.4.1. Install over the existing Windows or Android app and update any connected server at the same time. Keep the existing data directory or volume on Linux and Docker. First launch upgrades the database. Do not open it with an older version.
 >
 > Windows keeps your data and models by default on uninstall. Optional cleanup deletes the entire `data` folder, including downloaded works and originals waiting to be imported. Move files you want to keep elsewhere first.
 

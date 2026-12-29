@@ -66,7 +66,7 @@ kikoeru 兼容来源使用 `{"name":"远端音声","kind":"kikoeru_compatible","
 
 默认只替换该来源、该作品的在线收录范围。服务器管理员和 Android 本机库所有者可在 `GET /info` 确认 `remote.import_audio_nodes` 后，发送 `{"selection_revision":"<详情中的修订>","file_ids":["<音频 ID>"],"keep_existing":true}`，追加选中的文件并保留此前的在线条目。该选项必须是布尔值，省略或传 `false` 仍为替换。旧服务不支持追加时，不得移除该选项后自动重试。DLsite 始终追加。两种操作均保留所选文件的上级目录、本地文件和其他作品，不下载媒体。
 
-内置 ASMR.one 和 DLsite 在完成入库后，按资料获取设置提交单作品资料与图片任务。成功提交时，响应附加可选的字符串 `metadata_job_id`，例如 `{"work_id":"w1","root_node_id":"n1","audio_node_ids":["n2"],"first_audio_id":"n2","metadata_job_id":"j1"}`。用 [资料任务接口](metadata-scraping.md) 查询、取消或重试。关闭获取、同作品正在处理或缺少可用商品编号时可省略此字段。任务失败不回滚入库。按需向资料来源发送作品编号和语言，不传站点会话。自建来源不触发此自动任务。
+未单独设置时，内置 ASMR.one 和 DLsite 在完成入库后，按资料获取设置提交单作品资料与图片任务。成功提交时，响应附加可选的字符串 `metadata_job_id`，例如 `{"work_id":"w1","root_node_id":"n1","audio_node_ids":["n2"],"first_audio_id":"n2","metadata_job_id":"j1"}`。用 [资料任务接口](metadata-scraping.md) 查询、取消或重试。关闭获取、同作品正在处理或缺少可用商品编号时可省略此字段。任务失败不回滚入库。按需向资料来源发送作品编号和语言，不传站点会话。单独设置后由[来源资料设置](automation.md#远程来源资料)控制，异步批次不返回 metadata_job_id。
 
 同步写入并归档后返回 `work_id`、`root_node_id`、`audio_node_ids` 和 `first_audio_id`。音轨数组仅包含本次提交的音频节点，按来源文件树顺序排列，不重复，也不混入此前收录但这次未选的音轨。空请求体按整部作品计算。未选音频时数组为 `[]`，首个音轨为 `""`。入库本身不开始播放。要播放本次选择，须将 1 至 5000 个返回的音轨 ID 按原顺序作为 `node_ids` 提交给 [`POST /playback/resolve`](playback.md#队列解析)。播放失败不撤销入库。入库没有独立任务取消入口。请求中断或后续归档失败时，已提交的选择可能已生效，请先重读详情。
 
@@ -169,7 +169,8 @@ mark_missing=true 明确要求核对缺失；只有某个根完整成功时，�
 | `language` | 音视频流的 BCP-47 语言，归一化 ISO 语言代码；und 表示未知；不使用字幕、界面或作品资料语言推断 |
 | `listening_state` | unstarted / in_progress / completed，仅当前账户的个人进度 |
 | `credit`, `role`, `tags`, `exclude_tags`, `released_from`, `released_to` | 按所属作品过滤；署名/角色、全部包含标签、任一排除标签和发行日期沿用作品查询语义；标签为逗号分隔，日期为 YYYY-MM-DD |
-| `q` | 忽略大小写的字面子串；有 parent_id 时匹配文件名，无目录范围时匹配相对路径，同时匹配人工标题和当前有效观察中的媒体标题 |
+| `q` | 字面子串匹配原名、各语言译名和有效媒体标题（含人工标题），英文字母忽略大小写。跨目录搜索文件时还匹配相对路径和上级目录的译名。路径相对于选定目录，未指定目录时相对于来源根 |
+| `focus_node` | 指定要查看的文件 ID，须提供 `parent_id`，省略 `offset` 或传 0，不能启用 `recursive` 或 `matching_directories`。按相同筛选和排序返回包含目标的整页，响应 `offset` 为该页起点。参数冲突返回 400，目标不在结果内或不是文件返回 404 |
 | `sort` | name（默认自然升序）/ modified（默认降序）/ size（默认降序）/ duration（默认升序） |
 | `sort_order` | asc / desc；目录始终优先，未知时长/未知文件属性始终后置；等值按自然名称、原名、路径和身份稳定排序 |
 | `matching_directories` | 默认 false；非递归时只保留有符合上述文件条件的后代文件夹，matched_file_count 返回真实命中文件数 |
@@ -198,7 +199,9 @@ mark_missing=true 明确要求核对缺失；只有某个根完整成功时，�
 
 path 相对来源根，目录分隔符统一为 `/`。根为 `.`，根 parent_id 为 null。path/name 只在原始字节是合法 UTF-8 时提供字符串，否则为 null；相应 Base64 始终保留服务端文件系统的原始字节和路径分隔符，标准 Base64 带填充。客户端显示异常名字时可自行替换不可显示字符，但不能以替换结果反推身份或修改路径。操作关系应使用 id。
 
-节点的 `localized_aliases` 以 `zh-Hans`、`zh-Hant`、`ja`、`en` 为键。客户端在译名模式使用与界面语言完全匹配的显示名，缺省回退原名。原名模式直接使用原名。普通节点投影中历史 `alias` 字段仅用于兼容，客户端忽略该字段。搜索、排序、文件访问和归纳使用原始名称及路径。同一路径重扫保留译名。移动或改名形成新节点身份，译名留在原节点。
+节点的 `localized_aliases` 以 `zh-Hans`、`zh-Hant`、`ja`、`en` 为键。客户端在译名模式使用与界面语言完全匹配的显示名，缺省回退原名。原名模式直接使用原名。普通节点投影中历史 `alias` 字段仅用于兼容，客户端忽略该字段。排序、文件访问和归纳使用原始名称及路径。同一路径重扫保留译名。移动或改名形成新节点身份，译名留在原节点。
+
+同编号有效副本中，已纳入、存在且类型与作品内原始相对路径完全一致的节点共享显示译名。作品根名称可以不同。管理员 GET 别名时可见 `shared_copies:true` 和按语言列出的 `copy_aliases`，如 `{"copy_aliases":{"en":["Rain.wav"]}}`。普通成员只读取当前名称。保存和清除按语言更新缺少译名或仍与旧译名一致的匹配节点，分别递增别名修订。不同译名各自保留，仍用目标节点的 If-Match 保存所选译名。
 
 `GET /nodes/{node}/alias` 返回 `{node_id,alias,localized_aliases,revision}` 和 ETag。历史 `alias` 字段返回空字符串。尚未编辑的节点返回空对象及修订 1。管理员使用 `PUT /nodes/{node}/alias` 携带该 ETag，提交 `{"locale":"en","alias":"Track One"}` 修改单个语言，两个字段均必填。空字符串清除所选语言的显示名。其他语言和已存的历史数据保留。非空名称为 1–255 个 Unicode 字符、最多 1024 字节，不含首尾空白、控制字符和路径分隔符。可编辑已扫描节点或已登记的草稿成员。节点不存在返回 404，缺少 If-Match 返回 428，过期返回 412。所有译名共用独立的节点别名修订，作品与扫描修订保持原值。
 
@@ -226,6 +229,8 @@ mark_missing=true 只核对被扫描子树的缺失，兄弟节点不改变 pres
 
 ## 前端媒体与未归档视图
 
+管理员和成员使用 `GET /nodes?view=all&kind=file&q=night&limit=20` 搜索已登记文件，每个文件一项。结果可带 `source_name` 和所属作品的 `work_title`。按 `source_id`、`work_id` 和文件 `id` 区分同名副本。指定目录搜索可用 `GET /sources/{source}/nodes?parent_id={folder}&recursive=true&kind=file&q=night`。从结果读取 `parent_id` 后，请求 `GET /sources/{source}/nodes?parent_id={parent_id}&focus_node={id}&limit=50` 打开所在页。继续翻页时去掉 `focus_node`。定位与页内容使用同一读快照，文件归属变化后可重新搜索。`GET /nodes/{node}` 对有播放组的文件另返回 `playback_group_id`。
+
 `GET /nodes` 跨来源分页，参数与 `/sources/{source}/nodes` 相同。两者提供 `view=all|media|unarchived|asmr`（默认 all）和上述完整筛选。media 保留目录和音视频文件；unarchived 仅返回 present 音视频文件，并排除已移除或正在移除的来源、拥有 active 作品 included 归属的文件、任一祖先或自身 ignored=true / boundary=exclude 的节点。被假删除作品的直属文件及普通子目录同样排除，独立子作品不受父作品假删除影响。该视图不创建作品、不触发探测，以有效已有观察及节点属性/扩展名作为类型线索，不保证媒体可解码。过滤在分页前执行，total/items 在同一只读快照取得。已归档展示仍使用 `/works`，不以 identification_state 区分归档。
 
 ### 无编号音轨
@@ -241,7 +246,7 @@ mark_missing=true 只核对被扫描子树的缺失，兄弟节点不改变 pres
 
 `q` 搜索文件名、音轨标题、作者、分组与标签。限定某个作品根可用 `parent_id=根节点ID&recursive=true`。列表和计数在同一读快照计算。全库或递归浏览时，同一播放组、同一目录或平行格式目录下同名的不同音频格式默认只列首选可用文件。显式传 `formats` 可查找其他格式。原始目录仍列出全部文件。
 
-节点可选的 `asmr` 对象包含 `role`，按需附带 `title`、`authors`、`tags`、`group`、`group_id` 和 `alternative_of`（另一个格式的首选节点 ID）。其中作者和标签为字符串数组。可另有 `collections`、`sections`、`dates`、`album`、`tags_fixed`。返回的可选 `topic_counts` 按分页前的匹配音轨计数，相同标签每条只计一次，最多 256 项。示例为 `{"name":"掏耳","kind":"trigger","count":2}`，已知标签可附 `labels` 语言映射。媒体信息缺失时仍使用归档结果。点播使用 `POST /playback/resolve` 和有序 `node_ids`。
+节点可选的 `asmr` 对象包含 `role`，按需附带 `title`、`authors`、`tags`、`group`、`group_id` 和 `alternative_of`（另一个格式的首选节点 ID）。其中作者和标签为字符串数组。可另有 `collections`、`sections`、`dates`、`album`、`tags_fixed`。返回的可选 `topic_counts` 按分页前的匹配音轨计数，相同标签每条只计一次，不按标签数截断。父类条件包含子项，例如「按摩」包含「精油按摩」。父类计数按音轨去重。自动标签按展示优先级排序，界面折叠不影响检索。示例为 `{"name":"掏耳","kind":"trigger","count":2}`，已知标签可附 `labels` 语言映射。媒体信息缺失时仍使用归档结果。点播使用 `POST /playback/resolve` 和有序 `node_ids`。
 
 验收时可在两个来源分别放入 `夏栀/雨夜.mp3` 与 `旧包/茶室/01.mp3`，另放入 `夏栀/RJ123456/01.wav`。把旧包的名称含义保存为作者夏栀并归档，按作者查询应得到两首，分页每页一首无重复。成员能播放，写属性返回 403。旧 ETag 写入返回 412，不应覆盖新值。
 
@@ -325,3 +330,25 @@ If Android folder access has been revoked, the scan fails without withdrawing pr
 - `GET /download-folders` 无参数，不分页。返回 `{"items":[{"id":"src-builtin-dlsite","samples":["RJ123456"]}]}`，每项最多列三个子文件夹名称。仅检查应用管理的下载文件夹，忽略链接、已关联的目录和其他应用数据。用户自选下载位置沿用添加本地来源的入口。
 - 选中后提交 `POST /download-folders`，正文如 `{"id":"src-builtin-dlsite","name":"DLsite · 已下载"}`。名称为非空白显示名，最多 256 个 UTF-8 字节。服务端重新核对候选，不接受路径。成功返回 201、来源对象、Location 和 ETag。重复关联、目录已失效或目录冲突返回 409，请刷新列表。不会移动、删除文件或恢复原站点账号。
 - 新增的本地来源不启用自动处理。客户端单独调用 `POST /library-jobs`，仅传新来源 ID，保留默认的 `mark_missing=false`、`scrape=false` 和 `probe=false`。扫描进度、取消和重试沿用[串联任务接口](library-jobs.md)。扫描未启动时来源仍保留，先查看已有任务，按需重新发起。
+
+## OpenList
+
+管理员向 `POST /openlist/index` 提交 `{"source":"来源 ID","action":"status"}` 只读取本机扫描状态和所选根目录 root。将 action 换为 test，使用保存的连接信息向原站点验证登录和根目录读取权限。拒绝访问返回 422。两种操作均不会导入作品。
+
+管理员使用 `POST /openlist/check` 测试和逐层选目录。例如 `{"site":"https://files.example.org","root":"/"}` 返回 `{"folders":["音声"]}`。可带 `proxy_url`、`username`、`password`，访客省略登录信息。根路径相对账号可见目录。响应只列直接子目录，不回传登录信息。拒绝访问返回 422，限流返回 429。修改连接信息后重新测试。
+
+管理员使用 `POST /openlist/sources` 保存，例如 `{"name":"Audio","site":"https://files.example.org","root":"/音声","mode":"selected","depth":3,"interval_ms":500,"refresh_seconds":0}`。可附同样的凭据、代理及服务器 `download_path`。模式为 selected 或 all，深度 1–8，请求间隔 0–60000 毫秒，定时扫描 0 关闭或 60–31536000 秒。成功返回 201 Source，复用远程来源类型，remote_dialect 为 openlist。
+
+管理员通过 `POST /openlist/index` 发送 `{"source":"来源 ID","action":"list","path":".","offset":0}`。路径相对所选根，点表示根。list 只读本地，每页 100 项，more 表示还有下一页。filter 按名称在整个索引查找。open 优先读取尚未列出的目录。discover 快速发现，continue 继续，retry 重试失败，refresh 刷新一级，tree 递归刷新或从根重建，stop 停止。confirm 仅在核实挂载正常后明确要求重新读取并接受空目录。每来源一个任务，冲突返回 409。轮询 list 查看 running、done、failed 和 cached，后者表示刷新使用了上游缓存。停止后保留已读取目录。
+
+选择入库时指定已索引目录，例如 `{"source":"来源 ID","path":"作品","action":"import"}`，完成后按现有归档规则加入共享库。查看进度使用 list。
+
+管理员在入库前可通过 `GET /openlist/preview?source=ID&path=track.mp3` 预览已索引文件，支持 HEAD 和 Range。已入库项目沿用节点媒体接口。
+
+对已入库且设置服务器下载目录的单个压缩文件使用 extract。完整保存后解压到同级文件名加 .extracted 的新目录。目标已存在、分卷不全或加密时失败，保留压缩包。此操作不会向网盘写入。
+
+管理员通过 index 的 cache 操作完整设置单来源缓存，例如 `{"source":"ID","action":"cache","cache":{"audio":false,"limit_mib":256}}`。0 关闭，最大 1048576 MiB。clear_cache 清除该来源临时副本，保留主动下载。缩略图仍由现有预览缓存统一管理。播放队列可通过 openlist 标志识别可预读字幕的音轨。
+
+index 的 configure 操作要求当前来源的 If-Match 和 policy 完整对象（mode、depth、interval_ms、refresh_seconds），成功后从根继续扫描，409 等待现有任务结束，412 重新读取再核对。切回 selected 保留已入库文件与作品根。
+
+当 login 为 true，管理员可用 password 操作提交新 password 和来源 If-Match。只验证原站点和原账号，验证失败保留原设置，成功后重试失败目录。
