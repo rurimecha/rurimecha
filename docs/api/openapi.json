@@ -30674,8 +30674,8 @@
     "/nodes/media-delete-preview": {
       "post": {
         "operationId": "previewMediaDeletion",
-        "summary": "Check for local copies before removing media",
-        "description": "Administrator only. Read-only. Returns one item per node in input order. Checks current download locations without contacting upstream or stopping tasks. No pagination.",
+        "summary": "Preview the current scope of media removal",
+        "description": "Administrator only. Read-only. One item per requested node in input order. Local targets require a complete traversal before confirmation. Compatible sources check matching downloads only. Does not contact upstream or stop work. No pagination.",
         "requestBody": {
           "required": true,
           "content": {
@@ -30734,6 +30734,31 @@
                           "local_revision": {
                             "type": "string",
                             "description": "Present only for a matching local download file or folder. Opaque. Never a path."
+                          },
+                          "target_revision": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{64}$",
+                            "description": "Local sources only. Required for deleting this node. Opaque snapshot of the selected target and its descendants."
+                          },
+                          "file_count": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Local files including unindexed files."
+                          },
+                          "directory_count": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Local directories including the selected directory."
+                          },
+                          "size_bytes": {
+                            "type": "integer",
+                            "minimum": -1,
+                            "description": "Total file bytes, or -1 if the document provider lacks sizes."
+                          },
+                          "unindexed_files": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Unindexed files on disk. Omitted for document providers."
                           }
                         }
                       }
@@ -30766,6 +30791,9 @@
           },
           "500": {
             "$ref": "#/components/responses/Error"
+          },
+          "412": {
+            "description": "Target unavailable, replaced or unsupported. Refresh before selecting again."
           }
         }
       }
@@ -30774,7 +30802,7 @@
       "delete": {
         "operationId": "deleteMedia",
         "summary": "Remove a library entry or delete local media",
-        "description": "Administrator only. Confirm the scope first. Local sources permanently delete files, including unindexed descendants. Compatible sources remove the indexed subtree and retain local files by default. To delete the matching download as well, explicitly pass delete_local=true and its local_revision from the preview. Removing a work root also removes its imported snapshot. The website and source are unchanged. No exclusion is created. Failed filesystem deletion retains the index for retry.",
+        "description": "Administrator only. Confirm the scope first. Local sources require target_revision. Remove only the confirmed entries, including unindexed descendants. Reject changed targets before deletion. If a later step fails, earlier removals are not rolled back. Compatible sources remove the indexed subtree and retain local files by default. To delete the matching download as well, explicitly pass delete_local=true and its local_revision from the preview. Removing a work root also removes its imported snapshot. The website and source are unchanged. No exclusion is created. Failed filesystem deletion retains the index for retry.",
         "parameters": [
           {
             "name": "node",
@@ -30800,6 +30828,15 @@
               "type": "string"
             },
             "description": "Required only with delete_local=true. Use the local_revision for this node from the latest preview."
+          },
+          {
+            "name": "target_revision",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "description": "Required for local sources only. Use the revision from the latest media deletion preview."
           }
         ],
         "responses": {
@@ -30828,7 +30865,7 @@
             "$ref": "#/components/responses/Error"
           },
           "412": {
-            "description": "Saved target changed. Preview and confirm again."
+            "description": "Target changed. Refresh and confirm remaining items again."
           },
           "400": {
             "$ref": "#/components/responses/Error"
@@ -30838,6 +30875,9 @@
           },
           "404": {
             "$ref": "#/components/responses/Error"
+          },
+          "428": {
+            "description": "Local deletion requires a preview revision."
           }
         }
       }

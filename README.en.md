@@ -10,19 +10,21 @@
 
 [Live Demo](https://asmr.rurimecha.top/) · [Download Stable](https://github.com/rurimecha/rurimecha/releases/latest) · [Website & Guide](https://rurimecha.top/en/) · [Installation & Usage](docs/i18n/en/USAGE.md) · [Full Feature List](docs/i18n/en/FEATURES.md)
 
-> **Current stable release** [v0.4.1](https://github.com/rurimecha/rurimecha/releases/tag/v0.4.1) · `0.4.1+72`
+> **Current stable release** [v0.4.2](https://github.com/rurimecha/rurimecha/releases/tag/v0.4.2) · `0.4.2+73`
 >
-> **Choose what to share from OpenList**  As an administrator, add a source under Folders and sources and choose OpenList. Connecting and saving send your credentials to that site. Use HTTPS and a read-only account. Check the root folder, then add works manually or import the entire root automatically. Members can access imported works. Choose Update OpenList password on the source card. After verification, Ruri retries failed folders.
+> **Play MP3 files on Android**  Fixed MP3 playback getting stuck at the start on Android. If sounds in binaural recordings seem to come from the wrong direction, try Reduce system audio effects in Player settings on Android 8.0 or later. Turn it off if the audio cuts out.
 >
-> **Open online sources from Home**  Browse ASMR.one and ASMRMoon from Home. Server administrators and Android local library owners can also open their DLsite purchases. Open Source settings → Lookup settings to fetch details and covers by product code for new imports. Choose to include existing works if you want to update them too.
+> **See the entire image**  The audio player fits the whole image on screen. Tap to open it full screen, then zoom and drag to see details. Zoom back out and swipe left or right to change images.
 >
-> **Manage cached tracks and attachments**  Use Source cache to set a limit or clear temporary copies. Automatic track caching is off by default. Enabling it may download an entire track again. Download files separately to keep them.
+> **Insert a track into the queue**  Choose Play next to insert a track after the current one. Track order and groups now survive reopening even if you add the same playlist twice or insert a track within a group. If your saved queue is damaged, Ruri clears it when you reopen the player. Choose a track to start again. Your saved playlists and playback settings stay intact.
 >
-> **Zoom in to load the original**  Open an attachment or sample image for a preview. Zoom in for the original. If loading fails, the preview stays visible. Return to normal size and zoom in again to retry. The player loads covers at a size suited to the display to reduce memory use.
+> **Read and edit work descriptions**  Switch languages at the top of the work page. Choose Show full introduction to see the text and images. Administrators can edit the full text in one field. Illustrations and the product track list are kept by default.
 >
-> **Android installation and subtitle fixes**  Fixed a missing certificate error during installation on some Android devices. Scanning folders on your phone is faster, and playback supports more LRC timestamp formats.
+> **Continue editing subtitles**  If you lose your connection while saving a new draft, keep the editor open and retry when you reconnect. If another device changed the draft, you can save a separate copy.
 >
-> Back up your data and settings before upgrading to v0.4.1. Install over the existing Windows or Android app and update any connected server at the same time. Keep the existing data directory or volume on Linux and Docker. First launch upgrades the database. Do not open it with an older version.
+> **Review local files before deleting**  Administrators can review which local files will be deleted from a folder. If the selection changes, review it again before confirming.
+>
+> Back up your data and settings before upgrading to v0.4.2. Install over the existing Windows or Android app and update any connected server at the same time. Keep the existing data directory or volume on Linux and Docker.
 >
 > Windows keeps your data and models by default on uninstall. Optional cleanup deletes the entire `data` folder, including downloaded works and originals waiting to be imported. Move files you want to keep elsewhere first.
 

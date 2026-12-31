@@ -264,7 +264,7 @@ If the file list changes, reopen the work and review your selection. If playback
 
 After adding a work from ASMR.one, basic details such as the title, age rating, and edition are locked automatically so future refreshes will not overwrite them. Price, rating, and sales still update on refresh unless you edit and lock them.
 
-Administrators can choose **Delete files** from a file or folder menu, or **Select items** to delete several. Files from local sources are permanently deleted, including everything in selected folders.
+Administrators can choose **Delete files** from a file or folder menu, or **Select items** to delete several. Files from local sources are permanently deleted, including everything in selected folders. Check the file count, folder count and size before confirming. This includes files outside the library in the selected folders. If anything changes, refresh and select the remaining items again. Files already deleted cannot be restored.
 
 For ASMR.one and other online sources, confirming removes the selected entries from the library and leaves the originals on the website. Matching local files and folders are kept by default. To permanently delete them too, check **Also delete local files** before confirming. This includes files in selected download folders even if they were never added to the library. In a mixed selection, the checkbox applies only to downloads from online sources.
 
@@ -349,6 +349,8 @@ When an administrator saves a change, copies with matching or unedited fields up
 
 On the destination track, open **Edit subtitles** and select a source under **Copy subtitles or a script from another copy**. In the group editor, open **Choose a subtitle or draft** first. Candidates must match the path and media type, with compatible sizes and durations when known. Check the content and timing, select a subtitle or script, then choose **Copy as draft**. Adjust timing before saving for playback. The original stays intact.
 
+If the connection drops while creating a subtitle draft, stay in the editor and choose **Retry** when reconnected. Continuing to edit also retries the save. If another device changed the draft, choose **Save as a new draft** to keep both versions.
+
 In **Versions and formats**, you can choose an edition, source and playback format separately.
 
 1. Selecting a copy keeps the window open. **Open now** marks the copy you are viewing. **Open selected copy** switches copies for this visit only.
@@ -398,8 +400,8 @@ When product details or images run out of retries, open Background tasks and cho
 
 New installations fetch Simplified Chinese and Japanese by default. Enable Traditional Chinese or English in work details fetching settings if available from the source.
 
-- When a work has details in multiple languages, use **Details language** at the top of the work page to switch its title, description, credits, tags, and price. Choose **Follow account** to use your account’s preference again.
-- To edit text for a language, select that language in **Edit work details** before saving.
+- When a work has details in multiple languages, use **Details language** at the top of the work page to switch its title, description, credits, tags, and price. Choose **Follow account** to use your account’s preference again. Long or illustrated introductions show an opening preview; choose **Show full introduction** to view the complete text, inline images, and listed tracks.
+- To edit text for a language, select that language in **Edit work details** before saving. **Description** edits the full introduction in one text box; when inline images or a listed track table exist, keep **Keep introduction images and track list** turned on or turn it off before saving to remove them.
 - Administrators can choose **Set language for all unknown details** at the top of Edit work details. This assigns the whole unknown record to one language. If the target exists, Merge keeps its existing content and fills gaps; Overwrite replaces the full target-language record. Protected details require a second confirmation before continuing, or you can cancel. Protection remains after assignment, and you can edit or unlock the fields in the target language.
 - To update one language, choose Refresh individual parts → Force refresh product details and choose languages for this run. Other languages stay intact. Retry failed items from task results.
 - Fill missing images, download images again, extract media information, scan, or re-archive from the same refresh menu.
@@ -554,7 +556,7 @@ Use the work and track titles in **Listening history** to find a track. Select i
 
 Open **Current playback queue** and drag a track by its left handle or move it up or down in its menu. Drag the handle beside a group title to move the entire group. Choose **Save as playlist**, enter a name and save. Select **View** in the confirmation to open the new playlist.
 
-Playback order, repeat mode, and shuffle are saved separately for your account on this device. Clearing or replacing the queue keeps these choices, as does signing out and signing back into the same account. Web, Windows, and Android automatically save this device’s queue, track order, current item, and position. Reopening restores playback paused; press Play to continue. Signing out clears the local queue recovery record without affecting playlists or showing the queue to another account. A temporary loss of connection keeps your queue intact.
+Playback order, repeat mode, and shuffle are saved separately for your account on this device. Clearing or replacing the queue keeps these choices, as does signing out and signing back into the same account. Web, Windows, and Android automatically save this device’s queue, track order, current item, and position. Reopening restores playback paused; press Play to continue. Signing out clears the local queue recovery record without affecting playlists or showing the queue to another account. A temporary loss of connection keeps your queue intact. If your saved queue is damaged, Ruri clears it when you reopen the player. Choose a track to start again. Your saved playlists and playback settings stay intact.
 
 Audio and video use matching subtitles in their own folder first. Otherwise, Ruri chooses the first matching subtitle in a stable order from other folders in the same work and source. Subtitles can be kept in a separate folder; scan and archive the files first. Use the transcript subtitle menu to switch candidates, including when local subtitles are available. Your manual subtitle selection or Off choice is saved to your account for that file and restored when you play it again. Automatic choices do not replace saved choices. If a saved subtitle is unavailable, playback falls back to the first available candidate while retaining your choice. Guest choices are not saved to an account; offline playback keeps using the choices on your phone. Subtitles retain their original timing; adjust transcript timing if needed. Editing a shared subtitle saves a new file beside the current media without changing the original in another folder.
 
@@ -563,6 +565,8 @@ Click an audio or video file to play it. **Play now** replaces the queue; **Play
 Audio pages, bottom controls, transcript windows, and local playback have Back 10 seconds and Forward 10 seconds. Seeking while paused stays paused. Wait if duration is unknown or media is loading. Drag the progress bar to see target time and available previews; Playback options select subtitles, tracks, and chapters. Extract media information if tracks/chapters are missing.
 
 Ruri skips missing, damaged or unsupported tracks and keeps them in their original queue positions. If none of the tracks play, tap **Retry** or choose another playlist.
+
+On Android, if three tracks in a row fail to decode for the same reason, playback stops on the third track. Tap **Retry**, or change the output format in **Player settings** and tap **Play**.
 
 If the connection drops while streaming audio or video from your server, Ruri tries to reconnect and resume where you left off. You can tap the play button to pause while it shows a loading indicator. Playback will stay paused when the connection returns. If playback stops, check your connection. Tap **Retry** beside the message or the circular arrow in place of the play button to continue without switching tracks.
 
@@ -678,7 +682,7 @@ To listen to a server library, choose **Connect to a server**, discover a LAN se
 
 When connected to a server, open **My library → Player settings** and turn on **Connect directly to source**. You can also open these settings from the player. Your phone requests media directly, so the source can see your phone’s IP address. Turn this off if you need the server’s source proxy or your phone cannot reach the source. On Android, output format, loudness normalization, direct source connection, audio quality, video quality, and player volume are saved independently and kept when edited with an empty queue or after clearing the queue.
 
-If device-wide audio effects on your phone (such as Dolby Atmos or spatial audio) alter the positioning and distance of binaural recordings, turn on **Bypass system audio effects** in **Player settings** on Android. This setting is saved on the phone for both server playback and the local library, and Ruri sound and sleep controls remain active. Turn it off if audio occasionally drops out with the screen off or over Bluetooth.
+If sounds in binaural recordings seem to come from the wrong direction or distance, try **Reduce system audio effects** in **Player settings** on Android 8.0 or later. Results vary by phone and headphones. Turn it off if audio cuts out. The setting stays on this phone and applies to both server playback and the local library. Channel controls and Sleep Mode remain available.
 
 Start playing an online ASMR.one track that hasn’t been saved to the server. Open **Player settings** from the playback screen. **Audio quality** appears when a supported track is playing. **Smooth playback first** uses a smaller version when available. **Quality first** plays the original. Switching keeps your position. Update both the Android app and server for direct playback at either quality. Older servers still relay the smooth version. Files saved on the server and tracks without an eligible direct link play through the server.
 
@@ -1016,7 +1020,9 @@ The displayed cover and its page tint refresh after saving. Failed saves keep yo
 
 Use the previous and next background image buttons on either side of the full audio player. Track-specific pictures come first. You can also browse covers, samples and description images already downloaded for the same work. Paging does not download new product images. You can switch while the first image loads, during playback or while paused. The buttons wrap around and disappear when only one image is available. Changing tracks starts with the first readable picture for the new track.
 
-The player chooses an image size to fit the viewing area and screen resolution. When you enlarge the window, a sharper image replaces the current one if available. If it fails to load, the current image stays visible.
+The player shows the entire picture without covering it with the track title or subtitles. Tap the picture to view it full screen while audio keeps playing. Double-tap or use the magnifying glass to zoom in. Repeat to reset. You can also pinch to zoom and drag to see details. When you zoom in or enlarge the window, the player loads a sharper image if available. If it fails to load, the current image stays visible.
+
+Use the left and right arrows on screen or on your keyboard to switch pictures. You can also swipe left or right when the picture is at its original scale. Use the close button, Esc or your phone’s Back button to return to the player with the last picture you viewed.
 
 If a picture is damaged, the transfer stops or loading takes longer than 15 seconds, the player skips it in the direction you selected. Audio keeps playing. If all pictures fail, choose “Retry image” to reload the list. Tracks without pictures show the default artwork.
 
