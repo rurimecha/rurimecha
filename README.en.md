@@ -10,7 +10,7 @@
 
 [Live Demo](https://asmr.rurimecha.top/) · [Download Stable](https://github.com/rurimecha/rurimecha/releases/latest) · [Website & Guide](https://rurimecha.top/en/) · [Installation & Usage](docs/i18n/en/USAGE.md) · [Full Feature List](docs/i18n/en/FEATURES.md)
 
-> **Current stable release** [v0.4.2](https://github.com/rurimecha/rurimecha/releases/tag/v0.4.2) · `0.4.2+73`
+> **Current stable release** [v0.4.3](https://github.com/rurimecha/rurimecha/releases/tag/v0.4.3) · `0.4.3+74`
 >
 > **Play MP3 files on Android**  Fixed MP3 playback getting stuck at the start on Android. If sounds in binaural recordings seem to come from the wrong direction, try Reduce system audio effects in Player settings on Android 8.0 or later. Turn it off if the audio cuts out.
 >

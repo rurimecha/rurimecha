@@ -198,7 +198,11 @@ In the directory list, open the sort menu and choose **Modified**, **File size**
 
 After upgrading, Ruri automatically reassesses folders previously marked as separate works or ordinary folders the next time it organizes the source. Subfolders that belong to a parent work are grouped within it. To skip a folder, choose **Exclude this folder and subfolders**. Choose **Lift exclusion** in the same menu to include it again. Both actions reorganize the source and keep your files, name settings and tags.
 
-In **Works**, choose **Audio works** for numbered releases or **ASMR** for audio and video without a product code. Open a cover to play tracks, browse folders or filter by tags in the file list. One track must match all selected tags. Select a creator to find their works across sources. If several formats share the same track name, the list usually shows one. Open its folder for other formats.
+In **Works**, choose **Audio works** for numbered releases or **ASMR** for audio and video without a product code. Open a cover to play tracks, browse folders or filter by tags in the file list. Select a creator to find their works across sources. If several formats share the same track name, the list usually shows one. Open its folder for other formats.
+
+In **Works → ASMR**, switch between **Works** and **Tracks**. Choose **Filter tags** to see match counts on covers. Open a work to see its matching tracks. Tap a content tag at the top to jump to those tracks or tap it again to remove it. Going back keeps your library filters. Edited work tags identify works only.
+
+**All of** requires every selected tag on the same track. Under **Advanced filters**, **Any of** requires at least one match and **Exclude** hides tracks with any excluded tag. Counts show how many tracks would remain. **Play results** and **Shuffle** include every page. Use the menu to add results to the queue or a playlist. Narrow results to 5,000 tracks or fewer. Choose **Show in folder** on a track to find other formats.
 
 Open the tag filter in Works or on a work’s details page to search for characters, relationships, interactions or sounds. Choose **Show more** to see the rest of a group. Remove individual selections to broaden your results. Each track shows up to five main tags by default. Expand the list to see the rest. Content warnings appear only when assigned.
 

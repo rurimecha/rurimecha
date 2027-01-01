@@ -10,7 +10,7 @@
 
 [オンラインデモ](https://asmr.rurimecha.top/) · [正式版をダウンロード](https://github.com/rurimecha/rurimecha/releases/latest) · [公式サイト・ガイド](https://rurimecha.top/ja/) · [インストールと使い方](docs/i18n/ja/USAGE.md) · [機能一覧](docs/i18n/ja/FEATURES.md)
 
-> **現在の正式版** [v0.4.2](https://github.com/rurimecha/rurimecha/releases/tag/v0.4.2) · `0.4.2+73`
+> **現在の正式版** [v0.4.3](https://github.com/rurimecha/rurimecha/releases/tag/v0.4.3) · `0.4.3+74`
 >
 > **Android で MP3 を再生する**  Android で MP3 の再生が冒頭で止まる問題を修正しました。バイノーラル録音の定位が不自然な場合は、Android 8.0 以降の「プレーヤー設定」で「システムの音響効果を抑える」をお試しください。音が途切れる場合はオフにしてください。
 >

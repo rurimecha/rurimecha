@@ -10,7 +10,7 @@
 
 [在线演示](https://asmr.rurimecha.top/) · [下载正式版](https://github.com/rurimecha/rurimecha/releases/latest) · [官网与使用指南](https://rurimecha.top/) · [安装与使用手册](docs/USAGE.md) · [功能一览](docs/FEATURES.md)
 
-> **当前正式版** [v0.4.2](https://github.com/rurimecha/rurimecha/releases/tag/v0.4.2) · `0.4.2+73`
+> **当前正式版** [v0.4.3](https://github.com/rurimecha/rurimecha/releases/tag/v0.4.3) · `0.4.3+74`
 >
 > **Android 播放 MP3**  修复 Android 播放 MP3 时停在开头的问题。如果双耳录音的方位感不自然，可在 Android 8.0 及以上版本的「播放器设置」尝试「减少系统音效」。若出现断音，请关闭该选项。
 >

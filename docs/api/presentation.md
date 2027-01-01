@@ -172,3 +172,5 @@ mode 为 combined/separate/existing；existing 增加 work_id、字符串 work_r
 `GET /works/{work}/resources?view=asmr&flat=true` 支持[音轨筛选](scanning.md)的 `author`、`topic`、`group_id`、`content_tags` 和常规分页，可返回 `topic_counts`。分组使用目录 ID，不能同时传 `playback_group_id`。不传格式时，同曲平行格式只展示首选项。编号作品沿用原有资源视图。
 
 ASMR 作品封面优先使用已指定封面，自动选择根目录封面或最多四张成员图片。无图时客户端可用作品名展示。选择封面时 `GET /works/{work}/artwork?include_cached=true` 还返回已缓存的音视频图片，使用条目的 `path` 获取预览。此类条目的 `node_id` 仍是媒体节点，不作为图片文件编辑角色。
+
+作品资源的平铺 ASMR 视图也接受 `any_content_tags` 和 `exclude_content_tags`，与 `content_tags` 同时应用。用 `GET /works/{work}/resources?view=asmr&flat=true&content_tags=雨声&selection=true` 一次取得当前筛选和排序的完整 `{total,node_ids}`，不传 limit、offset 或 focus_node。没有结果或超过 5,000 条时 node_ids 为 null。无效组合返回 400。

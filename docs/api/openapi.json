@@ -246,7 +246,23 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkPage"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/WorkPage"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AsmrTrackPage"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AsmrFacetPage"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AsmrSelection"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AsmrWorkPage"
+                    }
+                  ]
                 }
               }
             }
@@ -677,6 +693,48 @@
               "minimum": 0
             },
             "description": "Advertised work duration in seconds, independent of media playback; inclusive upper bound."
+          },
+          {
+            "name": "track_view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "works",
+                "tracks",
+                "facets",
+                "ids"
+              ],
+              "description": "Members and administrators. Requires library_type=asmr and ungrouped active works. tags and exclude_tags filter work metadata. Content parameters filter individual tracks. ids does not accept pagination."
+            }
+          },
+          {
+            "name": "content_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "All of these comma-separated labels must match the same track. Up to 24 distinct labels. Requires ASMR track filtering."
+            }
+          },
+          {
+            "name": "any_content_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "At least one of these comma-separated labels must match the same track. Up to 24 distinct labels. Requires ASMR track filtering."
+            }
+          },
+          {
+            "name": "exclude_content_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "None of these comma-separated labels must match the same track. Up to 24 distinct labels. Requires ASMR track filtering."
+            }
           }
         ]
       },
@@ -4398,6 +4456,24 @@
             "schema": {
               "type": "string",
               "description": "Up to 24 comma-separated labels. The same track must have all labels. Requires view=asmr."
+            }
+          },
+          {
+            "name": "any_content_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "At least one of these comma-separated labels must match the same track. Up to 24 distinct labels. Requires ASMR track filtering."
+            }
+          },
+          {
+            "name": "exclude_content_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "None of these comma-separated labels must match the same track. Up to 24 distinct labels. Requires ASMR track filtering."
             }
           }
         ]
@@ -16950,6 +17026,24 @@
               "type": "string",
               "description": "Up to 24 comma-separated labels. The same track must have all labels. Requires view=asmr."
             }
+          },
+          {
+            "name": "any_content_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "At least one of these comma-separated labels must match the same track. Up to 24 distinct labels. Requires ASMR track filtering."
+            }
+          },
+          {
+            "name": "exclude_content_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "None of these comma-separated labels must match the same track. Up to 24 distinct labels. Requires ASMR track filtering."
+            }
           }
         ]
       }
@@ -18236,7 +18330,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkResourcePage"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/WorkResourcePage"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AsmrWorkSelection"
+                    }
+                  ]
                 }
               }
             }
@@ -18651,6 +18752,33 @@
             "schema": {
               "type": "string",
               "description": "Up to 24 comma-separated labels. The same track must have all labels. Requires view=asmr."
+            }
+          },
+          {
+            "name": "any_content_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "At least one of these comma-separated labels must match the same track. Up to 24 distinct labels. Requires ASMR track filtering."
+            }
+          },
+          {
+            "name": "exclude_content_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "None of these comma-separated labels must match the same track. Up to 24 distinct labels. Requires ASMR track filtering."
+            }
+          },
+          {
+            "name": "selection",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Use true only. Return ordered track IDs only. Requires flat ASMR view without pagination or focus_node."
             }
           }
         ]
@@ -34274,6 +34402,24 @@
             "schema": {
               "type": "string",
               "description": "Up to 24 comma-separated labels. The same track must have all labels. Requires view=asmr."
+            }
+          },
+          {
+            "name": "any_content_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "At least one of these comma-separated labels must match the same track. Up to 24 distinct labels. Requires ASMR track filtering."
+            }
+          },
+          {
+            "name": "exclude_content_tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "None of these comma-separated labels must match the same track. Up to 24 distinct labels. Requires ASMR track filtering."
             }
           }
         ]
@@ -51422,6 +51568,14 @@
           "content_tags": {
             "type": "string",
             "description": "Up to 24 comma-separated labels. The same track must have all labels. Requires view=asmr."
+          },
+          "any_content_tags": {
+            "type": "string",
+            "description": "At least one of these comma-separated labels must match the same track. Up to 24 distinct labels. Requires ASMR track filtering."
+          },
+          "exclude_content_tags": {
+            "type": "string",
+            "description": "None of these comma-separated labels must match the same track. Up to 24 distinct labels. Requires ASMR track filtering."
           }
         },
         "additionalProperties": false,
@@ -51718,6 +51872,14 @@
           "content_tags": {
             "type": "string",
             "description": "Up to 24 comma-separated labels. The same track must have all labels. Requires view=asmr."
+          },
+          "any_content_tags": {
+            "type": "string",
+            "description": "At least one of these comma-separated labels must match the same track. Up to 24 distinct labels. Requires ASMR track filtering."
+          },
+          "exclude_content_tags": {
+            "type": "string",
+            "description": "None of these comma-separated labels must match the same track. Up to 24 distinct labels. Requires ASMR track filtering."
           }
         },
         "additionalProperties": false,
@@ -61142,6 +61304,16 @@
           },
           "cover_version": {
             "type": "string"
+          },
+          "track_topics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AsmrTopicCount"
+            }
+          },
+          "manual_tags": {
+            "type": "boolean",
+            "description": "Displayed work tags were edited independently from track tags."
           }
         },
         "required": [
@@ -61556,6 +61728,206 @@
           "batches",
           "global"
         ]
+      },
+      "AsmrTrackPage": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "track_total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "work_total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page_topics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AsmrTopicCount"
+            },
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Node"
+            }
+          }
+        },
+        "required": [
+          "limit",
+          "offset",
+          "total",
+          "track_total",
+          "work_total",
+          "page_topics",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "AsmrFacetPage": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "track_total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "topic_counts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AsmrTopicCount"
+            },
+            "nullable": true
+          }
+        },
+        "required": [
+          "limit",
+          "offset",
+          "total",
+          "track_total",
+          "topic_counts"
+        ],
+        "additionalProperties": false
+      },
+      "AsmrSelection": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "track_total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "node_ids": {
+            "type": "array",
+            "nullable": true,
+            "maxItems": 5000,
+            "items": {
+              "type": "string"
+            },
+            "description": "Ordered IDs, null if empty or above the queue limit. See total."
+          }
+        },
+        "required": [
+          "limit",
+          "offset",
+          "total",
+          "track_total",
+          "node_ids"
+        ],
+        "additionalProperties": false
+      },
+      "AsmrWorkSelection": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "node_ids": {
+            "type": "array",
+            "nullable": true,
+            "maxItems": 5000,
+            "items": {
+              "type": "string"
+            },
+            "description": "Ordered IDs, null if empty or above the queue limit. See total."
+          }
+        },
+        "required": [
+          "total",
+          "node_ids"
+        ],
+        "additionalProperties": false
+      },
+      "AsmrWorkPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkDisplay"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "track_total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "matches": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "track_total",
+          "matches"
+        ],
+        "additionalProperties": false
       }
     }
   },

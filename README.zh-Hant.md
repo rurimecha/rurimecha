@@ -10,7 +10,7 @@
 
 [線上示範](https://asmr.rurimecha.top/) · [下載正式版](https://github.com/rurimecha/rurimecha/releases/latest) · [官網與使用指南](https://rurimecha.top/zh-hant/) · [安裝與使用手冊](docs/i18n/zh-Hant/USAGE.md) · [功能一覽](docs/i18n/zh-Hant/FEATURES.md)
 
-> **目前正式版** [v0.4.2](https://github.com/rurimecha/rurimecha/releases/tag/v0.4.2) · `0.4.2+73`
+> **目前正式版** [v0.4.3](https://github.com/rurimecha/rurimecha/releases/tag/v0.4.3) · `0.4.3+74`
 >
 > **Android 播放 MP3**  修正 Android 播放 MP3 時停在開頭的問題。如果雙耳錄音的方位感不自然，可在 Android 8.0 以上版本的「播放器設定」試用「減少系統音效」。若出現斷音，請關閉此選項。
 >

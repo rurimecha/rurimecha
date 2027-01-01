@@ -17,6 +17,7 @@ Rurimecha (Ruri) organizes and plays your own audio, ASMR, and video collection.
 - Try repairing an unavailable library or confirm a database reset. Audio originals and device license files remain, and existing downloads can be reconnected. Check the device before installing a local model and reuse verified files.
 
 - In **Works → ASMR**, find unnumbered audio and video by creator, title or tags. Open a work to filter and play tracks. Organize folders, edit track tags and extract stills from local videos.
+- Browse ASMR by work or track, combine required and excluded tags, play matches across works and open the original folder.
 - Exclude a folder and its subfolders or include them again from the folder menu. Restore automatic name detection and tags independently. Original files stay in place.
 
 - Open People and tags from the library. Select an initial to browse names across the library. Use Combine filters to select people and circles together; tap a tag once to include it and again to exclude it. In the library, sort by release date or filter by writer and composer. Open a work to browse its subtitles or documents separately. For staff filters, choose a production role and select a name from the existing suggestions, or enter a name that is not listed. Results keep the role and name together as one condition, such as “Voice actor: 藤村莉央”. Removing it clears both while keeping the other conditions.

@@ -194,3 +194,14 @@ local_works 是 WorkDisplay 加 metadata（完整已保存资料，含人工修�
 使用 `GET /works?library_type=asmr` 查询外层归档根，`doujin` 查询编号音声。权限、排序和分页沿用作品列表。ASMR 可按音轨标题、内容标签和作者检索。多个内容标签要求同一音轨命中。标签条件及汇总计数包含子类，同一音轨对每个父类只计一次，详见[音轨筛选](scanning.md)。作品资料的人工修正保留。
 
 作品展示中的可选 `asmr` 汇总包含可播放音轨数 `tracks`、其中视频数 `videos`、分组数 `groups` 和已知时长之和 `seconds`。可选字段包括根角色 `role`、格式数组 `formats`、按名称计数的 `authors` 与 `topics`、按展示优先级排序的 `topic_details`（结构与 `topic_counts` 相同，仅列当前作品展示标签，遵循人工替换和清空，没有对应音轨时计数为 0，展示子类时可省略父类）、日期标签范围 `first_date` 和 `last_date`、最新成员加入时间 `added`（Unix 毫秒）及不透明的自动封面缓存版本 `cover_version`。同曲平行格式只计首选项。归档或媒体任务完成后重新读取，处理中可保留上次结果。编号作品不含该对象。
+
+### ASMR 作品与音轨共用筛选
+
+管理员和成员可用 `GET /works?library_type=asmr&track_view=works&content_tags=掏耳,按摩&any_content_tags=雨声,轻语&exclude_content_tags=敲击`（示例省略百分号编码）。只查询有效作品，不传 `group_by=family` 或 `include_inactive=true`。四种视图都先按作品搜索、排序和作品条件限定范围。`tags`、`exclude_tags` 此时只限定作品展示标签，包含人工修改。三个内容参数按[音轨筛选](scanning.md)共同限制同一条音轨；无内容条件时作品视图保留没有音轨的作品。已停用来源、缺失文件和重复格式不计入结果。
+
+- `works` 返回作品分页、完整范围的 `track_total` 和本页作品 ID 到匹配条数的 `matches`。每部作品的 `asmr.track_topics` 列出来自音轨的标签和数量，独立于人工修改的作品标签（`manual_tags=true`）。
+- `tracks` 返回节点分页、完整范围的 `work_total`（有匹配音轨的作品数）、`track_total` 和本页标签说明 `page_topics`。按作品顺序、作品内播放顺序、自然路径及节点 ID 排序。
+- `facets` 返回 `topic_counts`，覆盖所有匹配音轨。无匹配时可为 null。
+- `ids` 返回与音轨视图同序的 `node_ids`，不接受 limit 或 offset。空结果或超过 5,000 条时为 null，按 total 判断。可将完整 ID 列表交给播放解析或播放列表接口。
+
+作品视图的 total 计作品，其他视图计音轨。每次请求使用独立快照。非法视图、条件组合或分页返回 400，访客访问上述视图返回 403。未设置 track_view 时保留原作品查询语义。
